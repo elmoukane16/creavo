@@ -98,7 +98,7 @@ export function StudioWorkbench({ kind, controls, submitLabel, creditCost, outpu
             </p>
           )}
           {status === "no-product" && (
-            <p role="alert" className="rounded-lg bg-accent-soft p-3 text-sm text-accent-ink">Select a product first. CREATIVO tools generate from a saved product profile.</p>
+            <p role="alert" className="rounded-lg bg-accent-soft p-3 text-sm text-accent-ink">Select a product first. STORAVID tools generate from a saved product profile.</p>
           )}
           {status === "error" && (
             <p role="alert" className="rounded-lg bg-cream p-3 text-sm">Something went wrong. Please try again.</p>

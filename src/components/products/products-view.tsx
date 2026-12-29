@@ -92,7 +92,7 @@ export function ProductsView() {
   if (all.length === 0) {
     return (
       <Card>
-        <EmptyState icon={Package} title="Create your first product" description="CREATIVO works product-first: save a product once, then generate videos, images, copy and landing pages from it.">
+        <EmptyState icon={Package} title="Create your first product" description="STORAVID works product-first: save a product once, then generate videos, images, copy and landing pages from it.">
           <div className="flex flex-wrap justify-center gap-2">
             <Button asChild variant="accent"><Link href="/products/new"><Plus /> Add product</Link></Button>
             <Button variant="outline" onClick={loadSamples} disabled={seeding}><Sparkles /> Load sample products</Button>

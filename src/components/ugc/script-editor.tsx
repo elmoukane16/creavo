@@ -138,7 +138,7 @@ export function ScriptEditor({ product, ownerId, draft, onChange }: { product: P
             options={versions.map((v) => ({ value: v.id, label: `v${v.version}`, hint: v.source }))} />
         </div>
       )}
-      <p className="text-xs text-muted">Scripts are written only from the facts saved on your product. Check every line before generating: CREATIVO never adds claims, discounts or testimonials for you.</p>
+      <p className="text-xs text-muted">Scripts are written only from the facts saved on your product. Check every line before generating: STORAVID never adds claims, discounts or testimonials for you.</p>
     </div>
   );
 }
