@@ -8,6 +8,7 @@ import { Progress } from "@/components/ui/progress";
 import { Table, Td, Th } from "@/components/ui/table";
 import { creditPacks, invoices, plans, usageByTool } from "@/lib/data/billing";
 import { workspace } from "@/lib/data/account";
+import { BalanceSummary, HideForOwner } from "@/components/billing/owner-aware";
 import { cn, formatCurrency, formatDate, formatNumber } from "@/lib/utils";
 
 export const metadata = { title: "Billing & Credits" };
@@ -25,9 +26,11 @@ export default function BillingPage() {
             <Badge tone="accent">{workspace.plan} plan</Badge>
           </CardHeader>
           <CardContent>
+            <BalanceSummary>
             <p className="text-4xl font-semibold tracking-tight">{formatNumber(workspace.creditsRemaining)} <span className="text-base font-normal text-muted">/ {formatNumber(workspace.creditsTotal)}</span></p>
             <Progress value={(used / workspace.creditsTotal) * 100} className="mt-4" />
             <p className="mt-2 text-xs text-muted">{formatNumber(used)} credits used this cycle</p>
+            </BalanceSummary>
             <div className="mt-6 space-y-3">
               {usageByTool.map((u) => (
                 <div key={u.tool} className="flex items-center gap-3 text-sm">
@@ -40,6 +43,7 @@ export default function BillingPage() {
           </CardContent>
         </Card>
 
+        <HideForOwner>
         <Card>
           <CardHeader><div><CardTitle>Top up credits</CardTitle><CardDescription>One-time packs, never expire</CardDescription></div></CardHeader>
           <CardContent className="space-y-3">
@@ -51,8 +55,10 @@ export default function BillingPage() {
             ))}
           </CardContent>
         </Card>
+        </HideForOwner>
       </div>
 
+      <HideForOwner>
       <h2 className="mb-4 mt-10 text-sm font-semibold">Plans</h2>
       <div className="grid gap-5 md:grid-cols-3">
         {plans.map((p) => (
@@ -66,6 +72,7 @@ export default function BillingPage() {
           </Card>
         ))}
       </div>
+      </HideForOwner>
 
       <Card className="mt-10">
         <CardHeader><CardTitle>Invoices</CardTitle></CardHeader>

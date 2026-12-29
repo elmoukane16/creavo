@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getProvider } from "@/lib/ai/registry";
 import { generationKinds, type GenerationRequest } from "@/lib/ai/types";
+import { guardedAi } from "@/lib/server/ai-guard";
 
 export async function POST(req: Request) {
   let body: Partial<GenerationRequest>;
@@ -14,12 +15,19 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "invalid_request" }, { status: 400 });
   }
 
-  // TODO(auth): verify the Supabase session and check/deduct credits before generating.
   const provider = getProvider(body.kind);
   if (!provider) {
     return NextResponse.json({ error: "not_configured" }, { status: 501 });
   }
 
-  const job = await provider.generate({ kind: body.kind, input: body.input as Record<string, string> });
-  return NextResponse.json(job);
+  const kind = body.kind;
+  const input = body.input as Record<string, string>;
+  return guardedAi({
+    feature: kind,
+    seconds: Number(input.durationSec ?? input.duration),
+    provider: kind,
+    run: () => provider.generate({ kind, input }),
+    describe: (job) => ({ externalId: job.id }),
+    respond: (job, charged) => ({ ...job, creditsUsed: charged }),
+  });
 }

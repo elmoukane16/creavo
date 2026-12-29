@@ -6,6 +6,7 @@ import * as React from "react";
 import { Menu, Search, Sparkles, X } from "lucide-react";
 import { findNavItem } from "@/config/nav";
 import { workspace } from "@/lib/data/account";
+import { useAccount } from "@/components/providers/account-provider";
 import { formatNumber } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { GlobalSearch } from "./global-search";
@@ -15,6 +16,7 @@ import { ProfileMenu } from "./profile-menu";
 export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
   const pathname = usePathname();
   const current = findNavItem(pathname);
+  const account = useAccount();
   const [searching, setSearching] = React.useState(false);
 
   return (
@@ -30,7 +32,7 @@ export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
       <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
         <Link href="/billing" className="hidden items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-sm font-medium transition-colors hover:bg-cream sm:flex">
           <Sparkles className="size-3.5 text-accent" />
-          {formatNumber(workspace.creditsRemaining)} credits
+          {account?.isOwner ? "\u221e Unlimited Credits" : ` credits`}
         </Link>
         <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setSearching((s) => !s)} aria-label={searching ? "Close search" : "Open search"} aria-expanded={searching}>
           {searching ? <X className="size-[18px]" /> : <Search className="size-[18px]" />}

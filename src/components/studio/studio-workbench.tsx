@@ -5,7 +5,8 @@ import { Sparkles, Info, Loader2, Clapperboard, Film, ImageIcon, PenLine, FileTe
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/shared/empty-state";
-import { AiNotConfiguredError, generate } from "@/lib/ai/client";
+import { AiNotConfiguredError, AiRequestError, generate } from "@/lib/ai/client";
+import { useAccount } from "@/components/providers/account-provider";
 import type { GenerationJob, GenerationKind } from "@/lib/ai/types";
 import { cn } from "@/lib/utils";
 import { assetRepository } from "@/lib/assets";
@@ -34,6 +35,8 @@ interface Props {
 export function StudioWorkbench({ kind, controls, submitLabel, creditCost, outputIcon, outputTitle, outputHint, aspect = "aspect-video" }: Props) {
   const [status, setStatus] = React.useState<Status>("idle");
   const [job, setJob] = React.useState<GenerationJob | null>(null);
+  const [message, setMessage] = React.useState("");
+  const account = useAccount();
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -42,6 +45,7 @@ export function StudioWorkbench({ kind, controls, submitLabel, creditCost, outpu
     data.forEach((v, k) => { if (typeof v === "string") input[k] = v; });
     if (!input.product) { setStatus("no-product"); return; }
     setStatus("loading");
+    setMessage("");
     try {
       const result = await generate({ kind, input });
       setJob(result);
@@ -54,6 +58,7 @@ export function StudioWorkbench({ kind, controls, submitLabel, creditCost, outpu
       }).catch(() => undefined);
       setStatus("done");
     } catch (err) {
+      if (err instanceof AiRequestError) setMessage(err.message);
       setStatus(err instanceof AiNotConfiguredError ? "not-configured" : "error");
     }
   }
@@ -69,7 +74,7 @@ export function StudioWorkbench({ kind, controls, submitLabel, creditCost, outpu
                 {status === "loading" ? <Loader2 className="animate-spin" /> : <Sparkles />}
                 {submitLabel}
               </Button>
-              <p className="mt-2.5 text-center text-xs text-muted">Uses about {creditCost} credits per generation</p>
+              <p className="mt-2.5 text-center text-xs text-muted">{account?.isOwner ? "Unlimited Credits" : `Uses about ${creditCost} credits per generation`}</p>
             </div>
           </CardContent>
         </Card>
@@ -101,7 +106,7 @@ export function StudioWorkbench({ kind, controls, submitLabel, creditCost, outpu
             <p role="alert" className="rounded-lg bg-accent-soft p-3 text-sm text-accent-ink">Select a product first. STORAVID tools generate from a saved product profile.</p>
           )}
           {status === "error" && (
-            <p role="alert" className="rounded-lg bg-cream p-3 text-sm">Something went wrong. Please try again.</p>
+            <p role="alert" className="rounded-lg bg-cream p-3 text-sm">{message || "Something went wrong. Please try again."}</p>
           )}
         </CardContent>
       </Card>

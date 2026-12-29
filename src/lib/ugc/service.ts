@@ -33,7 +33,7 @@ export async function generateScripts(req: Omit<ScriptRequest, "rules" | "altern
     body: JSON.stringify({ ...req, rules: SCRIPT_RULES, alternatives }),
   });
   if (res.status === 501) throw new ProviderNotConfiguredError();
-  if (!res.ok) throw new Error("Script generation failed. Please try again.");
+  if (!res.ok) throw new Error(((await res.json().catch(() => null)) as { message?: string } | null)?.message ?? "Script generation failed. Please try again.");
   return ((await res.json()) as { alternatives: ScriptSections[] }).alternatives;
 }
 
@@ -47,7 +47,8 @@ async function dispatch(job: VideoGenerationJob, request: VideoJobRequest): Prom
     if (res.status === 501) {
       Object.assign(next, { status: "failed", errorCode: "provider_not_configured", error: "No video provider is connected, so no video was generated." });
     } else if (!res.ok) {
-      Object.assign(next, { status: "failed", errorCode: "request_failed", error: "The video provider could not accept this job. You can retry." });
+      const body = (await res.json().catch(() => null)) as { message?: string } | null;
+      Object.assign(next, { status: "failed", errorCode: "request_failed", error: body?.message ?? "The video provider could not accept this job. You can retry." });
     } else {
       const data = (await res.json()) as { provider: string; externalId: string; status: "queued" | "processing" };
       Object.assign(next, { provider: data.provider, externalId: data.externalId, status: data.status, errorCode: null, error: null });

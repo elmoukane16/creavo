@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Info } from "lucide-react";
 import { UserProvider } from "@/components/providers/user-provider";
 import { isDemoData } from "@/lib/config";
+import { AccountProvider } from "@/components/providers/account-provider";
 import type { UserProfile } from "@/lib/user";
 
 export function DashboardShell({ children, user }: { children: React.ReactNode; user: UserProfile }) {
@@ -25,6 +26,7 @@ export function DashboardShell({ children, user }: { children: React.ReactNode; 
 
   return (
     <UserProvider user={user}>
+    <AccountProvider>
     <div className="min-h-dvh bg-white">
       <aside className="fixed inset-y-0 left-0 z-40 hidden h-dvh w-64 border-r border-line bg-white lg:block">
         <SidebarContent />
@@ -55,6 +57,7 @@ export function DashboardShell({ children, user }: { children: React.ReactNode; 
         </main>
       </div>
     </div>
+    </AccountProvider>
     </UserProvider>
   );
 }

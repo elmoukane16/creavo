@@ -10,6 +10,7 @@ import type { UgcDraft } from "./draft";
 import { backgrounds, languages, videoTypes } from "@/lib/ugc/options";
 import { voices } from "@/lib/ugc/voices";
 import type { Product } from "@/lib/products/types";
+import { useAccount } from "@/components/providers/account-provider";
 import type { AiCreator, ProviderCapabilities, VideoGenerationJob } from "@/lib/ugc/types";
 import { cn } from "@/lib/utils";
 
@@ -35,6 +36,7 @@ export function PreviewPanel({ product, creators, draft, script, capabilities, i
   const lang = languages.find((l) => l.code === draft.language);
   const voice = voices.find((v) => v.id === draft.voiceId);
   const bg = backgrounds.find((b) => b.id === draft.background);
+  const unlimited = useAccount()?.isOwner ?? false;
   const credits = capabilities?.pricing ? Math.ceil(capabilities.pricing.creditsPerSecond * draft.durationSec) : null;
   const notGenerated = job?.status === "failed" && job.errorCode === "provider_not_configured";
   const real = job?.status === "completed" && Boolean(videoUrl);
@@ -68,7 +70,7 @@ export function PreviewPanel({ product, creators, draft, script, capabilities, i
           ["Language", lang?.label ?? "—"], ["Voice", voice ? `${voice.label} · ${draft.voiceSpeed.toFixed(2)}×${draft.voiceAccent ? ` · ${draft.voiceAccent}` : ""}` : "—"],
           ["Format", `${draft.durationSec}s · ${draft.aspectRatio}`], ["Background", bg?.label ?? "—"], ["Subtitles", draft.subtitles ? "On" : "Off"],
         ] as const).map(([k, v]) => <div key={k} className="flex justify-between gap-3 py-2"><dt className="shrink-0 text-muted">{k}</dt><dd className="min-w-0 truncate text-right font-medium">{v}</dd></div>)}
-        {credits !== null && <div className="flex justify-between gap-3 py-2"><dt className="text-muted">Estimated credits</dt><dd className="font-medium">{credits}</dd></div>}
+        {(unlimited || credits !== null) && <div className="flex justify-between gap-3 py-2"><dt className="text-muted">Estimated credits</dt><dd className="font-medium">{unlimited ? "Unlimited Credits" : credits}</dd></div>}
       </dl>
 
       <div className="mt-4">

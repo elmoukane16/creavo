@@ -25,7 +25,10 @@ export async function submitVideo(project: VideoProject, product: Product, previ
   try {
     const res = await fetch("/api/video/jobs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(requestFor(project, product)) });
     if (res.status === 501) Object.assign(job, { status: "failed", errorCode: "provider_not_configured", error: "No video provider is connected, so no video was generated." });
-    else if (!res.ok) Object.assign(job, { status: "failed", errorCode: "request_failed", error: "The video provider could not accept this job. You can retry." });
+    else if (!res.ok) {
+      const body = (await res.json().catch(() => null)) as { message?: string } | null;
+      Object.assign(job, { status: "failed", errorCode: "request_failed", error: body?.message ?? "The video provider could not accept this job. You can retry." });
+    }
     else {
       const data = (await res.json()) as { provider: string; externalId: string; status: "queued" | "processing" };
       Object.assign(job, { provider: data.provider, externalId: data.externalId, status: data.status, errorCode: null, error: null });

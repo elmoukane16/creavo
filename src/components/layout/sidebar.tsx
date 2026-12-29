@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Sparkles } from "lucide-react";
+import { ShieldCheck, Sparkles } from "lucide-react";
 import { navGroups } from "@/config/nav";
+import { useAccount } from "@/components/providers/account-provider";
 import { cn } from "@/lib/utils";
 import { Logo } from "./logo";
 import { Progress } from "@/components/ui/progress";
@@ -13,7 +14,12 @@ import { formatNumber } from "@/lib/utils";
 
 export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
-  const pct = (workspace.creditsRemaining / workspace.creditsTotal) * 100;
+  const account = useAccount();
+  const signedIn = account?.signedIn ?? false;
+  const remaining = signedIn ? account?.balance ?? 0 : workspace.creditsRemaining;
+  const groups = account?.isOwner
+    ? [...navGroups, { label: "Owner", items: [{ label: "AI usage", href: "/owner", icon: ShieldCheck }] }]
+    : navGroups;
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -22,7 +28,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
       </div>
 
       <nav className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain px-3 py-4" aria-label="Main">
-        {navGroups.map((group) => (
+        {groups.map((group) => (
           <div key={group.label}>
             <p className="px-3 pb-2 text-[11px] font-medium uppercase tracking-wider text-muted">{group.label}</p>
             <ul className="space-y-0.5">
@@ -55,12 +61,18 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         <div className="flex items-center gap-2 text-sm font-medium">
           <Sparkles className="size-4 text-accent" /> Credits
         </div>
-        <p className="mt-2 text-2xl font-semibold tracking-tight">{formatNumber(workspace.creditsRemaining)}</p>
-        <p className="mb-3 text-xs text-muted">of {formatNumber(workspace.creditsTotal)} this cycle</p>
-        <Progress value={pct} />
+        {account?.isOwner ? (
+          <p className="mt-2 text-2xl font-semibold tracking-tight">&infin; Unlimited</p>
+        ) : (
+        <>
+        <p className="mt-2 text-2xl font-semibold tracking-tight">{formatNumber(remaining)}</p>
+        <p className="mb-3 text-xs text-muted">{signedIn ? "credits available" : `of ${formatNumber(workspace.creditsTotal)} this cycle`}</p>
+        {!signedIn && <Progress value={(remaining / workspace.creditsTotal) * 100} />}
         <Button asChild size="sm" variant="outline" className="mt-4 w-full">
           <Link href="/billing" onClick={onNavigate}>Top up credits</Link>
         </Button>
+        </>
+        )}
       </div>
     </div>
   );
