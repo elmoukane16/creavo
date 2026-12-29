@@ -1,4 +1,5 @@
 /** Shared IndexedDB access for the browser-local MVP repositories. */
+// Kept under the old brand name on purpose: renaming it would hide data already saved in users' browsers.
 export const DB_NAME = "creavo";
 export const DB_VERSION = 4; // v4 adds video_projects (Product Video Studio)
 export type StoreName = "products" | "assets" | "ugc_projects" | "ugc_scripts" | "video_jobs" | "video_projects";

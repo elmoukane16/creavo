@@ -23,7 +23,7 @@ export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
         <Menu className="size-5" />
       </Button>
 
-      <p className="truncate text-sm font-medium lg:hidden">{current?.label ?? "CREAVO"}</p>
+      <p className="truncate text-sm font-medium lg:hidden">{current?.label ?? "CREATIVO"}</p>
 
       <div className="hidden w-full max-w-md md:block"><GlobalSearch /></div>
 

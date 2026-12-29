@@ -5,9 +5,9 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
 export const metadata: Metadata = {
-  title: { default: "CREAVO — Create. Market. Sell.", template: "%s · CREAVO" },
-  applicationName: "CREAVO",
-  appleWebApp: { capable: true, title: "CREAVO", statusBarStyle: "default" },
+  title: { default: "CREATIVO — Create. Market. Sell.", template: "%s · CREATIVO" },
+  applicationName: "CREATIVO",
+  appleWebApp: { capable: true, title: "CREATIVO", statusBarStyle: "default" },
   description: "AI-powered ecommerce platform: UGC videos, product videos, ad creatives, copy and landing pages.",
 };
 

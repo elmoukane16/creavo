@@ -11,7 +11,7 @@ export default function ProductsPage() {
     <>
       <PageHeader
         title="Products"
-        description="Create a product once and reuse it across every CREAVO tool."
+        description="Create a product once and reuse it across every CREATIVO tool."
         actions={<Button asChild variant="accent"><Link href="/products/new"><Plus /> Add product</Link></Button>}
       />
       <p className="mb-6 flex items-start gap-2 text-xs text-muted">

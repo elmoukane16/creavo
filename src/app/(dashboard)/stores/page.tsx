@@ -11,7 +11,7 @@ export const metadata = { title: "My Stores" };
 export default function StoresPage() {
   return (
     <>
-      <PageHeader title="My Stores" description="Every storefront connected to your CREAVO workspace." actions={<Button><Plus /> Create store</Button>} />
+      <PageHeader title="My Stores" description="Every storefront connected to your CREATIVO workspace." actions={<Button><Plus /> Create store</Button>} />
       <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
         {stores.map((s) => (
           <Card key={s.id} className="flex flex-col p-5">

@@ -170,7 +170,7 @@ function Content({ data }: { data: DashboardData }) {
           <CardHeader><CardTitle>Your products</CardTitle><Link href="/products" className="text-sm text-muted hover:text-ink">View all</Link></CardHeader>
           <CardContent>
             {products.length === 0 ? (
-              <EmptyState icon={Package} title="No products yet" description="Every CREAVO tool starts from a saved product.">
+              <EmptyState icon={Package} title="No products yet" description="Every CREATIVO tool starts from a saved product.">
                 <Button asChild variant="accent"><Link href="/products/new"><Plus /> Add product</Link></Button>
               </EmptyState>
             ) : (

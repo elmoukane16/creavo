@@ -33,7 +33,7 @@ export function InformationStep({ draft, errors, set }: StepProps) {
   return (
     <div>
       <h2 className="text-lg font-semibold tracking-tight">Product information</h2>
-      <p className="mb-6 mt-1 text-sm text-muted">This profile is reused by every CREAVO tool, so be specific.</p>
+      <p className="mb-6 mt-1 text-sm text-muted">This profile is reused by every CREATIVO tool, so be specific.</p>
       <div className="grid gap-5 sm:grid-cols-2">
         <FormField id="name" label="Product name" required error={errors.name} className="sm:col-span-2">
           <Input id="name" value={draft.name} maxLength={120} placeholder="e.g. Ceramic Pour-Over Set" onChange={(e) => set("name", e.target.value)} {...inv(errors.name, "name")} />

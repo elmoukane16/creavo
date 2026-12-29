@@ -16,7 +16,7 @@ export async function getCurrentUser(): Promise<UserProfile> {
     id: "demo-user",
     fullName: "Demo User",
     firstName: "Demo",
-    email: "demo@creavo.app",
+    email: "demo@example.com",
     avatarUrl: null,
   };
 }

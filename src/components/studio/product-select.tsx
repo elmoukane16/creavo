@@ -28,7 +28,7 @@ function Inner({ label }: { label: string }) {
     return (
       <div className="rounded-xl border border-dashed border-line bg-cream/40 p-5 text-center">
         <p className="text-sm font-medium">Create a product first</p>
-        <p className="mx-auto mt-1 max-w-xs text-xs text-muted">CREAVO tools work from a saved product profile, so everything you generate stays on-brand.</p>
+        <p className="mx-auto mt-1 max-w-xs text-xs text-muted">CREATIVO tools work from a saved product profile, so everything you generate stays on-brand.</p>
         <Button asChild size="sm" variant="accent" className="mt-4"><Link href="/products/new"><Plus /> Add product</Link></Button>
       </div>
     );

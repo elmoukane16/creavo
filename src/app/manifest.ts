@@ -1,10 +1,10 @@
 import type { MetadataRoute } from "next";
 
-/** Lets phones and desktops install CREAVO to the home screen. No offline mode: it needs a connection to load. */
+/** Lets phones and desktops install CREATIVO to the home screen. No offline mode: it needs a connection to load. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "CREAVO — Create. Market. Sell.",
-    short_name: "CREAVO",
+    name: "CREATIVO — Create. Market. Sell.",
+    short_name: "CREATIVO",
     description: "AI-powered ecommerce workspace for products, creative and landing pages.",
     start_url: "/",
     display: "standalone",
