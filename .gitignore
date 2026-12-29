@@ -1,0 +1,13 @@
+node_modules
+.next
+out
+*.tsbuildinfo
+next-env.d.ts
+
+# secrets: every env file except the empty template
+.env*
+!.env.example
+
+# local tooling and hosting state
+.claude
+.vercel.netlify

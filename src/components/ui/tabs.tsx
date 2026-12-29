@@ -1,0 +1,66 @@
+"use client";
+
+import * as React from "react";
+import { cn } from "@/lib/utils";
+
+export interface TabItem {
+  id: string;
+  label: string;
+  content: React.ReactNode;
+}
+
+export function Tabs({ items, defaultId }: { items: TabItem[]; defaultId?: string }) {
+  const [active, setActive] = React.useState(defaultId ?? items[0]?.id);
+  return (
+    <div>
+      <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-line">
+        {items.map((t) => (
+          <button
+            key={t.id}
+            role="tab"
+            aria-selected={active === t.id}
+            onClick={() => setActive(t.id)}
+            className={cn(
+              "-mb-px whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition-colors",
+              active === t.id ? "border-accent text-ink" : "border-transparent text-muted hover:text-ink",
+            )}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+      <div role="tabpanel" className="pt-6">
+        {items.find((t) => t.id === active)?.content}
+      </div>
+    </div>
+  );
+}
+
+/** Pill-style filter control. */
+export function SegmentedFilter<T extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (v: T) => void;
+}) {
+  return (
+    <div className="inline-flex flex-wrap gap-1 rounded-lg bg-cream p-1">
+      {options.map((o) => (
+        <button
+          key={o.value}
+          onClick={() => onChange(o.value)}
+          aria-pressed={value === o.value}
+          className={cn(
+            "rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
+            value === o.value ? "bg-white text-ink shadow-sm" : "text-muted hover:text-ink",
+          )}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}

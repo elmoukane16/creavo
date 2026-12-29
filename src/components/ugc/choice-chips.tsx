@@ -1,0 +1,25 @@
+import { cn } from "@/lib/utils";
+
+export interface Choice<T> { value: T; label: string; hint?: string; disabled?: boolean }
+
+/** Controlled single-choice chip group (radio semantics). */
+export function ChoiceChips<T extends string | number>({ value, options, onChange, label, className }: {
+  value: T; options: Choice<T>[]; onChange: (v: T) => void; label: string; className?: string;
+}) {
+  return (
+    <div role="radiogroup" aria-label={label} className={cn("flex flex-wrap gap-2", className)}>
+      {options.map((o) => (
+        <button
+          key={String(o.value)} type="button" role="radio" aria-checked={value === o.value} disabled={o.disabled} onClick={() => onChange(o.value)}
+          className={cn(
+            "rounded-lg border px-3 py-1.5 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-40",
+            value === o.value ? "border-ink bg-ink text-white" : "border-line hover:bg-cream",
+          )}
+        >
+          {o.label}
+          {o.hint && <span className={cn("ml-1.5 text-xs", value === o.value ? "text-white/70" : "text-muted")}>{o.hint}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}

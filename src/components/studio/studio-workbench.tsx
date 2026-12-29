@@ -1,0 +1,110 @@
+"use client";
+
+import * as React from "react";
+import { Sparkles, Info, Loader2, Clapperboard, Film, ImageIcon, PenLine, FileText } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { EmptyState } from "@/components/shared/empty-state";
+import { AiNotConfiguredError, generate } from "@/lib/ai/client";
+import type { GenerationJob, GenerationKind } from "@/lib/ai/types";
+import { cn } from "@/lib/utils";
+import { assetRepository } from "@/lib/assets";
+import { assetKindFor } from "@/lib/ai/asset-mapping";
+
+const icons = { ugc: Clapperboard, video: Film, image: ImageIcon, copy: PenLine, description: FileText };
+
+type Status = "idle" | "loading" | "not-configured" | "error" | "no-product" | "done";
+
+interface Props {
+  kind: GenerationKind;
+  controls: React.ReactNode;
+  submitLabel: string;
+  creditCost: number;
+  outputIcon: keyof typeof icons;
+  outputTitle: string;
+  outputHint: string;
+  /** Tailwind aspect class for the output preview. */
+  aspect?: string;
+}
+
+/**
+ * Shared two-pane studio layout: controls on the left, output on the right.
+ * Submitting posts to /api/ai/generate. No output is ever simulated.
+ */
+export function StudioWorkbench({ kind, controls, submitLabel, creditCost, outputIcon, outputTitle, outputHint, aspect = "aspect-video" }: Props) {
+  const [status, setStatus] = React.useState<Status>("idle");
+  const [job, setJob] = React.useState<GenerationJob | null>(null);
+
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    const input: Record<string, string> = {};
+    data.forEach((v, k) => { if (typeof v === "string") input[k] = v; });
+    if (!input.product) { setStatus("no-product"); return; }
+    setStatus("loading");
+    try {
+      const result = await generate({ kind, input });
+      setJob(result);
+      // Record the finished job in the product's project history.
+      await assetRepository.add({
+        productId: input.product, kind: assetKindFor[kind], source: kind,
+        title: result.outputText?.slice(0, 60) ?? `${submitLabel} result`,
+        status: result.status === "failed" ? "failed" : result.status === "completed" ? "completed" : "processing",
+        url: result.outputUrl, text: result.outputText, creditsUsed: result.creditsUsed,
+      }).catch(() => undefined);
+      setStatus("done");
+    } catch (err) {
+      setStatus(err instanceof AiNotConfiguredError ? "not-configured" : "error");
+    }
+  }
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
+      <form onSubmit={onSubmit}>
+        <Card>
+          <CardContent className="space-y-5">
+            {controls}
+            <div className="border-t border-line pt-5">
+              <Button type="submit" variant="accent" size="lg" className="w-full" disabled={status === "loading"}>
+                {status === "loading" ? <Loader2 className="animate-spin" /> : <Sparkles />}
+                {submitLabel}
+              </Button>
+              <p className="mt-2.5 text-center text-xs text-muted">Uses about {creditCost} credits per generation</p>
+            </div>
+          </CardContent>
+        </Card>
+      </form>
+
+      <Card className="flex min-h-[420px] flex-col">
+        <CardContent className="flex flex-1 flex-col gap-4">
+          <div className={cn("grid w-full flex-1 place-items-center rounded-lg border border-dashed border-line bg-cream/40", aspect === "aspect-video" ? "min-h-64" : "")}>
+            {status === "done" && job?.outputText ? (
+              <p className="w-full whitespace-pre-wrap p-5 text-sm leading-relaxed">{job.outputText}</p>
+            ) : status === "done" && job?.outputUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={job.outputUrl} alt="Generated output" className="max-h-full rounded-lg" />
+            ) : (
+              <EmptyState icon={icons[outputIcon]} title={outputTitle} description={outputHint} />
+            )}
+          </div>
+
+          {status === "not-configured" && (
+            <p role="status" className="flex items-start gap-2 rounded-lg bg-accent-soft p-3 text-sm text-accent-ink">
+              <Info className="mt-0.5 size-4 shrink-0" />
+              <span>
+                No AI provider is connected yet, so nothing was generated and no credits were used. Register an adapter in{" "}
+                <code className="rounded bg-white/70 px-1 text-xs">src/lib/ai/registry.ts</code> to enable this studio.
+              </span>
+            </p>
+          )}
+          {status === "no-product" && (
+            <p role="alert" className="rounded-lg bg-accent-soft p-3 text-sm text-accent-ink">Select a product first. CREAVO tools generate from a saved product profile.</p>
+          )}
+          {status === "error" && (
+            <p role="alert" className="rounded-lg bg-cream p-3 text-sm">Something went wrong. Please try again.</p>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

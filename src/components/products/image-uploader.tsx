@@ -1,0 +1,112 @@
+"use client";
+
+import * as React from "react";
+import { AlertCircle, ImagePlus, Star, X } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Progress } from "@/components/ui/progress";
+import { MAX_IMAGES, processImage, validateFile } from "@/lib/products/images";
+import type { ProductImage } from "@/lib/products/types";
+
+interface Pending { id: string; name: string; progress: number }
+
+export function ImageUploader({ value, onChange, error }: { value: ProductImage[]; onChange: (v: ProductImage[]) => void; error?: string }) {
+  const inputRef = React.useRef<HTMLInputElement>(null);
+  const latest = React.useRef(value);
+  latest.current = value;
+  const [dragging, setDragging] = React.useState(false);
+  const [pending, setPending] = React.useState<Pending[]>([]);
+  const [problems, setProblems] = React.useState<string[]>([]);
+
+  async function addFiles(list: FileList | File[]) {
+    const files = Array.from(list);
+    const issues: string[] = [];
+    const room = MAX_IMAGES - latest.current.length - pending.length;
+    const accepted: File[] = [];
+    for (const f of files) {
+      const err = validateFile(f);
+      if (err) issues.push(err);
+      else if (accepted.length >= room) issues.push(`${f.name}: you can add up to ${MAX_IMAGES} images.`);
+      else accepted.push(f);
+    }
+    setProblems(issues);
+
+    await Promise.all(accepted.map(async (f) => {
+      const pid = `${f.name}-${Math.random().toString(36).slice(2)}`;
+      setPending((p) => [...p, { id: pid, name: f.name, progress: 0 }]);
+      try {
+        const img = await processImage(f, (progress) => setPending((p) => p.map((x) => (x.id === pid ? { ...x, progress } : x))));
+        onChange([...latest.current, img]);
+        latest.current = [...latest.current, img];
+      } catch (e) {
+        setProblems((p) => [...p, e instanceof Error ? e.message : `${f.name}: upload failed.`]);
+      } finally {
+        setPending((p) => p.filter((x) => x.id !== pid));
+      }
+    }));
+  }
+
+  function makeMain(id: string) {
+    const img = value.find((i) => i.id === id);
+    if (img) onChange([img, ...value.filter((i) => i.id !== id)]);
+  }
+
+  return (
+    <div>
+      <div
+        role="button" tabIndex={0} aria-label="Upload product images" aria-describedby="upload-help"
+        onClick={() => inputRef.current?.click()}
+        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); inputRef.current?.click(); } }}
+        onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(e) => { e.preventDefault(); setDragging(false); void addFiles(e.dataTransfer.files); }}
+        className={cn(
+          "flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-12 text-center transition-colors",
+          dragging ? "border-accent bg-accent-soft" : "border-line bg-cream/40 hover:border-ink",
+          error && "border-accent-ink",
+        )}
+      >
+        <span className="grid size-12 place-items-center rounded-full bg-white shadow-sm"><ImagePlus className="size-5 text-accent" /></span>
+        <p className="mt-4 text-sm font-medium">Drag and drop images here, or <span className="underline underline-offset-2">browse</span></p>
+        <p id="upload-help" className="mt-1 text-xs text-muted">JPG, PNG or WEBP · up to 8 MB each · max {MAX_IMAGES} images</p>
+        <input
+          ref={inputRef} type="file" multiple accept="image/jpeg,image/png,image/webp" className="sr-only" tabIndex={-1}
+          aria-label="Choose product images"
+          onChange={(e) => { if (e.target.files) void addFiles(e.target.files); e.target.value = ""; }}
+        />
+      </div>
+
+      {error && <p role="alert" className="mt-2 flex items-center gap-1.5 text-xs text-accent-ink"><AlertCircle className="size-3.5" /> {error}</p>}
+      {problems.length > 0 && (
+        <ul role="alert" className="mt-3 space-y-1 rounded-lg bg-accent-soft p-3 text-xs text-accent-ink">
+          {problems.map((p) => <li key={p}>{p}</li>)}
+        </ul>
+      )}
+
+      {(value.length > 0 || pending.length > 0) && (
+        <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+          {value.map((img, i) => (
+            <li key={img.id} className="group relative overflow-hidden rounded-lg border border-line bg-cream">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={img.url} alt={img.name} className="aspect-square w-full object-cover" />
+              {i === 0 && <span className="absolute left-2 top-2 rounded-full bg-ink px-2 py-0.5 text-[10px] font-medium text-white">Main</span>}
+              <div className="absolute right-2 top-2 flex gap-1">
+                {i !== 0 && (
+                  <button type="button" onClick={() => makeMain(img.id)} aria-label={`Set ${img.name} as main image`} className="grid size-7 place-items-center rounded-full bg-white/95 shadow-sm hover:bg-white"><Star className="size-3.5" /></button>
+                )}
+                <button type="button" onClick={() => onChange(value.filter((x) => x.id !== img.id))} aria-label={`Remove ${img.name}`} className="grid size-7 place-items-center rounded-full bg-white/95 shadow-sm hover:bg-white"><X className="size-3.5" /></button>
+              </div>
+              <p className="truncate px-2 py-1.5 text-[11px] text-muted">{img.name}</p>
+            </li>
+          ))}
+          {pending.map((p) => (
+            <li key={p.id} className="flex aspect-square flex-col items-center justify-center gap-3 rounded-lg border border-line bg-cream/60 p-3" aria-label={`Uploading ${p.name}`}>
+              <p className="w-full truncate text-center text-[11px] text-muted">{p.name}</p>
+              <Progress value={p.progress} />
+              <p className="text-[11px] text-muted">{Math.round(p.progress)}%</p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
