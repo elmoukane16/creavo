@@ -11,7 +11,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, Td, Th } from "@/components/ui/table";
-import { listOrders } from "@/lib/commerce/repository";
+import { listOrders, listStores } from "@/lib/commerce/repository";
 import { summarizeOrders } from "@/lib/commerce/summary";
 import { useList } from "@/lib/commerce/use-list";
 import { deleteCustomer, listCustomers } from "@/lib/storefront/repository";
@@ -21,6 +21,7 @@ import { formatCurrency, formatDate } from "@/lib/utils";
 export function CustomersView() {
   const { items: customers, error, refresh } = useList(listCustomers);
   const { items: orders } = useList(listOrders);
+  const { items: stores } = useList(listStores);
   const [q, setQ] = React.useState("");
   const [toDelete, setToDelete] = React.useState<Customer | null>(null);
   const [busy, setBusy] = React.useState(false);
@@ -61,7 +62,7 @@ export function CustomersView() {
             <EmptyState icon={Users} title="No customers match" description="Try another search." />
           ) : (
             <Table>
-              <thead><tr><Th>Customer</Th><Th>City</Th><Th>Address</Th><Th>Since</Th><Th>Orders</Th><Th className="text-right">Paid</Th><Th><span className="sr-only">Actions</span></Th></tr></thead>
+              <thead><tr><Th>Customer</Th><Th>City</Th><Th>Address</Th><Th>Since</Th><Th>Store</Th><Th>Orders</Th><Th className="text-right">Paid</Th><Th><span className="sr-only">Actions</span></Th></tr></thead>
               <tbody>
                 {rows.map((c) => {
                   // Matched the way the database matches them: by the digits of the phone number.
@@ -73,6 +74,7 @@ export function CustomersView() {
                       <Td>{c.city || "—"}</Td>
                       <Td className="max-w-60 text-muted">{c.address || "—"}</Td>
                       <Td className="text-muted">{formatDate(c.createdAt)}</Td>
+                      <Td className="text-muted">{[...new Set(own.flatMap((o) => stores?.find((s) => s.id === o.storeId)?.name ?? []))].join(", ") || "—"}</Td>
                       <Td>{own.length === 0 ? "0" : <Link href={`/orders?q=${encodeURIComponent(own[0].customerContact)}`} className="font-medium underline">{own.length}</Link>}</Td>
                       <Td className="text-right font-medium">{summarizeOrders(own).revenue.map((r) => formatCurrency(r.total, r.currency)).join(" · ") || "—"}</Td>
                       <Td className="text-right"><Button variant="ghost" size="sm" aria-label={`Delete customer ${c.name}`} onClick={() => { setDeleteError(null); setToDelete(c); }}><Trash2 /></Button></Td>

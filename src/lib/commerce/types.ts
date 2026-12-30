@@ -35,4 +35,23 @@ export interface Order {
   productName?: string;
   pageId?: string | null;
   source?: "manual" | "checkout";
+  /** Reasons to check an order by phone before shipping. */
+  flags?: string[];
+}
+
+export const ORDER_FLAGS: Record<string, string> = {
+  repeat_phone: "same phone ordered in the last 24 h",
+  link_in_text: "contains a link",
+  very_fast: "form filled very fast",
+  same_network: "several orders from one network",
+};
+
+/** A checkout order the merchant has not opened yet. */
+export interface NewOrder {
+  id: string;
+  reference: string;
+  customerName: string;
+  productName: string;
+  total: number;
+  currency: string;
 }

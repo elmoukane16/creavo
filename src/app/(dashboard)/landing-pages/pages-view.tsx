@@ -12,7 +12,7 @@ import { Card } from "@/components/ui/card";
 import { Select } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useList } from "@/lib/commerce/use-list";
-import { listOrders } from "@/lib/commerce/repository";
+import { listOrders, listStores } from "@/lib/commerce/repository";
 import { slugify } from "@/lib/products/slug";
 import type { Product } from "@/lib/products/types";
 import { useProducts } from "@/lib/products/use-products";
@@ -21,10 +21,10 @@ import { PAGE_SECTIONS, type LandingPage } from "@/lib/storefront/types";
 import { formatCurrency } from "@/lib/utils";
 
 /** A first draft made only from what the merchant already wrote on the product. */
-function draftFrom(product: Product): LandingPage {
+function draftFrom(product: Product, storeId: string | null): LandingPage {
   const suffix = crypto.randomUUID().slice(0, 5);
   return {
-    id: crypto.randomUUID(), productId: product.id, storeId: null,
+    id: crypto.randomUUID(), productId: product.id, storeId,
     slug: `${slugify(product.name).slice(0, 60).replace(/-+$/, "")}-${suffix}`,
     title: product.name.slice(0, 120), headline: "", description: product.description,
     price: product.price, compareAtPrice: product.compareAtPrice, currency: product.currency,
@@ -38,6 +38,7 @@ export function PagesView() {
   const router = useRouter();
   const { items: pages, error, refresh } = useList(listPages);
   const { items: orders } = useList(listOrders);
+  const { items: stores } = useList(listStores);
   const { products } = useProducts();
   const [productId, setProductId] = React.useState("");
   const [creating, setCreating] = React.useState(false);
@@ -49,7 +50,8 @@ export function PagesView() {
     setCreating(true);
     setCreateError("");
     try {
-      const page = draftFrom(product);
+      // With a single store there is nothing to choose; with several, the editor asks.
+      const page = draftFrom(product, stores?.length === 1 ? stores[0].id : null);
       await savePage(page);
       router.push(`/landing-pages/${page.id}`);
     } catch (e) {

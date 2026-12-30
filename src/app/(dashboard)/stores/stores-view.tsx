@@ -81,7 +81,7 @@ export function StoresView() {
         {editing && <StoreForm key={editing.id} store={editing} onSaved={async () => { close(); await refresh(); }} />}
       </Dialog>
       <ConfirmDialog
-        open={toDelete !== null} title="Delete this store?" description={`${toDelete?.name} will be removed. Its orders are kept, without a store.`}
+        open={toDelete !== null} title="Delete this store?" description={`${toDelete?.name} will be removed. Its orders are kept, without a store. Pages published under it are taken offline until you choose another.`}
         busy={busy} error={deleteError} onConfirm={() => void confirmDelete()} onCancel={() => setToDelete(null)}
       />
     </>

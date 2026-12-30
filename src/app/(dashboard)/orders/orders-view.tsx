@@ -17,7 +17,8 @@ import { StatCard } from "@/components/shared/stat-card";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { deleteOrder, listOrders, listStores, saveOrder, setOrderStatus } from "@/lib/commerce/repository";
 import { ordersCsv, summarizeOrders } from "@/lib/commerce/summary";
-import { CURRENCIES, ORDER_STATUSES, PAYMENT_STATUSES, type Order, type OrderStatus, type PaymentStatus, type Store } from "@/lib/commerce/types";
+import { NEW_ORDERS_EVENT, ORDERS_CHANGED_EVENT } from "@/components/layout/notifications-menu";
+import { CURRENCIES, ORDER_FLAGS, ORDER_STATUSES, PAYMENT_STATUSES, type Order, type OrderStatus, type PaymentStatus, type Store } from "@/lib/commerce/types";
 import { useList } from "@/lib/commerce/use-list";
 import { formatCurrency, formatDate, formatNumber } from "@/lib/utils";
 
@@ -43,6 +44,11 @@ export function OrdersView() {
   const [deleteError, setDeleteError] = React.useState<string | null>(null);
   const close = React.useCallback(() => setEditing(null), []);
   const [statusError, setStatusError] = React.useState("");
+  React.useEffect(() => {
+    const reload = () => void refresh();
+    window.addEventListener(NEW_ORDERS_EVENT, reload);
+    return () => window.removeEventListener(NEW_ORDERS_EVENT, reload);
+  }, [refresh]);
 
   async function changeStatus(id: string, status: OrderStatus) {
     setStatusError("");
@@ -76,6 +82,7 @@ export function OrdersView() {
     setDeleteError(null);
     try {
       await deleteOrder(toDelete.id);
+      window.dispatchEvent(new Event(ORDERS_CHANGED_EVENT));
       setToDelete(null);
       await refresh();
     } catch (e) {
@@ -130,7 +137,7 @@ export function OrdersView() {
                     <tbody>
                       {rows.map((o) => (
                         <tr key={o.id} className="hover:bg-cream/40">
-                          <Td className="font-medium">{o.reference || "—"}</Td>
+                          <Td className="font-medium">{o.reference || "—"}{!!o.flags?.length && <p className="max-w-40 text-xs font-normal text-accent-ink">Check by phone: {o.flags.map((f) => ORDER_FLAGS[f] ?? f).join(", ")}</p>}</Td>
                           <Td><p>{o.customerName}</p><p className="text-xs text-muted">{o.customerContact}</p>{(o.city || o.address) && <p className="max-w-52 text-xs text-muted">{[o.city, o.address].filter(Boolean).join(", ")}</p>}</Td>
                           <Td className="text-muted">{o.productName || "—"}{o.note && <p className="max-w-52 text-xs">{o.note}</p>}</Td>
                           <Td className="text-muted">{formatDate(o.orderedOn)}</Td>

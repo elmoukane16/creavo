@@ -8,8 +8,10 @@ import type { PageLanguage } from "@/lib/storefront/types";
 import { browserClient } from "@/lib/supabase/client";
 import { formatCurrency } from "@/lib/utils";
 
-export function CheckoutForm({ slug, price, currency, language, preview }: {
-  slug: string; price: number; currency: string; language: PageLanguage; preview?: boolean;
+export function CheckoutForm({ slug, price, currency, language, token = "", preview }: {
+  slug: string; price: number; currency: string; language: PageLanguage;
+  /** Signed by the database when the page was rendered; it times the submission. */
+  token?: string; preview?: boolean;
 }) {
   const t = labels[language];
   const [quantity, setQuantity] = React.useState(1);
@@ -24,13 +26,13 @@ export function CheckoutForm({ slug, price, currency, language, preview }: {
     if (preview) return;
     const data = new FormData(e.currentTarget);
     const text = (name: string) => String(data.get(name) ?? "").trim();
-    if (text("website")) return; // a field people never see; only form-filling bots complete it
     setSending(true);
     setError("");
     request.current ||= crypto.randomUUID();
     const { data: result, error: failure } = await browserClient().rpc("place_cod_order", {
       p_slug: slug, p_name: text("name"), p_phone: text("phone"), p_city: text("city"), p_address: text("address"),
-      p_quantity: quantity, p_note: text("note"), p_request: request.current,
+      p_quantity: quantity, p_note: text("note"), p_request: request.current, p_token: token,
+      p_trap: text("website"), // a field people never see; the database refuses any order that fills it
     });
     setSending(false);
     if (failure) return setError(t.errors[failure.message as keyof typeof t.errors] ?? t.errors.other);

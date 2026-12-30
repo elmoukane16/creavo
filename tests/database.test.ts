@@ -229,10 +229,14 @@ describe("COD storefront", () => {
   let product: string;
   let n = 0;
   const request = () => `00000000-0000-4000-9000-${String(++n).padStart(12, "0")}`;
-  const checkout = (patch: Partial<{ slug: string; name: string; phone: string; city: string; address: string; qty: number; id: string }> = {}) => {
-    const c = { slug: "lamp-offer", name: "Awa Ndiaye", phone: "+221 77 000 00 01", city: "Dakar", address: "Rue 10", qty: 2, id: request(), ...patch };
+  const STORE = "00000000-0000-4000-8000-0000000000f3";
+  const token = async (slug: string, secondsAgo = 20) =>
+    (await admin<{ t: string }>(`select i || '.' || public.checkout_signature('${slug}', i) as t from (select floor(extract(epoch from now()))::bigint - ${secondsAgo} as i) x`))[0].t;
+  const checkout = async (patch: Partial<{ slug: string; name: string; phone: string; city: string; address: string; qty: number; id: string; token: string; trap: string }> = {}) => {
+    const c = { slug: "lamp-offer", name: "Awa Ndiaye", phone: "+221 77 000 00 01", city: "Dakar", address: "Rue 10", qty: 2, id: request(), trap: "", ...patch };
+    const form = c.token ?? (await token(c.slug));
     return as<{ result: { reference: string; total: number; currency: string } }>(null,
-      `select public.place_cod_order('${c.slug}', '${c.name}', '${c.phone}', '${c.city}', '${c.address}', ${c.qty}, '', '${c.id}') as result`);
+      `select public.place_cod_order('${c.slug}', '${c.name}', '${c.phone}', '${c.city}', '${c.address}', ${c.qty}, '', '${c.id}', '${form}', '${c.trap}') as result`);
   };
   const publicPage = async (slug: string) =>
     (await as<{ page: Record<string, unknown> | null }>(null, `select public.public_page('${slug}') as page`))[0].page;
@@ -240,9 +244,10 @@ describe("COD storefront", () => {
   before(async () => {
     product = (await as<{ id: string }>(ALICE, productSql("Fan", ", images", `, '[{"id":"1","path":"${IMAGE}"}]'`)))[0].id;
     await db.exec(`insert into storage.objects (bucket_id, name) values ('product-images', '${IMAGE}'), ('product-images', '${ALICE}/other/b.webp')`);
-    await as(ALICE, `insert into public.landing_pages (id, product_id, slug, title, price, currency, status)
-      values ('${PAGE}', '${product}', 'lamp-offer', 'Lamp offer', 9000, 'XOF', 'published'),
-             ('${DRAFT}', '${product}', 'lamp-draft', 'Draft', 9000, 'XOF', 'draft')`);
+    await as(ALICE, `insert into public.stores (id, name) values ('${STORE}', 'Alice shop')`);
+    await as(ALICE, `insert into public.landing_pages (id, product_id, store_id, slug, title, price, currency, status)
+      values ('${PAGE}', '${product}', '${STORE}', 'lamp-offer', 'Lamp offer', 9000, 'XOF', 'published'),
+             ('${DRAFT}', '${product}', null, 'lamp-draft', 'Draft', 9000, 'XOF', 'draft')`);
   });
 
   test("visitors see a published page and nothing else", async () => {
@@ -288,7 +293,7 @@ describe("COD storefront", () => {
   });
 
   test("a repeat order links to the same customer and does not rewrite their details", async () => {
-    await checkout({ name: "Someone Else", phone: "+221770000001", city: "Thies" });
+    await checkout({ name: "Someone Else", phone: "+221770000001", city: "Thies", address: "Avenue 2" });
     const customers = await as<{ name: string; city: string }>(ALICE, "select name, city from public.customers");
     assert.deepEqual(customers, [{ name: "Awa Ndiaye", city: "Dakar" }]);
   });
@@ -309,7 +314,7 @@ describe("COD storefront", () => {
     await assert.rejects(checkout({ address: "" }), /invalid_address/);
     await assert.rejects(checkout({ qty: 0 }), /invalid_quantity/);
     await assert.rejects(checkout({ qty: 11 }), /invalid_quantity/);
-    for (let i = 0; i < 3; i++) await checkout({ phone: "+221770000003" });
+    for (let i = 0; i < 3; i++) await checkout({ phone: "+221770000003", address: `Rue ${i}00` });
     await assert.rejects(checkout({ phone: "+221770000003" }), /too_many_orders/);
   });
 
@@ -325,10 +330,76 @@ describe("COD storefront", () => {
   test("a merchant cannot make another user's file public by listing its path", async () => {
     const path = `${ALICE}/other/b.webp`;
     const theirs = (await as<{ id: string }>(BOB, productSql("Copy", ", images", `, '[{"id":"1","path":"${path}"}]'`)))[0].id;
-    await as(BOB, `insert into public.landing_pages (product_id, slug, title, price, currency, status) values ('${theirs}', 'bob-copy', 'x', 1, 'XOF', 'published')`);
+    const shop = (await as<{ id: string }>(BOB, "insert into public.stores (name) values ('Bob shop') returning id"))[0].id;
+    await as(BOB, `insert into public.landing_pages (product_id, store_id, slug, title, price, currency, status) values ('${theirs}', '${shop}', 'bob-copy', 'x', 1, 'XOF', 'published')`);
     assert.deepEqual((await publicPage("bob-copy"))?.images, []);
     assert.equal((await as(null, `select name from storage.objects where name = '${path}'`)).length, 0);
     await as(BOB, "delete from public.landing_pages");
+  });
+
+  test("a page cannot be published without a store, and checkout orders carry the store", async () => {
+    await assert.rejects(as(ALICE, `update public.landing_pages set status = 'published' where id = '${DRAFT}'`), /store_required/);
+    await assert.rejects(as(BOB, "insert into public.landing_pages (product_id, slug, title, price, currency, status) select id, 'no-store', 'x', 1, 'XOF', 'published' from public.products limit 1"), /store_required/);
+    const [{ result }] = await checkout({ phone: "+221770000010" });
+    const [order] = await as<{ store_id: string; seen_at: string | null; flags: string[] }>(ALICE, `select store_id, seen_at, flags from public.orders where reference = '${result.reference}'`);
+    assert.deepEqual(order, { store_id: STORE, seen_at: null, flags: [] });
+  });
+
+  test("the form token, hidden field and timing are checked on the server", async () => {
+    await assert.rejects(checkout({ phone: "+221770000011", trap: "spam" }), /rejected/);
+    await assert.rejects(checkout({ phone: "+221770000011", token: "1.abc" }), /expired/);
+    await assert.rejects(checkout({ phone: "+221770000011", token: await token("lamp-draft") }), /expired/);
+    await assert.rejects(checkout({ phone: "+221770000011", token: await token("lamp-offer", 90000) }), /expired/);
+    await assert.rejects(checkout({ phone: "+221770000011", token: await token("lamp-offer", 0) }), /too_fast/);
+    await assert.rejects(checkout({ phone: "0000000000" }), /invalid_phone/);
+    await assert.rejects(as(null, `select public.checkout_signature('lamp-offer', 1)`), /permission denied/);
+    await assert.rejects(as(ALICE, "select * from public.checkout_secret"), /permission denied/);
+    await assert.rejects(as(null, `select public.place_cod_order('lamp-offer', 'A B', '+221770000011', 'Dakar', 'Rue 1', 1, '', '${request()}')`), /does not exist/);
+    assert.equal((await as(ALICE, "select id from public.orders where customer_contact = '+221770000011'")).length, 0);
+  });
+
+  test("the same order filled in again is not duplicated", async () => {
+    const first = await checkout({ phone: "+221770000012" });
+    const again = await checkout({ phone: "+221 77 000 00 12" });
+    assert.equal(again[0].result.reference, first[0].result.reference);
+  });
+
+  test("suspicious orders are accepted and marked", async () => {
+    await checkout({ phone: "+221770000013" });
+    const [{ result }] = await checkout({ phone: "+221770000013", address: "see www.spam.test", token: await token("lamp-offer", 5) });
+    const [order] = await as<{ flags: string[] }>(ALICE, `select flags from public.orders where reference = '${result.reference}'`);
+    assert.deepEqual(order.flags, ["repeat_phone", "link_in_text", "very_fast"]);
+  });
+
+  test("one network address cannot flood a page, and it is never stored readable", async () => {
+    await db.exec(`select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.7"}', false)`);
+    try {
+      for (let i = 0; i < 15; i++) await checkout({ phone: `+22176000${String(i).padStart(4, "0")}` });
+      await assert.rejects(checkout({ phone: "+221760009999" }), /too_many_orders/);
+      const rows = await as<{ ip_hash: string }>(ALICE, "select distinct ip_hash from public.orders where ip_hash <> ''");
+      assert.equal(rows.length, 1);
+      assert.match(rows[0].ip_hash, /^[0-9a-f]{64}$/);
+    } finally {
+      await db.exec(`select set_config('request.headers', '', false)`);
+    }
+  });
+
+  test("an alert is private and can be marked read only by its owner", async () => {
+    const unread = "select id from public.orders where source = 'checkout' and seen_at is null";
+    const mine = (await as(ALICE, unread)).length;
+    assert.ok(mine > 0);
+    assert.equal((await as(BOB, unread)).length, 0);
+    assert.equal((await as(BOB, "update public.orders set seen_at = now() where source = 'checkout' returning id")).length, 0);
+    await as(ALICE, "update public.orders set seen_at = now() where source = 'checkout'");
+    assert.equal((await as(ALICE, unread)).length, 0);
+  });
+
+  test("deleting a store takes its pages offline", async () => {
+    const shop = (await as<{ id: string }>(ALICE, "insert into public.stores (name) values ('Short lived') returning id"))[0].id;
+    await as(ALICE, `insert into public.landing_pages (product_id, store_id, slug, title, price, currency, status) values ('${product}', '${shop}', 'short-lived', 'x', 1, 'XOF', 'published')`);
+    await as(ALICE, `delete from public.stores where id = '${shop}'`);
+    const [page] = await as<{ status: string; store_id: string | null }>(ALICE, "select status, store_id from public.landing_pages where slug = 'short-lived'");
+    assert.deepEqual(page, { status: "draft", store_id: null });
   });
 
   test("unpublishing hides the page and its images", async () => {

@@ -23,7 +23,8 @@ const load = cache(async (slug: string) => {
     const { data: links } = await db.storage.from("product-images").createSignedUrls(page.images, 60 * 60 * 24);
     images = (links ?? []).flatMap((l) => (l.signedUrl ? [l.signedUrl] : []));
   }
-  return { page, images };
+  const { data: token } = await db.rpc("checkout_token", { p_slug: slug });
+  return { page, images, token: typeof token === "string" ? token : "" };
 });
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -37,11 +38,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function PublicProductPage({ params }: { params: Promise<{ slug: string }> }) {
   const found = await load((await params).slug);
   if (!found) notFound();
-  const { page, images } = found;
+  const { page, images, token } = found;
   return (
     <main className="min-h-dvh bg-cream">
       <PageView page={page} images={images} storeName={page.storeName}>
-        <CheckoutForm slug={page.slug} price={Number(page.price)} currency={page.currency} language={page.language} />
+        <CheckoutForm slug={page.slug} price={Number(page.price)} currency={page.currency} language={page.language} token={token} />
       </PageView>
     </main>
   );

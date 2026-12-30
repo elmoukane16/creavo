@@ -64,6 +64,7 @@ export function PageEditor({ id }: { id: string }) {
     if (!next.title) return setError("Give the page a title.");
     if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(next.slug) || next.slug.length < 3) return setError("The address needs at least 3 characters: small letters, numbers and single hyphens.");
     if (!(next.price > 0)) return setError("Enter a price above zero.");
+    if (status === "published" && !next.storeId) return setError("Choose a store before publishing, so its orders are filed under it. You can create one under My Stores.");
     if (next.compareAtPrice !== null && next.compareAtPrice <= next.price) return setError("The crossed-out price must be higher than the price, or empty.");
     setBusy(true);
     setError("");
@@ -128,7 +129,7 @@ export function PageEditor({ id }: { id: string }) {
             <div><Label htmlFor="price">Price ({page.currency})</Label><Input id="price" type="number" min={0} step="0.01" value={page.price || ""} onChange={(e) => change({ price: Number(e.target.value) })} /></div>
             <div><Label htmlFor="compare">Crossed-out price</Label><Input id="compare" type="number" min={0} step="0.01" placeholder="Optional" value={page.compareAtPrice ?? ""} onChange={(e) => change({ compareAtPrice: e.target.value ? Number(e.target.value) : null })} /></div>
             <div><Label htmlFor="language">Page language</Label><Select id="language" value={page.language} onChange={(e) => change({ language: e.target.value as PageLanguage })}>{PAGE_LANGUAGES.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}</Select></div>
-            <div><Label htmlFor="store">Store</Label><Select id="store" value={page.storeId ?? ""} onChange={(e) => change({ storeId: e.target.value || null })}><option value="">No store</option>{(stores ?? []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></div>
+            <div><Label htmlFor="store">Store</Label><Select id="store" value={page.storeId ?? ""} onChange={(e) => change({ storeId: e.target.value || null })}><option value="">Choose a store</option>{(stores ?? []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>{!page.storeId && <p className="mt-1 text-xs text-muted">Needed to publish. {stores?.length === 0 && <Link href="/stores" className="underline">Create your store</Link>}</p>}</div>
             <div className="sm:col-span-2"><Label htmlFor="delivery">Delivery information</Label><Input id="delivery" maxLength={300} value={page.deliveryNote} onChange={(e) => change({ deliveryNote: e.target.value })} placeholder="Areas and delays you can really offer" /></div>
           </Card>
 

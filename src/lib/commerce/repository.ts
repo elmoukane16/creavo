@@ -1,7 +1,7 @@
 import { browserClient } from "@/lib/supabase/client";
 import { supabaseEnabled } from "@/lib/supabase/env";
 import { fromRow, toRow } from "@/lib/supabase/rows";
-import type { Order, OrderStatus, Store } from "./types";
+import type { NewOrder, Order, OrderStatus, Store } from "./types";
 
 /**
  * Stores and orders live only in the database: there is no browser fallback to fill with stand-ins.
@@ -40,11 +40,32 @@ export async function listOrders(): Promise<Order[]> {
   if (!supabaseEnabled) return [];
   const { data, error } = await db()
     .from("orders")
-    .select("id,store_id,reference,customer_name,customer_contact,items,total,currency,status,payment,ordered_on,city,address,note,product_name,page_id,source")
+    .select("id,store_id,reference,customer_name,customer_contact,items,total,currency,status,payment,ordered_on,city,address,note,product_name,page_id,source,flags")
     .order("ordered_on", { ascending: false })
     .order("created_at", { ascending: false });
   if (error) throw new Error("Could not load your orders.");
   return data.map(toOrder);
+}
+
+/** The newest unread checkout orders and how many there are, in one indexed query. */
+export async function listNewOrders(): Promise<{ orders: NewOrder[]; count: number }> {
+  if (!supabaseEnabled) return { orders: [], count: 0 };
+  const { data, error, count } = await db()
+    .from("orders")
+    .select("id,reference,customer_name,product_name,total,currency", { count: "exact" })
+    .eq("source", "checkout").is("seen_at", null)
+    .order("created_at", { ascending: false })
+    .limit(10);
+  if (error) throw new Error("Could not check for new orders.");
+  return { orders: data.map((row) => fromRow<NewOrder>(row)), count: count ?? data.length };
+}
+
+/** Marks one alert, or all of them, as read. */
+export async function markOrdersSeen(id?: string) {
+  let query = db().from("orders").update({ seen_at: new Date().toISOString() }).eq("source", "checkout").is("seen_at", null);
+  if (id) query = query.eq("id", id);
+  const { error } = await query;
+  if (error) throw new Error("Could not mark it as read.");
 }
 
 export async function saveOrder(order: Order) {
