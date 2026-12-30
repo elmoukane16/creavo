@@ -1,110 +1,211 @@
 "use client";
 
 import * as React from "react";
-import { Phone } from "lucide-react";
+import { Check, Phone, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input, Label, Select, Textarea } from "@/components/ui/input";
+import { Input, Label, Select } from "@/components/ui/input";
 import { StatusBadge } from "@/components/shared/status-badge";
+import { dialable, NEXT_STEP, paymentEffect } from "@/lib/commerce/calling";
+import { formatMoney } from "@/lib/commerce/money";
 import { addOrderEvent, listOrderEvents, setOrderStatus } from "@/lib/commerce/repository";
 import { ORDER_FLAGS, ORDER_STATUSES, type Order, type OrderEvent, type OrderStatus } from "@/lib/commerce/types";
-import { formatCurrency, formatDate } from "@/lib/utils";
+import { cn, formatDate } from "@/lib/utils";
 
 const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 const describe = (e: OrderEvent) =>
   e.kind === "created" ? "Order received" : e.kind === "status" ? `Status changed to ${capital(e.detail)}` : e.kind === "call" ? `Phone call: ${e.detail}` : e.detail;
 
-export function OrderDetails({ order, storeName, otherOrders, onChanged }: {
-  order: Order; storeName: string; otherOrders: number; onChanged: () => Promise<void>;
+const big = "min-h-12 w-full";
+const primary = "bg-accent-ink text-white hover:bg-accent-ink hover:brightness-90";
+const quiet = "min-h-11 text-[13px] text-muted underline underline-offset-4 hover:text-ink";
+
+export function OrderDetails({ order, storeName, otherOrders, mixed, next, focusTitle, onChanged, onTried, onNext, onClose, onEdit, onDelete }: {
+  order: Order; storeName: string; otherOrders: number; mixed: boolean;
+  /** The next buyer to call, if any. */
+  next: Order | null;
+  /** Moves the keyboard to this order when it opens. */
+  focusTitle: boolean;
+  onChanged: () => Promise<void>; onTried: () => void; onNext: () => void; onClose: () => void; onEdit: () => void; onDelete: () => void;
 }) {
   const [events, setEvents] = React.useState<OrderEvent[] | null>(null);
   const [note, setNote] = React.useState("");
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState("");
+  const [done, setDone] = React.useState("");
+  const [called, setCalled] = React.useState(false);
+  const [cancelling, setCancelling] = React.useState(false);
+  // What was just saved counts at once, even if reloading the list fails, so nothing can be recorded twice.
+  const [saved, setSaved] = React.useState<OrderStatus | null>(null);
+  const [picked, setPicked] = React.useState<OrderStatus | null>(null);
+  const lock = React.useRef(false);
+  const logged = React.useRef("");
+  const title = React.useRef<HTMLHeadingElement>(null);
+  const status = saved ?? order.status;
+
+  React.useEffect(() => { setSaved(null); setPicked(null); }, [order.status]);
+  React.useEffect(() => { if (focusTitle) title.current?.focus({ preventScroll: true }); }, [focusTitle]);
 
   const load = React.useCallback(async () => {
     try { setEvents(await listOrderEvents(order.id)); } catch (e) { setError(e instanceof Error ? e.message : "Could not load."); }
   }, [order.id]);
   React.useEffect(() => { void load(); }, [load]);
 
-  async function run(action: () => Promise<unknown>) {
+  /** One action at a time: a second tap while the first is being saved does nothing. */
+  async function run(action: () => Promise<unknown>, message: string) {
+    if (lock.current) return;
+    lock.current = true;
     setBusy(true);
     setError("");
+    setDone("");
     try {
       await action();
+      setDone(message);
       await Promise.all([load(), onChanged()]);
     } catch (e) {
       setError(e instanceof Error ? e.message : "That did not work.");
+    } finally {
+      lock.current = false;
+      setBusy(false);
     }
-    setBusy(false);
   }
 
-  const call = (result: string, status?: OrderStatus) => void run(async () => {
-    await addOrderEvent(order.id, "call", result);
-    if (status) await setOrderStatus(order.id, status);
-  });
-  const phone = order.customerContact.replace(/[^0-9+]/g, "");
-  const facts: [string, React.ReactNode][] = [
-    ["Product", order.productName || "—"], ["Quantity", order.items], ["Total", <strong key="t">{formatCurrency(order.total, order.currency)}</strong>],
-    ["Store", storeName], ["Date", formatDate(order.orderedOn)], ["Payment", <StatusBadge key="p" status={order.payment} />],
-  ];
+  const change = (to: OrderStatus) => void run(async () => {
+    await setOrderStatus(order.id, to);
+    setSaved(to);
+    setPicked(null);
+  }, `Status changed to ${capital(to)}.`);
+
+  const call = (result: string, to: OrderStatus | null, message: string) => void run(async () => {
+    // If only the status failed last time, the call is already in the history.
+    if (logged.current !== result) await addOrderEvent(order.id, "call", result);
+    logged.current = result;
+    if (to) {
+      try { await setOrderStatus(order.id, to); } catch { throw new Error("The call is noted, but the status was not saved. Please try again."); }
+      setSaved(to);
+    }
+    logged.current = "";
+    setCancelling(false);
+    setCalled(true);
+    if (!to) onTried();
+  }, message);
+
+  const phone = dialable(order.customerContact);
+  const step = NEXT_STEP[status];
+  const callLink = (className: string) => phone && (
+    <Button asChild variant="outline" className={cn(big, "text-[15px] tabular-nums", className)}><a href={`tel:${phone}`}><Phone /> Call {order.customerContact}</a></Button>
+  );
+  const nextButton = next && <Button variant="outline" className={cn(big, "whitespace-normal", called && cn("border-accent-ink", primary))} disabled={busy} onClick={onNext}><Phone /> Next to call: {next.customerName}</Button>;
 
   return (
-    <div className="space-y-5 text-sm">
-      {!!order.flags?.length && <p role="note" className="rounded-lg bg-accent-soft p-3 text-accent-ink">Check by phone before shipping: {order.flags.map((f) => ORDER_FLAGS[f] ?? f).join(", ")}.</p>}
+    <div className="text-sm">
+      <header className="sticky top-0 z-10 flex items-start gap-3 border-b border-line bg-white py-4 pr-3 pl-[18px]">
+        <div className="min-w-0 flex-1">
+          <h2 ref={title} tabIndex={-1} className="text-[17px] leading-snug font-semibold tracking-tight break-words outline-none">{order.customerName}</h2>
+          <p className="text-[13px] break-words text-muted">{[order.reference, formatDate(`${order.orderedOn}T12:00:00`)].filter(Boolean).join(", ")}</p>
+        </div>
+        <span className="mt-1"><StatusBadge status={status} /></span>
+        <button type="button" onClick={onClose} aria-label="Close order" className="-mt-1.5 grid size-11 shrink-0 place-items-center rounded-lg transition-colors hover:bg-canvas"><X className="size-[18px]" /></button>
+      </header>
 
-      <section>
-        <h3 className="mb-2 font-semibold">Customer</h3>
-        <p className="font-medium">{order.customerName}</p>
-        <p className="break-words">{order.customerContact}</p>
-        <p className="break-words text-muted">{[order.city, order.address].filter(Boolean).join(", ") || "No address"}</p>
-        {order.note && <p className="mt-1 break-words">Customer&rsquo;s note: {order.note}</p>}
-        {otherOrders > 0 && <p className="mt-1 text-muted">{otherOrders} other {otherOrders === 1 ? "order" : "orders"} from this number.</p>}
-        {phone.length >= 6 && <Button asChild variant="outline" className="mt-3 w-full sm:w-auto"><a href={`tel:${phone}`}><Phone /> Call customer</a></Button>}
-      </section>
+      <div className="space-y-4 px-[18px] pt-4 pb-5">
+        {!!order.flags?.length && <p role="note" className="rounded-lg bg-accent-soft px-3 py-2.5 font-medium text-accent-ink">Check by phone before shipping: {order.flags.map((f) => ORDER_FLAGS[f] ?? f).join(", ")}.</p>}
 
-      <dl className="grid grid-cols-2 gap-3 border-t border-line pt-4 sm:grid-cols-3">
-        {facts.map(([label, value]) => <div key={label}><dt className="text-xs text-muted">{label}</dt><dd className="break-words">{value}</dd></div>)}
-      </dl>
+        <div role="status" className="empty:mb-0">{done && <p className="flex items-start gap-2 rounded-lg bg-success-soft px-3 py-2.5 font-medium text-success"><Check className="mt-0.5 size-4 shrink-0" />{done}</p>}</div>
+        {error && <p role="alert" className="rounded-lg bg-accent-soft px-3 py-2.5 font-medium text-accent-ink">{error}</p>}
 
-      <section className="border-t border-line pt-4">
-        {order.status === "pending" && (
-          <div className="mb-4">
-            <h3 className="mb-2 font-semibold">Confirm by phone</h3>
-            <div className="grid gap-2 sm:grid-cols-3">
-              <Button disabled={busy} onClick={() => call("customer confirmed", "confirmed")}>Confirmed</Button>
-              <Button variant="outline" disabled={busy} onClick={() => call("no answer")}>No answer</Button>
-              <Button variant="outline" disabled={busy} onClick={() => call("customer cancelled", "cancelled")}>Cancelled</Button>
+        {status === "pending" ? (
+          <section aria-label="Confirm by phone" className="space-y-2">
+            {callLink(cn("border-accent-ink", primary)) || <p className="rounded-lg bg-canvas px-3 py-2.5">{order.customerContact ? `No phone number to dial: ${order.customerContact}` : "No phone number was given."}</p>}
+            {cancelling ? (
+              <div className="rounded-lg border border-line p-3">
+                <p className="font-medium">Cancel this order?</p>
+                <div className="mt-2.5 grid grid-cols-2 gap-2">
+                  <Button className="min-h-11" disabled={busy} onClick={() => call("customer cancelled", "cancelled", "Order cancelled.")}>Yes, cancel it</Button>
+                  <Button variant="outline" className="min-h-11" disabled={busy} autoFocus onClick={() => setCancelling(false)}>Keep it</Button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <p className="pt-1 text-[13px] text-muted">What did the buyer say?</p>
+                <div className="grid grid-cols-3 gap-2 [&>button]:min-h-11 [&>button]:gap-1.5 [&>button]:px-1.5 [&>button]:text-[13px]">
+                  <Button variant="outline" disabled={busy} onClick={() => call("customer confirmed", "confirmed", "Order confirmed.")}><Check className="text-success" /> Confirmed</Button>
+                  <Button variant="outline" disabled={busy} onClick={() => call("no answer", null, "No answer noted. The order is still pending.")}>No answer</Button>
+                  <Button variant="outline" disabled={busy} onClick={() => setCancelling(true)}>Cancelled</Button>
+                </div>
+              </>
+            )}
+            {called && nextButton}
+          </section>
+        ) : (
+          <section aria-label="Next step" className="space-y-2">
+            {called && nextButton}
+            {called && !next && <p className="text-muted">Nobody else is waiting for a call.</p>}
+            {step && (
+              <div>
+                <Button variant="outline" className={cn(big, !(called && next) && cn("border-accent-ink", primary))} disabled={busy} onClick={() => change(step.status)}>{step.label}</Button>
+                {paymentEffect(step.status) && <p className="mt-1 text-center text-[13px] text-muted">{paymentEffect(step.status)}</p>}
+              </div>
+            )}
+            {callLink("")}
+          </section>
+        )}
+
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-line pt-4 [&_dd]:break-words [&_dt]:text-[13px] [&_dt]:text-muted">
+          <div className="col-span-2"><dt>Deliver to</dt><dd>{[order.address, order.city].filter(Boolean).join(", ") || "No address"}</dd></div>
+          {order.note && <div className="col-span-2"><dt>Customer&rsquo;s note</dt><dd>{order.note}</dd></div>}
+          <div><dt>Product</dt><dd>{order.productName || "—"}</dd></div>
+          <div><dt>Quantity</dt><dd>{order.items}</dd></div>
+          <div><dt>Total</dt><dd className="font-semibold tabular-nums">{formatMoney(order.total, order.currency, mixed)}</dd></div>
+          <div><dt>Payment</dt><dd className="capitalize">{order.payment}</dd></div>
+          <div><dt>Store</dt><dd>{storeName}</dd></div>
+          <div className="col-span-2"><dt>Contact</dt><dd>{order.customerContact || "—"}</dd></div>
+        </dl>
+        {otherOrders > 0 && <p className="text-muted">{otherOrders} other {otherOrders === 1 ? "order" : "orders"} from this number.</p>}
+
+        <section className="border-t border-line pt-4">
+          <Label htmlFor="detail-status">Status</Label>
+          <Select id="detail-status" value={picked ?? status} disabled={busy} onChange={(e) => setPicked(e.target.value as OrderStatus)}>
+            {ORDER_STATUSES.map((s) => <option key={s} value={s}>{capital(s)}</option>)}
+          </Select>
+          {picked && picked !== status && (
+            <div className="mt-2">
+              {paymentEffect(picked) && <p className="mb-2 text-[13px] text-muted">{paymentEffect(picked)}</p>}
+              <div className="grid grid-cols-2 gap-2">
+                <Button className="min-h-11 whitespace-normal" disabled={busy} onClick={() => change(picked)}>Change to {capital(picked)}</Button>
+                <Button variant="outline" className="min-h-11" disabled={busy} onClick={() => setPicked(null)}>Keep {capital(status)}</Button>
+              </div>
             </div>
-          </div>
-        )}
-        <Label htmlFor="detail-status">Status</Label>
-        <Select id="detail-status" value={order.status} disabled={busy} onChange={(e) => void run(() => setOrderStatus(order.id, e.target.value as OrderStatus))}>
-          {ORDER_STATUSES.map((s) => <option key={s} value={s}>{capital(s)}</option>)}
-        </Select>
-      </section>
+          )}
+        </section>
 
-      <form className="border-t border-line pt-4" onSubmit={(e) => { e.preventDefault(); const text = note.trim(); if (text) void run(async () => { await addOrderEvent(order.id, "note", text); setNote(""); }); }}>
-        <Label htmlFor="internal-note">Internal note (only you see it)</Label>
-        <Textarea id="internal-note" value={note} maxLength={1000} onChange={(e) => setNote(e.target.value)} />
-        <Button type="submit" variant="outline" className="mt-2 w-full sm:w-auto" disabled={busy || !note.trim()}>Add note</Button>
-      </form>
+        <section className="border-t border-line pt-4">
+          <h3 className="mb-2 font-semibold">History</h3>
+          {events === null ? <p className="text-muted">Loading…</p> : events.length === 0 ? <p className="text-muted">No history recorded.</p> : (
+            <ul className="space-y-2">
+              {events.map((e) => (
+                <li key={e.id} className="relative pl-4">
+                  <span aria-hidden className="absolute top-[7px] left-0.5 size-1.5 rounded-full bg-mist" />
+                  <p className="break-words whitespace-pre-wrap">{describe(e)}</p>
+                  <p className="text-[13px] text-muted">{new Date(e.createdAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+          <form className="mt-3" onSubmit={(e) => { e.preventDefault(); const text = note.trim(); if (text) void run(async () => { await addOrderEvent(order.id, "note", text); setNote(""); }, "Note added."); }}>
+            <Label htmlFor="internal-note">Internal note (only you see it)</Label>
+            <div className="flex gap-2">
+              <Input id="internal-note" value={note} maxLength={1000} onChange={(e) => setNote(e.target.value)} className="h-11" />
+              <Button type="submit" variant="outline" className="h-11" disabled={busy || !note.trim()}>Add</Button>
+            </div>
+          </form>
+        </section>
 
-      {error && <p role="alert" className="text-accent-ink">{error}</p>}
-
-      <section className="border-t border-line pt-4">
-        <h3 className="mb-2 font-semibold">History</h3>
-        {events === null ? <p className="text-muted">Loading…</p> : events.length === 0 ? <p className="text-muted">No history recorded.</p> : (
-          <ul className="space-y-2">
-            {events.map((e) => (
-              <li key={e.id}>
-                <p className="whitespace-pre-wrap break-words">{describe(e)}</p>
-                <p className="text-xs text-muted">{new Date(e.createdAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}</p>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+        <div className="flex gap-6 border-t border-line pt-1">
+          <button type="button" className={quiet} disabled={busy} onClick={onEdit}>Edit order</button>
+          <button type="button" className={quiet} disabled={busy} onClick={onDelete}>Delete order</button>
+        </div>
+      </div>
     </div>
   );
 }

@@ -49,6 +49,12 @@ export const navGroups: NavGroup[] = [
 /** Only listed for the owner account. The page and its data check that again on the server. */
 export const ownerItem: NavItem = { label: "AI usage", href: "/owner", icon: ShieldCheck, description: "AI use and cost" };
 
+/** Screens whose title sits in the header, over the light-gray workspace, with the line shown under it. */
+export const headerTitles: Record<string, string> = {
+  "/": "", // the welcome message
+  "/orders": "Call and confirm",
+};
+
 export const allNavItems = navGroups.flatMap((g) => g.items).filter((i): i is NavItem => "href" in i);
 
 export function findNavItem(pathname: string) {

@@ -1,69 +1,76 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { AlertTriangle, Download, Pencil, Plus, Search, ShoppingBag, Trash2 } from "lucide-react";
+import { Check, Download, Phone, Plus, Search, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog } from "@/components/ui/dialog";
 import { Input, Label, Select } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Table, Td, Th } from "@/components/ui/table";
-import { EmptyState } from "@/components/shared/empty-state";
-import { PageHeader } from "@/components/shared/page-header";
-import { StatCard } from "@/components/shared/stat-card";
-import { StatusBadge } from "@/components/shared/status-badge";
-import { deleteOrder, listOrders, listStores, markOrdersSeen, saveOrder, setOrderStatus } from "@/lib/commerce/repository";
-import { filterOrders, needsCheck, ordersCsv, summarizeOrders, type OrderFilter } from "@/lib/commerce/summary";
+import { isClosed, nextToCall, OPEN_TABS } from "@/lib/commerce/calling";
+import { currencyOptions, suggestCurrency } from "@/lib/commerce/currency";
+import { formatMoney } from "@/lib/commerce/money";
+import { deleteOrder, listOrders, listStores, markOrdersSeen, saveOrder } from "@/lib/commerce/repository";
+import { filterOrders, ordersCsv, summarizeOrders, type OrderFilter } from "@/lib/commerce/summary";
 import { NEW_ORDERS_EVENT, ORDERS_CHANGED_EVENT } from "@/components/layout/notifications-menu";
-import { CURRENCIES, ORDER_FLAGS, ORDER_STATUSES, PAYMENT_STATUSES, type Order, type OrderStatus, type PaymentStatus, type Store } from "@/lib/commerce/types";
+import { ORDER_STATUSES, PAYMENT_STATUSES, type Order, type OrderStatus, type PaymentStatus, type Store } from "@/lib/commerce/types";
 import { useList } from "@/lib/commerce/use-list";
-import { formatCurrency, formatDate, formatNumber } from "@/lib/utils";
+import { productRepository } from "@/lib/products";
+import { listPages } from "@/lib/storefront/repository";
+import { cn, formatNumber } from "@/lib/utils";
 import { OrderDetails } from "./order-details";
+import { OrderList } from "./order-list";
+import { OrderPanel, useWide } from "./order-panel";
 
 const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
+const card = "min-w-0 rounded-xl border border-line bg-white shadow-xs";
+const action = "min-h-12 sm:min-h-[42px]";
+const accent = "bg-accent-ink text-white hover:bg-accent-ink hover:brightness-90";
 
 const blank = (): Order => ({
   id: crypto.randomUUID(), storeId: null, reference: "", customerName: "", customerContact: "", items: 1, total: 0,
-  currency: "USD", status: "pending", payment: "unpaid", orderedOn: new Date().toLocaleDateString("en-CA"),
+  currency: "", status: "pending", payment: "unpaid", orderedOn: new Date().toLocaleDateString("en-CA"),
   city: "", address: "", note: "",
 });
+
+const TABS = ["all", ...OPEN_TABS, "closed"] as const;
+type Tab = (typeof TABS)[number];
+const noFilter = { storeId: "", from: "", to: "", check: false };
 
 export function OrdersView() {
   const { items: orders, error, refresh } = useList(listOrders);
   const { items: stores } = useList(listStores);
+  const wide = useWide();
   const params = useSearchParams();
   const linked = params.get("q") ?? "";
-  const [filter, setFilter] = React.useState<Omit<OrderFilter, "q">>({ status: "all", storeId: "", from: "", to: "" });
+  const [tab, setTab] = React.useState<Tab>("all");
+  const [filter, setFilter] = React.useState<Omit<OrderFilter, "q" | "status"> & { check: boolean }>(noFilter);
+  const [filtering, setFiltering] = React.useState(false);
   const [openId, setOpenId] = React.useState<string | null>(null);
+  // Set when an order opens from "Start calling" or "Next to call", so the keyboard follows.
+  const [calling, setCalling] = React.useState(false);
+  const [tried, setTried] = React.useState<ReadonlySet<string>>(new Set());
   const [q, setQ] = React.useState(linked);
   React.useEffect(() => setQ(linked), [linked]);
   const [editing, setEditing] = React.useState<Order | null>(null);
   const [toDelete, setToDelete] = React.useState<Order | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [deleteError, setDeleteError] = React.useState<string | null>(null);
+  const [notice, setNotice] = React.useState("");
   const close = React.useCallback(() => setEditing(null), []);
-  const [statusError, setStatusError] = React.useState("");
   React.useEffect(() => {
     const reload = () => void refresh();
     window.addEventListener(NEW_ORDERS_EVENT, reload);
     return () => window.removeEventListener(NEW_ORDERS_EVENT, reload);
   }, [refresh]);
 
-  async function changeStatus(id: string, status: OrderStatus) {
-    setStatusError("");
-    try {
-      await setOrderStatus(id, status);
-      await refresh();
-    } catch (e) {
-      setStatusError(e instanceof Error ? e.message : "Could not update the order.");
-    }
-  }
-
   // Opening an order reads its alert.
-  const open = React.useCallback((o: Order) => {
+  const open = React.useCallback((o: Order, call = false) => {
     setOpenId(o.id);
+    setCalling(call);
+    setNotice("");
     if (o.source === "checkout" && !o.seenAt) {
       void markOrdersSeen(o.id).then(async () => { window.dispatchEvent(new Event(ORDERS_CHANGED_EVENT)); await refresh(); }).catch(() => {});
     }
@@ -80,16 +87,32 @@ export function OrdersView() {
   // It may have arrived after this list was loaded.
   React.useEffect(() => { if (wanted) void refresh(); }, [wanted, refresh]);
   const closeDetails = React.useCallback(() => setOpenId(null), []);
-  const opened = orders?.find((o) => o.id === openId);
 
-  const summary = summarizeOrders(orders ?? []);
+  const all = orders ?? [];
+  const opened = all.find((o) => o.id === openId);
+  const mixed = new Set(all.map((o) => o.currency)).size > 1;
   const storeName = (id: string | null) => stores?.find((s) => s.id === id)?.name ?? "—";
-  const rows = filterOrders(orders ?? [], { ...filter, q });
-  const money = (values: { currency: string; value: number }[]) =>
-    values.length ? values.map((v) => formatCurrency(v.value, v.currency)).join(" · ") : "—";
+
+  // The search and filters come first; the tabs then divide what is left, so their counts match the list.
+  const matching = filterOrders(all, { ...filter, q, status: filter.check ? "suspicious" : "all" });
+  const inTab = (t: Tab) => matching.filter((o) => t === "all" || (t === "closed" ? isClosed(o.status) : o.status === t));
+  const rows = inTab(tab);
+  const active = [filter.storeId, filter.from, filter.to, filter.check].filter(Boolean).length;
+  const pending = all.filter((o) => o.status === "pending").length;
+
+  function startCalling() {
+    // Within the current filters when they contain someone to call, such as one store; otherwise everyone.
+    const first = nextToCall(matching, null, tried) ?? nextToCall(all, null, tried);
+    if (!first) return;
+    if (!matching.includes(first)) { setFilter(noFilter); setQ(""); }
+    setTab("pending");
+    open(first, true);
+  }
+  const queue = opened && matching.includes(opened) ? matching : all;
+  const next = opened ? nextToCall(queue, opened.id, tried) ?? nextToCall(all, opened.id, tried) : null;
 
   function exportCsv() {
-    const url = URL.createObjectURL(new Blob(["﻿" + ordersCsv(rows, stores ?? [])], { type: "text/csv;charset=utf-8" }));
+    const url = URL.createObjectURL(new Blob(["\ufeff" + ordersCsv(rows, stores ?? [])], { type: "text/csv;charset=utf-8" }));
     const link = document.createElement("a");
     link.href = url;
     link.download = "storavid-orders.csv";
@@ -105,112 +128,159 @@ export function OrdersView() {
       await deleteOrder(toDelete.id);
       window.dispatchEvent(new Event(ORDERS_CHANGED_EVENT));
       setToDelete(null);
+      setOpenId(null);
+      setNotice("Order deleted.");
       await refresh();
     } catch (e) {
       setDeleteError(e instanceof Error ? e.message : "Could not delete the order.");
     } finally { setBusy(false); }
   }
 
+  const phoneOf = (o: Order) => o.customerContact.replace(/\D/g, "");
+  const details = opened && (
+    <OrderDetails
+      key={opened.id} order={opened} storeName={storeName(opened.storeId)} mixed={mixed} next={next} focusTitle={calling || !wide}
+      otherOrders={all.filter((o) => o.id !== opened.id && phoneOf(opened) && phoneOf(o) === phoneOf(opened)).length}
+      onChanged={refresh} onTried={() => setTried((t) => new Set(t).add(opened.id))} onNext={() => next && open(next, true)} onClose={closeDetails}
+      onEdit={() => setEditing(opened)} onDelete={() => { setDeleteError(null); setToDelete(opened); }}
+    />
+  );
+
   return (
-    <>
-      <PageHeader
-        title="Orders" description="Orders from your published pages and those you record yourself."
-        actions={<>
-          <Button variant="outline" onClick={exportCsv} disabled={rows.length === 0}><Download /> Export CSV</Button>
-          <Button onClick={() => setEditing(blank())}><Plus /> Add order</Button>
-        </>}
-      />
-      {error ? (
-        <Card><EmptyState icon={AlertTriangle} title="Could not load your orders" description={error}><Button variant="outline" onClick={() => void refresh()}>Try again</Button></EmptyState></Card>
-      ) : orders === null ? (
-        <Skeleton className="h-64" />
+    <div className="flex flex-col gap-3 sm:gap-5">
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-2.5">
+        {pending > 0 && <Button className={cn(action, accent, "col-span-2")} onClick={startCalling}><Phone /> Start calling ({formatNumber(pending)})</Button>}
+        <Button variant={pending ? "outline" : "default"} className={cn(action, !pending && accent, !all.length && "col-span-2")} onClick={() => setEditing(blank())}><Plus /> Add order</Button>
+        {all.length > 0 && <Button variant="outline" className={action} onClick={exportCsv} disabled={rows.length === 0}><Download /> Export CSV</Button>}
+      </div>
+
+      <div role="status" className="empty:-mb-3 sm:empty:-mb-5">{notice && <p className="flex items-center gap-2 rounded-lg bg-success-soft px-4 py-2.5 text-sm font-medium text-success"><Check className="size-4 shrink-0" />{notice}</p>}</div>
+      {error && orders && <p role="alert" className="rounded-lg bg-accent-soft px-4 py-2.5 text-sm font-medium text-accent-ink">{error} The list may be out of date. <button type="button" className="underline underline-offset-4" onClick={() => void refresh()}>Try again</button></p>}
+
+      {orders === null ? (error ? (
+        <section role="alert" className={card}><Message title="Could not load your orders" text={error}><Button variant="outline" onClick={() => void refresh()}>Try again</Button></Message></section>
+      ) : <div role="status" aria-label="Loading orders" className="space-y-5"><Skeleton className="hidden h-24 sm:block" /><Skeleton className="h-80" /></div>
+      ) : orders.length === 0 ? (
+        <section className={card}>
+          <Message title="No orders yet" text="Publish a sales page and share its link. Each order will arrive here, ready for you to call the buyer.">
+            <Button asChild variant="outline"><Link href="/landing-pages">Open Storefront</Link></Button>
+          </Message>
+        </section>
       ) : (
         <>
-          <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard label="Total orders" value={formatNumber(summary.count)} />
-            <StatCard label="Paid revenue" value={money(summary.revenue.map((r) => ({ currency: r.currency, value: r.total })))} hint="orders marked paid" />
-            <StatCard label="Avg. paid order" value={money(summary.revenue.map((r) => ({ currency: r.currency, value: Math.round((r.total / r.paidOrders) * 100) / 100 })))} />
-            <StatCard label="To fulfil" value={formatNumber(summary.toFulfil)} hint="pending, confirmed or processing" />
-          </div>
-          <Card>
-            {orders.length === 0 ? (
-              <EmptyState icon={ShoppingBag} title="No orders yet" description="Orders placed on your published pages appear here. You can also record one yourself.">
-                <Button variant="outline" onClick={() => setEditing(blank())}><Plus /> Add order</Button>
-              </EmptyState>
-            ) : (
-              <>
-                <div className="grid gap-3 border-b border-line p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_180px_180px_150px_150px]">
-                  <div className="relative sm:col-span-2 lg:col-span-1">
-                    <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-                    <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Order number, name or phone" className="pl-9" aria-label="Search orders" />
-                  </div>
-                  <Select aria-label="Filter by status" value={filter.status} onChange={(e) => setFilter({ ...filter, status: e.target.value as OrderFilter["status"] })}>
-                    <option value="all">All statuses</option>
-                    <option value="new">New, to confirm</option>
-                    <option value="suspicious">Suspicious, to check</option>
-                    {ORDER_STATUSES.filter((s) => s !== "pending").map((s) => <option key={s} value={s}>{capital(s)}</option>)}
-                  </Select>
-                  <Select aria-label="Filter by store" value={filter.storeId} onChange={(e) => setFilter({ ...filter, storeId: e.target.value })}>
-                    <option value="">All stores</option>
-                    {(stores ?? []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                  </Select>
-                  <label className="flex items-center gap-2 text-xs text-muted">From<Input type="date" value={filter.from} onChange={(e) => setFilter({ ...filter, from: e.target.value })} /></label>
-                  <label className="flex items-center gap-2 text-xs text-muted">To<Input type="date" value={filter.to} onChange={(e) => setFilter({ ...filter, to: e.target.value })} /></label>
+          <Totals orders={orders} mixed={mixed} />
+          <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 min-[1360px]:grid-cols-[minmax(0,1fr)_380px]">
+            <section aria-label="Orders" className={cn(card, "overflow-hidden")}>
+              <div role="group" aria-label="Status" className="flex gap-0.5 overflow-x-auto border-b border-line px-1 pt-1 [scrollbar-width:none] sm:px-2.5">
+                {TABS.map((t) => {
+                  const n = inTab(t).length;
+                  return (
+                    <button
+                      key={t} type="button" aria-pressed={t === tab} onClick={() => setTab(t)}
+                      className={cn("-mb-px min-h-11 shrink-0 border-b-2 px-[11px] text-sm whitespace-nowrap transition-colors", t === tab ? "border-accent-ink font-semibold" : "border-transparent font-medium text-muted hover:text-ink")}
+                    >
+                      {capital(t)}<span className={cn("ml-1.5 text-xs font-medium tabular-nums", t === "pending" && n > 0 ? "rounded-full bg-accent-soft px-1.5 py-0.5 font-semibold text-accent-ink" : "text-muted")}>{formatNumber(n)}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex gap-2.5 px-3 py-3 sm:px-4">
+                <div className="relative min-w-0 flex-1">
+                  <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
+                  <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Order number, name or phone" className="h-11 pl-9" aria-label="Search orders" />
                 </div>
-                {statusError && <p role="alert" className="px-4 py-2 text-sm text-accent-ink">{statusError}</p>}
-                {rows.length === 0 ? (
-                  <EmptyState icon={ShoppingBag} title="No orders match" description="Adjust the filters or the search term." />
-                ) : (
-                  <Table className="md:[&_td]:px-3 md:[&_th]:px-3">
-                    <thead><tr><Th>Order</Th><Th>Customer</Th><Th>Product</Th><Th>Payment</Th><Th>Status</Th><Th className="text-right">Total</Th><Th><span className="sr-only">Actions</span></Th></tr></thead>
-                    <tbody>
-                      {rows.map((o) => (
-                        <tr key={o.id} className="hover:bg-cream/40">
-                          <Td label="Order" className="font-medium">
-                            <button type="button" className="font-medium underline underline-offset-4 pointer-coarse:min-h-11" aria-label={`Open order ${o.reference || "for " + o.customerName}`} onClick={() => open(o)}>{o.reference || "Open"}</button>
-                            {o.source === "checkout" && !o.seenAt && <span className="ml-2 rounded-full bg-accent px-2 py-0.5 text-[10px] font-semibold text-white">New</span>}
-                            {needsCheck(o) && <p className="text-xs font-normal text-accent-ink">Check by phone</p>}
-                            <p className="text-xs font-normal text-muted">{formatDate(o.orderedOn)}</p>
-                          </Td>
-                          <Td label="Customer"><p>{o.customerName}</p><p className="text-xs text-muted">{o.customerContact}</p>{o.city && <p className="text-xs text-muted">{o.city}</p>}</Td>
-                          <Td label="Product" className="text-muted"><p className="md:max-w-44 md:truncate">{o.productName || "—"}{o.items > 1 && ` × ${o.items}`}</p><p className="text-xs md:max-w-44 md:truncate">{storeName(o.storeId)}</p></Td>
-                          <Td label="Payment"><StatusBadge status={o.payment} /></Td>
-                          <Td label="Status">
-                            <Select aria-label={`Status of order for ${o.customerName}`} className="h-8 w-36 max-md:ml-auto" value={o.status} onChange={(e) => void changeStatus(o.id, e.target.value as OrderStatus)}>
-                              {ORDER_STATUSES.map((s) => <option key={s} value={s}>{capital(s)}</option>)}
-                            </Select>
-                          </Td>
-                          <Td label="Total" className="text-right font-medium">{formatCurrency(o.total, o.currency)}</Td>
-                          <Td className="whitespace-nowrap text-right">
-                            <Button variant="ghost" size="sm" aria-label={`Edit order for ${o.customerName}`} onClick={() => setEditing(o)}><Pencil /></Button>
-                            <Button variant="ghost" size="sm" aria-label={`Delete order for ${o.customerName}`} onClick={() => { setDeleteError(null); setToDelete(o); }}><Trash2 /></Button>
-                          </Td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </Table>
-                )}
-              </>
-            )}
-          </Card>
+                <Button variant="outline" className="h-11" aria-expanded={filtering} aria-controls="order-filters" onClick={() => setFiltering((f) => !f)}>
+                  <SlidersHorizontal className="text-accent-ink" /> Filters
+                  {active > 0 && <span className="rounded-full bg-accent-ink px-1.5 text-[11px] leading-[18px] font-semibold text-white">{active}<span className="sr-only"> active</span></span>}
+                </Button>
+              </div>
+              {filtering && (
+                <div id="order-filters" className="grid grid-cols-2 items-end gap-3 px-3 pb-3.5 text-[13px] text-muted sm:flex sm:flex-wrap sm:px-4 [&_input:not([type=checkbox])]:mt-1 [&_input:not([type=checkbox])]:h-11 [&_select]:mt-1 [&_select]:h-11">
+                  <label className="col-span-2 sm:w-44">Store
+                    <Select value={filter.storeId} onChange={(e) => setFilter({ ...filter, storeId: e.target.value })}>
+                      <option value="">All stores</option>
+                      {(stores ?? []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                    </Select>
+                  </label>
+                  <label className="min-w-0 sm:w-40">From<Input type="date" value={filter.from} max={filter.to || undefined} onChange={(e) => setFilter({ ...filter, from: e.target.value })} /></label>
+                  <label className="min-w-0 sm:w-40">To<Input type="date" value={filter.to} min={filter.from || undefined} onChange={(e) => setFilter({ ...filter, to: e.target.value })} /></label>
+                  <label className="col-span-2 flex min-h-11 items-center gap-2 text-sm text-ink"><input type="checkbox" className="size-[18px] accent-accent-ink" checked={filter.check} onChange={(e) => setFilter({ ...filter, check: e.target.checked })} /> Only orders to check first</label>
+                  {active > 0 && <button type="button" className="col-span-2 min-h-11 text-left underline underline-offset-4 hover:text-ink" onClick={() => setFilter(noFilter)}>Clear filters</button>}
+                </div>
+              )}
+              {rows.length > 0 ? <OrderList orders={rows} selectedId={opened?.id ?? null} mixed={mixed} onOpen={open} />
+                : <div className="border-t border-line"><Message title="No orders match" text={q || active ? "Try another status, or clear the search and filters." : "There are no orders with this status."} /></div>}
+            </section>
+            <OrderPanel wide={wide} openId={opened?.id ?? null} covered={editing !== null || toDelete !== null} onClose={closeDetails}>
+              {details ?? <Message title="Choose an order" text="Its customer, delivery details and history open here, so you can work through the list without losing your place." />}
+            </OrderPanel>
+          </div>
         </>
       )}
-      <Dialog open={editing !== null} title={orders?.some((o) => o.id === editing?.id) ? "Edit order" : "Add order"} onClose={close}>
-        {editing && <OrderForm key={editing.id} order={editing} stores={stores ?? []} onSaved={async () => { close(); await refresh(); }} />}
-      </Dialog>
-      <Dialog open={!!opened} title={`Order ${opened?.reference ?? ""}`} onClose={closeDetails}>
-        {opened && <OrderDetails key={opened.id} order={opened} storeName={storeName(opened.storeId)} onChanged={refresh}
-          otherOrders={(orders ?? []).filter((o) => o.id !== opened.id && o.customerContact && o.customerContact.replace(/\D/g, "") === opened.customerContact.replace(/\D/g, "")).length} />}
+
+      <Dialog open={editing !== null} title={all.some((o) => o.id === editing?.id) ? "Edit order" : "Add order"} onClose={close}>
+        {editing && <OrderForm key={editing.id} order={editing} isNew={!all.some((o) => o.id === editing.id)} orders={all} stores={stores ?? []} onSaved={async () => { close(); setNotice("Order saved."); await refresh(); }} />}
       </Dialog>
       <ConfirmDialog
         open={toDelete !== null} title="Delete this order?" description={`The order for ${toDelete?.customerName} will be removed permanently.`}
         busy={busy} error={deleteError} onConfirm={() => void confirmDelete()} onCancel={() => setToDelete(null)}
       />
-    </>
+    </div>
   );
 }
 
-function OrderForm({ order, stores, onSaved }: { order: Order; stores: Store[]; onSaved: () => Promise<void> }) {
+function Message({ title, text, children }: { title: string; text: string; children?: React.ReactNode }) {
+  return (
+    <div className="px-6 py-7 text-sm">
+      <p className="font-semibold">{title}</p>
+      <p className="mt-0.5 max-w-[52ch] text-muted">{text}</p>
+      {children && <div className="mt-4">{children}</div>}
+    </div>
+  );
+}
+
+/** Above the list, except on phones, where the orders come first. */
+function Totals({ orders, mixed }: { orders: Order[]; mixed: boolean }) {
+  const { toFulfil, revenue } = summarizeOrders(orders);
+  const paid = revenue.reduce((n, r) => n + r.paidOrders, 0);
+  const amounts = (value: (r: (typeof revenue)[number]) => number) => revenue.length ? revenue.map((r) => formatMoney(value(r), r.currency, mixed)) : ["—"];
+  const cells = [
+    { label: "To fulfil", lines: [formatNumber(toFulfil)], hint: "pending, confirmed or processing" },
+    { label: "Paid revenue", lines: amounts((r) => r.total), hint: paid ? `${formatNumber(paid)} ${paid === 1 ? "order" : "orders"} marked paid` : "no order marked paid yet" },
+    { label: "Average paid order", lines: amounts((r) => Math.round((r.total / r.paidOrders) * 100) / 100), hint: "paid orders only" },
+  ];
+  return (
+    <section aria-label="Totals" className="order-last grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line shadow-xs sm:order-none sm:grid-cols-3">
+      {cells.map((c, i) => (
+        <div key={c.label} className={cn("min-w-0 bg-white px-4 py-3.5 sm:px-5 sm:py-4", i === 0 && "col-span-2 sm:col-span-1")}>
+          <p className="text-sm font-medium text-muted">{c.label}</p>
+          {c.lines.map((l) => <p key={l} className="mt-0.5 text-[clamp(1rem,5vw,1.25rem)] leading-tight font-semibold tracking-tight break-words tabular-nums sm:text-[22px]">{l}</p>)}
+          <p className="mt-0.5 text-[13px] text-muted">{c.hint}</p>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+function OrderForm({ order, isNew: startsNew, orders, stores, onSaved }: { order: Order; isNew: boolean; orders: Order[]; stores: Store[]; onSaved: () => Promise<void> }) {
+  // Settled when the form opens: saving adds the order to the list before the form closes.
+  const [isNew] = React.useState(startsNew);
+  const [storeId, setStoreId] = React.useState(order.storeId ?? "");
+  const [chosen, setChosen] = React.useState(isNew ? null : order.currency);
+  const [sales, setSales] = React.useState<{ pages: { currency: string; storeId: string | null }[]; products: { currency: string }[] }>({ pages: [], products: [] });
+  // Only a new order needs a suggestion, and the products only matter while there are no orders.
+  const wantsProducts = isNew && orders.length === 0;
+  React.useEffect(() => {
+    if (!isNew) return;
+    let open = true;
+    void Promise.allSettled([listPages(), wantsProducts ? productRepository.list() : []]).then(([pages, products]) => {
+      if (open) setSales({ pages: pages.status === "fulfilled" ? pages.value : [], products: products.status === "fulfilled" ? products.value : [] });
+    });
+    return () => { open = false; };
+  }, [isNew, wantsProducts]);
+  // Follows the chosen store until the merchant picks a currency. An existing order keeps its own.
+  const suggestion = suggestCurrency({ orders, stores, ...sales }, storeId || null);
+  const currency = chosen ?? suggestion.currency;
   const [saving, setSaving] = React.useState(false);
   const [error, setError] = React.useState("");
 
@@ -244,13 +314,17 @@ function OrderForm({ order, stores, onSaved }: { order: Order; stores: Store[]; 
       <div><Label htmlFor="reference">Order number</Label><Input id="reference" name="reference" maxLength={60} placeholder="Optional" defaultValue={order.reference} /></div>
       <div><Label htmlFor="orderedOn">Date</Label><Input id="orderedOn" name="orderedOn" type="date" required defaultValue={order.orderedOn} /></div>
       <div><Label htmlFor="items">Items</Label><Input id="items" name="items" type="number" min={1} step={1} required defaultValue={order.items} /></div>
-      <div className="grid grid-cols-[1fr_96px] gap-2">
+      <div className="grid grid-cols-[1fr_112px] gap-2">
         <div><Label htmlFor="total">Total</Label><Input id="total" name="total" type="number" min={0} max={9999999999} step="0.01" required defaultValue={order.total || ""} /></div>
-        <div><Label htmlFor="currency">Currency</Label><Select id="currency" name="currency" defaultValue={order.currency}>{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</Select></div>
+        <div><Label htmlFor="currency">Currency</Label><Select id="currency" name="currency" required value={currency} onChange={(e) => setChosen(e.target.value)} aria-describedby={isNew && chosen === null ? "currency-reason" : undefined}>
+          {!currency && <option value="" disabled>Choose</option>}
+          {currencyOptions(order.currency, currency, ...[...orders, ...stores, ...sales.pages, ...sales.products].map((x) => x.currency)).map((c) => <option key={c}>{c}</option>)}
+        </Select></div>
+        {isNew && chosen === null && <p id="currency-reason" className="col-span-2 -mt-1 text-[13px] text-muted">{suggestion.reason}</p>}
       </div>
       <div><Label htmlFor="payment">Payment</Label><Select id="payment" name="payment" defaultValue={order.payment}>{PAYMENT_STATUSES.map((s) => <option key={s} value={s}>{capital(s)}</option>)}</Select></div>
       <div><Label htmlFor="status">Status</Label><Select id="status" name="status" defaultValue={order.status}>{ORDER_STATUSES.map((s) => <option key={s} value={s}>{capital(s)}</option>)}</Select></div>
-      <div className="sm:col-span-2"><Label htmlFor="storeId">Store</Label><Select id="storeId" name="storeId" defaultValue={order.storeId ?? ""}><option value="">No store</option>{stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></div>
+      <div className="sm:col-span-2"><Label htmlFor="storeId">Store</Label><Select id="storeId" name="storeId" value={storeId} onChange={(e) => setStoreId(e.target.value)}><option value="">No store</option>{stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></div>
       {error && <p role="alert" className="text-sm text-accent-ink sm:col-span-2">{error}</p>}
       <div className="sm:col-span-2"><Button type="submit" disabled={saving}>{saving ? "Saving…" : "Save order"}</Button></div>
     </form>

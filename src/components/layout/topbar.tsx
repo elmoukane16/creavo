@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import * as React from "react";
 import { Menu, Search, X } from "lucide-react";
-import { findNavItem } from "@/config/nav";
+import { findNavItem, headerTitles } from "@/config/nav";
 import { useUser } from "@/components/providers/user-provider";
 import { Button } from "@/components/ui/button";
 import { GlobalSearch } from "./global-search";
@@ -24,10 +24,10 @@ export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
 
       {/* Every other screen has its own heading in the page, so here its name only shows where you are. */}
       <div className="min-w-0 flex-1">
-        {pathname === "/" ? (
+        {pathname in headerTitles ? (
           <>
             <h1 className="truncate text-lg font-semibold leading-tight tracking-tight sm:text-xl sm:leading-tight">{label}</h1>
-            <p className="truncate text-xs text-muted sm:text-[13px]">Welcome back, {user.firstName}</p>
+            <p className="truncate text-xs text-muted sm:text-[13px]">{headerTitles[pathname] || `Welcome back, ${user.firstName}`}</p>
           </>
         ) : <p className="truncate text-sm font-medium">{label}</p>}
       </div>

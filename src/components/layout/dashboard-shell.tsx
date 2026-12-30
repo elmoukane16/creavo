@@ -6,6 +6,7 @@ import { X } from "lucide-react";
 import { SidebarContent } from "./sidebar";
 import { Topbar } from "./topbar";
 import { Button } from "@/components/ui/button";
+import { headerTitles } from "@/config/nav";
 import { cn } from "@/lib/utils";
 import { UserProvider } from "@/components/providers/user-provider";
 import { AccountProvider } from "@/components/providers/account-provider";
@@ -39,7 +40,7 @@ export function DashboardShell({ children, user }: { children: React.ReactNode; 
   return (
     <UserProvider user={user}>
     <AccountProvider>
-    <div className={cn("min-h-dvh", pathname === "/" ? "bg-canvas" : "bg-white")}>
+    <div className={cn("min-h-dvh", pathname in headerTitles ? "bg-canvas" : "bg-white")}>
       <a href="#main" inert={open} className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-[70] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2.5 focus:text-sm focus:font-medium focus:shadow-lg">Skip to content</a>
       <aside className="fixed inset-y-0 left-0 z-40 hidden h-dvh w-64 lg:block">
         <SidebarContent />
