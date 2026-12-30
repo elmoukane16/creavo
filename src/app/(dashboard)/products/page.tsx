@@ -3,6 +3,7 @@ import { Database, Plus } from "lucide-react";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { ProductsView } from "@/components/products/products-view";
+import { supabaseEnabled } from "@/lib/supabase/env";
 
 export const metadata = { title: "Products" };
 
@@ -16,7 +17,9 @@ export default function ProductsPage() {
       />
       <p className="mb-6 flex items-start gap-2 text-xs text-muted">
         <Database className="mt-0.5 size-3.5 shrink-0" />
-        Development mode: products are saved in this browser only. Connect Supabase to sync them across devices.
+        {supabaseEnabled
+          ? "Products are saved to your account and available on any device."
+          : "Development mode: products are saved in this browser only. Connect Supabase to sync them across devices."}
       </p>
       <ProductsView />
     </>

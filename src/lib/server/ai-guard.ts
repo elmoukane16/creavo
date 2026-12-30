@@ -34,7 +34,7 @@ export async function guardedAi<T>(options: {
   try {
     const outcome = await runAiFeature({
       ...options,
-      session: await getSession(config),
+      session: await getSession(),
       ownerId: process.env.OWNER_USER_ID,
       store: creditStore(config),
       unitCostUsd: unitCostUsd(options.feature),
@@ -52,7 +52,7 @@ export async function guardedJob(externalId: string, read: () => Promise<unknown
   const config = supabaseConfig();
   if (!config) return notReady();
   try {
-    const session = await getSession(config);
+    const session = await getSession();
     if (!session) return NextResponse.json({ error: "sign_in_required", message: "Sign in to use AI tools." }, { status: 401 });
     if (!(await ownsJob(config, session.userId, externalId))) return NextResponse.json({ error: "not_found" }, { status: 404 });
   } catch {

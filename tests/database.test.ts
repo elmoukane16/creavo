@@ -1,0 +1,134 @@
+/**
+ * Applies the real migration files to an in-process Postgres (PGlite) and checks Row Level Security.
+ * Only the parts Supabase provides (auth and storage schemas, API roles) are imitated.
+ */
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { before, describe, test } from "node:test";
+import { PGlite } from "@electric-sql/pglite";
+
+const SUPABASE_STUB = `
+  create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
+  create schema auth;
+  create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb default '{}');
+  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
+  create schema storage;
+  create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
+  create table storage.objects (id serial primary key, bucket_id text, name text);
+  alter table storage.objects enable row level security;
+  create function storage.foldername(name text) returns text[] language sql immutable as $$ select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
+  grant usage on schema public, auth, storage to anon, authenticated, service_role;
+  grant all on all tables in schema storage to anon, authenticated, service_role;
+  grant usage on all sequences in schema storage to anon, authenticated, service_role;
+  alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+`;
+
+const ALICE = "00000000-0000-4000-8000-00000000000a";
+const BOB = "00000000-0000-4000-8000-00000000000b";
+const db = new PGlite();
+
+/** Runs a query the way the API would for a signed-in user (or anonymously). */
+async function as<T = Record<string, unknown>>(uid: string | null, sql: string): Promise<T[]> {
+  await db.exec(`select set_config('test.uid', '${uid ?? ""}', false); set role ${uid ? "authenticated" : "anon"};`);
+  try {
+    return (await db.query<T>(sql)).rows;
+  } finally {
+    await db.exec("reset role");
+  }
+}
+const admin = async <T = Record<string, unknown>>(sql: string) => (await db.query<T>(sql)).rows;
+
+const productSql = (name: string, extra = "", values = "") =>
+  `insert into public.products (name, slug, price, category, target_country, target_language, target_audience${extra})
+   values ('${name}', '${name.toLowerCase()}', 10, 'Home', 'SN', 'fr', 'everyone'${values}) returning id`;
+
+let aliceProduct: string;
+
+before(async () => {
+  await db.exec(SUPABASE_STUB);
+  const files = readdirSync("supabase/migrations").sort();
+  for (let pass = 0; pass < 2; pass++) {
+    for (const file of files) await db.exec(readFileSync(`supabase/migrations/${file}`, "utf8"));
+  }
+  await db.exec(`insert into auth.users (id, email, raw_user_meta_data) values
+    ('${ALICE}', 'alice@test.local', '{"full_name":"Alice","role":"admin"}'), ('${BOB}', 'bob@test.local', '{}')`);
+  aliceProduct = (await as<{ id: string }>(ALICE, productSql("Lamp")))[0].id;
+});
+
+describe("profiles", () => {
+  test("are created at sign-up, always with the plain user role", async () => {
+    const rows = await admin<{ full_name: string; role: string }>(`select full_name, role from public.profiles where id = '${ALICE}'`);
+    assert.deepEqual(rows[0], { full_name: "Alice", role: "user" });
+  });
+  test("a user can rename themselves but cannot change their role", async () => {
+    await as(ALICE, `update public.profiles set full_name = 'Alice B'`);
+    await assert.rejects(as(ALICE, `update public.profiles set role = 'admin'`), /permission denied/);
+  });
+  test("are private to their owner", async () => {
+    assert.equal((await as(BOB, "select id from public.profiles")).length, 1);
+    assert.equal((await as(null, "select id from public.profiles")).length, 0);
+  });
+});
+
+describe("isolation between two accounts", () => {
+  test("another user cannot read, change or delete a product", async () => {
+    assert.equal((await as(BOB, "select id from public.products")).length, 0);
+    await as(BOB, "update public.products set name = 'Stolen'");
+    await as(BOB, "delete from public.products");
+    assert.equal((await as<{ name: string }>(ALICE, "select name from public.products"))[0].name, "Lamp");
+  });
+  test("another user cannot create rows in someone else's name", async () => {
+    await assert.rejects(as(BOB, productSql("Fake", ", owner_id", `, '${ALICE}'`)), /row-level security/);
+  });
+  test("a product cannot use another user's category", async () => {
+    const [category] = await as<{ id: string }>(ALICE, "insert into public.categories (name) values ('Decor') returning id");
+    await assert.rejects(as(BOB, productSql("Chair", ", category_id", `, '${category.id}'`)), /products_category_fk/);
+    assert.equal((await as(BOB, "select id from public.categories")).length, 0);
+  });
+  test("a UGC project cannot be attached to another user's product", async () => {
+    await admin("insert into public.ai_creators (id, name, gender, age_range, style) values ('c1', 'Demo', 'female', '20-30', 'casual') on conflict do nothing");
+    await assert.rejects(
+      as(BOB, `insert into public.ugc_projects (product_id, title, creator_id, video_type, language, voice_id, voice_tone, aspect_ratio, duration_sec, background, script_text)
+               values ('${aliceProduct}', 't', 'c1', 'v', 'fr', 'v1', 'calm', '9:16', 15, 'studio', 's')`),
+      /row-level security/,
+    );
+  });
+  test("storage folders are private to their user", async () => {
+    await as(ALICE, `insert into storage.objects (bucket_id, name) values ('product-images', '${ALICE}/p/a.webp')`);
+    assert.equal((await as(BOB, "select id from storage.objects")).length, 0);
+    await assert.rejects(as(BOB, `insert into storage.objects (bucket_id, name) values ('product-images', '${ALICE}/p/b.webp')`), /row-level security/);
+  });
+  test("the image bucket is private and limited", async () => {
+    const [bucket] = await admin<{ public: boolean; file_size_limit: number }>("select public, file_size_limit from storage.buckets");
+    assert.equal(bucket.public, false);
+    assert.equal(Number(bucket.file_size_limit), 8 * 1024 * 1024);
+  });
+});
+
+describe("credits", () => {
+  test("users cannot give themselves credits or call the credit functions", async () => {
+    await assert.rejects(as(ALICE, `insert into public.credit_accounts (user_id, balance) values ('${ALICE}', 1000)`), /row-level security/);
+    await assert.rejects(as(ALICE, `select public.refund_credits('${ALICE}', 100)`), /permission denied/);
+    await assert.rejects(as(ALICE, `select public.spend_credits('${BOB}', 1)`), /permission denied/);
+    await assert.rejects(as(ALICE, "select * from public.owner_stats()"), /permission denied/);
+    await assert.rejects(as(ALICE, "select * from public.ai_usage_summary()"), /permission denied/);
+    await assert.rejects(as(ALICE, `insert into public.ai_usage (user_id, feature, provider, status) values ('${ALICE}', 'image', 'x', 'succeeded')`), /row-level security/);
+  });
+  test("spending never goes below zero, and every change is recorded", async () => {
+    await admin(`insert into public.credit_accounts (user_id, balance) values ('${ALICE}', 10)`);
+    const spend = async (n: number) => (await admin<{ ok: boolean }>(`select public.spend_credits('${ALICE}', ${n}) as ok`))[0].ok;
+    assert.equal(await spend(6), true);
+    assert.equal(await spend(6), false);
+    await admin(`select public.refund_credits('${ALICE}', 6)`);
+    const log = await as<{ amount: number; transaction_type: string }>(ALICE, "select amount, transaction_type from public.credit_transactions order by created_at");
+    assert.deepEqual(log.map((r) => [r.transaction_type, r.amount]), [["grant", 10], ["spend", -6], ["refund", 6]]);
+    assert.equal((await as(BOB, "select id from public.credit_transactions")).length, 0);
+  });
+  test("owner statistics count real rows", async () => {
+    const [stats] = await admin<{ users: number; products: number; credits_spent: number; credits_granted: number }>("select * from public.owner_stats()");
+    assert.deepEqual(
+      [Number(stats.users), Number(stats.products), Number(stats.credits_spent), Number(stats.credits_granted)],
+      [2, 1, 0, 10],
+    );
+  });
+});

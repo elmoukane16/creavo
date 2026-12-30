@@ -12,15 +12,9 @@ export interface SupabaseConfig {
 
 export function supabaseConfig(env: Record<string, string | undefined> = process.env): SupabaseConfig | null {
   const url = env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/+$/, "");
-  const anonKey = env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const anonKey = env.NEXT_PUBLIC_SUPABASE_ANON_KEY || env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY;
   return url && anonKey && serviceKey ? { url, anonKey, serviceKey } : null;
-}
-
-export interface Tokens {
-  accessToken: string;
-  refreshToken: string;
-  expiresIn: number;
 }
 
 /** Asks Supabase who a token belongs to. A forged, edited or expired token returns null. */
@@ -32,24 +26,6 @@ export async function verifyAccessToken(config: SupabaseConfig, token: string): 
   if (!res.ok) return null;
   const user = (await res.json()) as { id?: string; email?: string };
   return user.id ? { userId: user.id, email: user.email ?? "" } : null;
-}
-
-export async function requestTokens(
-  config: SupabaseConfig,
-  grant: { email: string; password: string } | { refresh_token: string },
-): Promise<Tokens | null> {
-  const type = "refresh_token" in grant ? "refresh_token" : "password";
-  const res = await fetch(`${config.url}/auth/v1/token?grant_type=${type}`, {
-    method: "POST",
-    headers: { apikey: config.anonKey, "Content-Type": "application/json" },
-    body: JSON.stringify(grant),
-    cache: "no-store",
-  });
-  if (!res.ok) return null;
-  const data = (await res.json()) as { access_token?: string; refresh_token?: string; expires_in?: number };
-  return data.access_token && data.refresh_token
-    ? { accessToken: data.access_token, refreshToken: data.refresh_token, expiresIn: data.expires_in ?? 3600 }
-    : null;
 }
 
 async function rest<T>(config: SupabaseConfig, path: string, body?: unknown): Promise<T> {
@@ -116,13 +92,32 @@ export interface UsageHistoryRow {
   estimated_cost_usd: number | null;
 }
 
-export async function usageReport(config: SupabaseConfig): Promise<{ summary: UsageSummaryRow[]; history: UsageHistoryRow[] }> {
-  const [summary, history] = await Promise.all([
+export interface OwnerStats {
+  users: number;
+  products: number;
+  ugc_projects: number;
+  credits_spent: number;
+  credits_granted: number;
+}
+
+export interface CreditTransactionRow {
+  id: string;
+  created_at: string;
+  user_id: string;
+  amount: number;
+  transaction_type: string;
+  description: string;
+}
+
+export async function usageReport(config: SupabaseConfig) {
+  const [stats, transactions, summary, history] = await Promise.all([
+    rest<OwnerStats[]>(config, "rpc/owner_stats", {}).then((rows) => rows[0]),
+    rest<CreditTransactionRow[]>(config, "credit_transactions?select=*&order=created_at.desc&limit=50"),
     rest<UsageSummaryRow[]>(config, "rpc/ai_usage_summary", {}),
     rest<UsageHistoryRow[]>(
       config,
       "ai_usage?select=id,created_at,user_id,feature,provider,status,credits_charged,unlimited,estimated_cost_usd&order=created_at.desc&limit=50",
     ),
   ]);
-  return { summary, history };
+  return { stats, transactions, summary, history };
 }

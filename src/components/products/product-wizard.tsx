@@ -15,7 +15,7 @@ import { ImagesStep, InformationStep, MarketStep, ReviewStep } from "./wizard-st
 function draftFromProduct(p: Product): ProductDraft {
   return {
     images: p.images, name: p.name, description: p.description, category: p.category, price: String(p.price),
-    compareAtPrice: p.compareAtPrice ? String(p.compareAtPrice) : "", currency: p.currency, features: p.features,
+    sku: p.sku ?? "", compareAtPrice: p.compareAtPrice ? String(p.compareAtPrice) : "", currency: p.currency, features: p.features,
     benefits: p.benefits, targetCountry: p.targetCountry, targetLanguage: p.targetLanguage, targetAudience: p.targetAudience,
     marketingTone: p.marketingTone, status: p.status,
   };
@@ -24,7 +24,7 @@ function draftFromProduct(p: Product): ProductDraft {
 function toInput(d: ProductDraft): ProductInput {
   return {
     images: d.images, name: d.name.trim(), description: d.description.trim(), category: d.category,
-    price: toPrice(d.price), compareAtPrice: d.compareAtPrice.trim() ? toPrice(d.compareAtPrice) : null, currency: d.currency,
+    sku: d.sku.trim(), price: toPrice(d.price), compareAtPrice: d.compareAtPrice.trim() ? toPrice(d.compareAtPrice) : null, currency: d.currency,
     features: d.features, benefits: d.benefits, targetCountry: d.targetCountry, targetLanguage: d.targetLanguage,
     targetAudience: d.targetAudience.trim(), marketingTone: d.marketingTone, status: d.status,
   };

@@ -52,7 +52,9 @@ export function InformationStep({ draft, errors, set }: StepProps) {
             {currencies.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
           </Select>
         </FormField>
-        <div className="hidden sm:block" />
+        <FormField id="sku" label="SKU" hint="Optional">
+          <Input id="sku" value={draft.sku} maxLength={60} onChange={(e) => set("sku", e.target.value)} />
+        </FormField>
         <FormField id="price" label="Selling price" required error={errors.price}>
           <Input id="price" inputMode="decimal" value={draft.price} placeholder="0.00" onChange={(e) => set("price", e.target.value)} {...inv(errors.price, "price")} />
         </FormField>

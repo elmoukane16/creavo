@@ -3,6 +3,7 @@ export interface ProductDraft {
   name: string;
   description: string;
   category: string;
+  sku: string;
   price: string;
   compareAtPrice: string;
   currency: string;
@@ -18,7 +19,7 @@ export interface ProductDraft {
 export type FieldErrors = Partial<Record<keyof ProductDraft, string>>;
 
 export const emptyDraft: ProductDraft = {
-  images: [], name: "", description: "", category: "", price: "", compareAtPrice: "", currency: "USD",
+  images: [], name: "", description: "", category: "", sku: "", price: "", compareAtPrice: "", currency: "USD",
   features: [], benefits: [], targetCountry: "", targetLanguage: "", targetAudience: "", marketingTone: "Friendly",
   status: "active",
 };

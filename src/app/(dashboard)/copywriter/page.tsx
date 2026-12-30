@@ -20,7 +20,7 @@ export default function CopywriterPage() {
           <ProductSelect />
           <Field label="Tone"><OptionGroup name="tone" options={[{ value: "warm", label: "Warm" }, { value: "premium", label: "Premium" }, { value: "playful", label: "Playful" }, { value: "direct", label: "Direct" }]} /></Field>
           <Field label="Language"><Select name="language">{["English", "French", "Arabic", "Spanish", "German"].map((l) => <option key={l}>{l}</option>)}</Select></Field>
-          <Field label="Key points"><Textarea name="points" placeholder="Hand-glazed ceramic, free shipping over $75, 30-day returnsâ€¦" /></Field>
+          <Field label="Key points"><Textarea name="points" placeholder="Hand-glazed ceramic, free shipping over $75, 30-day returns…" /></Field>
         </>}
       />
       <Card className="mt-10">

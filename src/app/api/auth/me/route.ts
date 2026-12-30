@@ -12,7 +12,7 @@ export async function GET() {
   const config = supabaseConfig();
   if (!config) return NextResponse.json(signedOut(false));
   try {
-    const session = await getSession(config);
+    const session = await getSession();
     if (!session) return NextResponse.json(signedOut(true));
     const owner = isOwner(session.userId, process.env.OWNER_USER_ID);
     const account: Account = {

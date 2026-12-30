@@ -12,12 +12,12 @@ const itemClass = "flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-s
 export function ProfileMenu() {
   const user = useUser();
   const account = useAccount();
-  const name = account?.signedIn ? (account.isOwner ? "Owner" : "Member") : user.fullName;
-  const email = account?.signedIn ? account.email : user.email;
+  const name = user.fullName;
+  const email = user.email;
 
   async function signOut() {
     await fetch("/api/auth/sign-out", { method: "POST" });
-    window.location.assign("/");
+    window.location.assign("/sign-in");
   }
   return (
     <Dropdown label="Account menu" triggerClassName="rounded-full" panelClassName="w-64" trigger={<Avatar name={name} />}>

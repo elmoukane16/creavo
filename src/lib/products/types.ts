@@ -7,6 +7,8 @@ export interface ProductImage {
   url: string;
   size: number;
   type: string;
+  /** Location in Supabase Storage. Absent for images that only exist in the browser. */
+  path?: string;
 }
 
 export interface Product {
@@ -23,6 +25,8 @@ export interface Product {
   features: string[];
   benefits: string[];
   category: string;
+  /** The seller's own stock code. */
+  sku?: string;
   targetCountry: string;
   targetLanguage: string;
   targetAudience: string;

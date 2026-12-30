@@ -15,6 +15,7 @@ create table if not exists public.ai_creators (
   created_at timestamptz not null default now()
 );
 alter table public.ai_creators enable row level security;
+drop policy if exists "creators_read" on public.ai_creators;
 create policy "creators_read" on public.ai_creators for select to authenticated using (true);
 
 create table if not exists public.ugc_projects (
@@ -98,16 +99,20 @@ alter table public.video_generation_jobs enable row level security;
 alter table public.generated_assets enable row level security;
 
 -- A row is only writable when the product it references belongs to the same user.
+drop policy if exists "projects_own" on public.ugc_projects;
 create policy "projects_own" on public.ugc_projects for all
   using (owner_id = auth.uid())
   with check (owner_id = auth.uid() and exists (select 1 from public.products p where p.id = product_id and p.owner_id = auth.uid()));
+drop policy if exists "scripts_own" on public.ugc_scripts;
 create policy "scripts_own" on public.ugc_scripts for all
   using (owner_id = auth.uid())
   with check (owner_id = auth.uid() and exists (select 1 from public.products p where p.id = product_id and p.owner_id = auth.uid()));
+drop policy if exists "assets_own" on public.generated_assets;
 create policy "assets_own" on public.generated_assets for all
   using (owner_id = auth.uid())
   with check (owner_id = auth.uid() and exists (select 1 from public.products p where p.id = product_id and p.owner_id = auth.uid()));
 
 -- Jobs are readable by their owner but only written by the server (service role) after the
 -- provider responds, so clients cannot forge a "completed" status.
+drop policy if exists "jobs_read_own" on public.video_generation_jobs;
 create policy "jobs_read_own" on public.video_generation_jobs for select using (owner_id = auth.uid());

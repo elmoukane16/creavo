@@ -1,11 +1,9 @@
 import type { ProductRepository } from "./repository";
 import { LocalProductRepository } from "./local-repository";
+import { SupabaseProductRepository } from "./supabase-repository";
+import { supabaseEnabled } from "@/lib/supabase/env";
 
-/**
- * Single switch point for persistence. Supabase is not configured in this project, so the
- * browser-local repository is used. To migrate, implement ProductRepository with
- * @supabase/supabase-js and return it here when NEXT_PUBLIC_SUPABASE_URL is set.
- */
-export const productRepository: ProductRepository = new LocalProductRepository();
+/** Supabase when it is configured, otherwise the browser-only demo store. */
+export const productRepository: ProductRepository = supabaseEnabled ? new SupabaseProductRepository() : new LocalProductRepository();
 
 export * from "./types";

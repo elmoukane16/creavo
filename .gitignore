@@ -11,3 +11,6 @@ next-env.d.ts
 # local tooling and hosting state
 .claude
 .vercel.netlify
+
+# Local Netlify folder
+.netlify

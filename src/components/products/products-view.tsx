@@ -22,6 +22,8 @@ import { ProductActions } from "./product-actions";
 import { ProductCard } from "./product-card";
 import { ProductImage } from "./product-image";
 
+import { ImportLocalBanner } from "./import-local-banner";
+
 type Filter = "all" | ProductStatus;
 type View = "grid" | "list";
 
@@ -88,9 +90,13 @@ export function ProductsView() {
     );
   }
 
+  const banner = <ImportLocalBanner onDone={() => void refresh()} />;
+
   const all = products ?? [];
   if (all.length === 0) {
     return (
+      <>
+      {banner}
       <Card>
         <EmptyState icon={Package} title="Create your first product" description="STORAVID works product-first: save a product once, then generate videos, images, copy and landing pages from it.">
           <div className="flex flex-wrap justify-center gap-2">
@@ -99,6 +105,7 @@ export function ProductsView() {
           </div>
         </EmptyState>
       </Card>
+      </>
     );
   }
 
@@ -107,6 +114,7 @@ export function ProductsView() {
 
   return (
     <>
+      {banner}
       {notice && (
         <p role="status" className="mb-4 flex items-center gap-2 rounded-lg bg-success-soft px-3 py-2 text-sm text-success"><CheckCircle2 className="size-4" /> {notice}</p>
       )}

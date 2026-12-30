@@ -4,9 +4,9 @@ import * as React from "react";
 import { PageHeader } from "@/components/shared/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, Td, Th } from "@/components/ui/table";
-import type { UsageHistoryRow, UsageSummaryRow } from "@/lib/server/supabase";
+import type { usageReport } from "@/lib/server/supabase";
 
-interface Report { summary: UsageSummaryRow[]; history: UsageHistoryRow[] }
+type Report = Awaited<ReturnType<typeof usageReport>>;
 
 const usd = (n: number) => `$${n.toFixed(2)}`;
 const messages: Record<number, string> = {
@@ -37,6 +37,11 @@ export function OwnerUsage() {
   const failed = report.summary.reduce((sum, r) => sum + Number(r.failed), 0);
   const stats = [
     { label: "Credit status", value: "UNLIMITED" },
+    { label: "Registered users", value: Number(report.stats.users) },
+    { label: "Products", value: Number(report.stats.products) },
+    { label: "UGC projects in the database", value: Number(report.stats.ugc_projects), note: "Projects are still saved in each browser" },
+    { label: "Credits used by members", value: Number(report.stats.credits_spent) },
+    { label: "Credits granted", value: Number(report.stats.credits_granted) },
     { label: "AI generations", value: count() },
     { label: "Image generations", value: count(["image"]) },
     { label: "Video generations", value: count(["ugc-video", "product-video"]) },
@@ -56,6 +61,28 @@ export function OwnerUsage() {
           </Card>
         ))}
       </div>
+
+      <Card className="mt-8">
+        <CardHeader><CardTitle>Credit transactions (latest 50)</CardTitle></CardHeader>
+        <CardContent className="px-0 pb-0 pt-4">
+          {report.transactions.length === 0 ? (
+            <p className="px-6 pb-6 text-sm text-muted">No credits have been granted or spent yet.</p>
+          ) : (
+            <Table>
+              <thead><tr><Th>Date</Th><Th>User</Th><Th>Type</Th><Th>Description</Th><Th className="text-right">Amount</Th></tr></thead>
+              <tbody>
+                {report.transactions.map((c) => (
+                  <tr key={c.id}>
+                    <Td className="text-muted">{new Date(c.created_at).toLocaleString()}</Td>
+                    <Td className="font-mono text-xs">{c.user_id.slice(0, 8)}</Td><Td>{c.transaction_type}</Td><Td>{c.description}</Td>
+                    <Td className="text-right">{c.amount}</Td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
 
       <Card className="mt-8">
         <CardHeader><CardTitle>Usage history (latest 50)</CardTitle></CardHeader>

@@ -20,7 +20,7 @@ export default function ImageStudioPage() {
           <ProductSelect />
           <Field label="Reference photo" hint="Optional"><Input type="file" name="reference" accept="image/*" className="h-auto py-2 file:mr-3 file:rounded-md file:border-0 file:bg-cream file:px-3 file:py-1 file:text-sm" /></Field>
           <Field label="Preset"><OptionGroup name="preset" options={[{ value: "studio", label: "White studio" }, { value: "lifestyle", label: "Lifestyle" }, { value: "ad", label: "Ad creative" }, { value: "banner", label: "Banner" }]} /></Field>
-          <Field label="Prompt"><Textarea name="prompt" placeholder="A cedar candle on a walnut table beside a window, soft winter lightâ€¦" /></Field>
+          <Field label="Prompt"><Textarea name="prompt" placeholder="A cedar candle on a walnut table beside a window, soft winter light…" /></Field>
           <Field label="Aspect ratio"><OptionGroup name="ratio" options={[{ value: "1:1", label: "1:1" }, { value: "4:5", label: "4:5" }, { value: "16:9", label: "16:9" }]} /></Field>
           <Field label="Variations"><OptionGroup name="count" options={[{ value: "1", label: "1" }, { value: "4", label: "4" }, { value: "8", label: "8" }]} defaultValue="4" /></Field>
         </>}
