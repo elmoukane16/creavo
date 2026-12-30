@@ -1,7 +1,7 @@
 import { browserClient } from "@/lib/supabase/client";
 import { supabaseEnabled } from "@/lib/supabase/env";
 import { fromRow, toRow } from "@/lib/supabase/rows";
-import type { Order, Store } from "./types";
+import type { Order, OrderStatus, Store } from "./types";
 
 /**
  * Stores and orders live only in the database: there is no browser fallback to fill with stand-ins.
@@ -40,7 +40,7 @@ export async function listOrders(): Promise<Order[]> {
   if (!supabaseEnabled) return [];
   const { data, error } = await db()
     .from("orders")
-    .select("id,store_id,reference,customer_name,customer_contact,items,total,currency,status,payment,ordered_on")
+    .select("id,store_id,reference,customer_name,customer_contact,items,total,currency,status,payment,ordered_on,city,address,note,product_name,page_id,source")
     .order("ordered_on", { ascending: false })
     .order("created_at", { ascending: false });
   if (error) throw new Error("Could not load your orders.");
@@ -50,6 +50,13 @@ export async function listOrders(): Promise<Order[]> {
 export async function saveOrder(order: Order) {
   const { error } = await db().from("orders").upsert(toRow(order));
   if (error) throw new Error("Could not save the order.");
+}
+
+/** Cash on delivery: a delivered parcel is a paid one, and a refund returns it. */
+export async function setOrderStatus(id: string, status: OrderStatus) {
+  const patch = { status, ...(status === "delivered" ? { payment: "paid" } : status === "refunded" ? { payment: "refunded" } : {}) };
+  const { error } = await db().from("orders").update(patch).eq("id", id);
+  if (error) throw new Error("Could not update the order.");
 }
 
 export async function deleteOrder(id: string) {

@@ -1,4 +1,4 @@
-export const ORDER_STATUSES = ["pending", "processing", "shipped", "delivered", "cancelled", "refunded"] as const;
+export const ORDER_STATUSES = ["pending", "confirmed", "processing", "shipped", "delivered", "returned", "cancelled", "refunded"] as const;
 export const PAYMENT_STATUSES = ["unpaid", "paid", "refunded"] as const;
 export const CURRENCIES = ["USD", "EUR", "GBP", "MAD", "XOF", "XAF", "GNF", "TZS"] as const;
 
@@ -28,4 +28,11 @@ export interface Order {
   status: OrderStatus;
   payment: PaymentStatus;
   orderedOn: string; // yyyy-mm-dd
+  city: string;
+  address: string;
+  note: string;
+  /** Filled by the public checkout; never edited by hand. */
+  productName?: string;
+  pageId?: string | null;
+  source?: "manual" | "checkout";
 }

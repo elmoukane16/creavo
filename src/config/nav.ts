@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, Package, Clapperboard, Film, ImageIcon, PenLine,
-  LayoutTemplate, FileText, Store, ShoppingBag, CreditCard, Settings, type LucideIcon,
+  LayoutTemplate, FileText, Store, ShoppingBag, Users, CreditCard, Settings, type LucideIcon,
 } from "lucide-react";
 
 export interface NavItem {
@@ -38,6 +38,7 @@ export const navGroups: NavGroup[] = [
       { label: "Landing Page Builder", href: "/landing-pages", icon: LayoutTemplate, description: "Build high-converting product pages" },
       { label: "My Stores", href: "/stores", icon: Store, description: "Connected storefronts and domains" },
       { label: "Orders", href: "/orders", icon: ShoppingBag, description: "Track and fulfil customer orders" },
+      { label: "Customers", href: "/customers", icon: Users, description: "People who ordered from you" },
     ],
   },
   {

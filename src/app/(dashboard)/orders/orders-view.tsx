@@ -15,7 +15,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatCard } from "@/components/shared/stat-card";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { deleteOrder, listOrders, listStores, saveOrder } from "@/lib/commerce/repository";
+import { deleteOrder, listOrders, listStores, saveOrder, setOrderStatus } from "@/lib/commerce/repository";
 import { ordersCsv, summarizeOrders } from "@/lib/commerce/summary";
 import { CURRENCIES, ORDER_STATUSES, PAYMENT_STATUSES, type Order, type OrderStatus, type PaymentStatus, type Store } from "@/lib/commerce/types";
 import { useList } from "@/lib/commerce/use-list";
@@ -27,6 +27,7 @@ const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
 const blank = (): Order => ({
   id: crypto.randomUUID(), storeId: null, reference: "", customerName: "", customerContact: "", items: 1, total: 0,
   currency: "USD", status: "pending", payment: "unpaid", orderedOn: new Date().toLocaleDateString("en-CA"),
+  city: "", address: "", note: "",
 });
 
 export function OrdersView() {
@@ -41,11 +42,22 @@ export function OrdersView() {
   const [busy, setBusy] = React.useState(false);
   const [deleteError, setDeleteError] = React.useState<string | null>(null);
   const close = React.useCallback(() => setEditing(null), []);
+  const [statusError, setStatusError] = React.useState("");
+
+  async function changeStatus(id: string, status: OrderStatus) {
+    setStatusError("");
+    try {
+      await setOrderStatus(id, status);
+      await refresh();
+    } catch (e) {
+      setStatusError(e instanceof Error ? e.message : "Could not update the order.");
+    }
+  }
 
   const summary = summarizeOrders(orders ?? []);
   const storeName = (id: string | null) => stores?.find((s) => s.id === id)?.name ?? "—";
   const rows = (orders ?? []).filter((o) =>
-    (filter === "all" || o.status === filter) && `${o.reference} ${o.customerName} ${o.customerContact}`.toLowerCase().includes(q.toLowerCase()));
+    (filter === "all" || o.status === filter) && `${o.reference} ${o.customerName} ${o.customerContact} ${o.city} ${o.productName ?? ""}`.toLowerCase().includes(q.toLowerCase()));
   const money = (values: { currency: string; value: number }[]) =>
     values.length ? values.map((v) => formatCurrency(v.value, v.currency)).join(" · ") : "—";
 
@@ -74,7 +86,7 @@ export function OrdersView() {
   return (
     <>
       <PageHeader
-        title="Orders" description="The orders you record, with their payment and fulfilment."
+        title="Orders" description="Orders from your published pages and those you record yourself."
         actions={<>
           <Button variant="outline" onClick={exportCsv} disabled={rows.length === 0}><Download /> Export CSV</Button>
           <Button onClick={() => setEditing(blank())}><Plus /> Add order</Button>
@@ -90,11 +102,11 @@ export function OrdersView() {
             <StatCard label="Total orders" value={formatNumber(summary.count)} />
             <StatCard label="Paid revenue" value={money(summary.revenue.map((r) => ({ currency: r.currency, value: r.total })))} hint="orders marked paid" />
             <StatCard label="Avg. paid order" value={money(summary.revenue.map((r) => ({ currency: r.currency, value: Math.round((r.total / r.paidOrders) * 100) / 100 })))} />
-            <StatCard label="To fulfil" value={formatNumber(summary.toFulfil)} hint="pending or processing" />
+            <StatCard label="To fulfil" value={formatNumber(summary.toFulfil)} hint="pending, confirmed or processing" />
           </div>
           <Card>
             {orders.length === 0 ? (
-              <EmptyState icon={ShoppingBag} title="No orders yet" description="Record an order to track its payment and delivery. Nothing is imported automatically yet.">
+              <EmptyState icon={ShoppingBag} title="No orders yet" description="Orders placed on your published pages appear here. You can also record one yourself.">
                 <Button variant="outline" onClick={() => setEditing(blank())}><Plus /> Add order</Button>
               </EmptyState>
             ) : (
@@ -106,24 +118,30 @@ export function OrdersView() {
                   />
                   <div className="relative lg:w-72">
                     <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-                    <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search order, customer or contact" className="pl-9" aria-label="Search orders" />
+                    <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search order, name, phone or city" className="pl-9" aria-label="Search orders" />
                   </div>
                 </div>
+                {statusError && <p role="alert" className="px-4 py-2 text-sm text-accent-ink">{statusError}</p>}
                 {rows.length === 0 ? (
                   <EmptyState icon={ShoppingBag} title="No orders match" description="Adjust the status filter or search term." />
                 ) : (
                   <Table>
-                    <thead><tr><Th>Order</Th><Th>Customer</Th><Th>Date</Th><Th>Store</Th><Th>Items</Th><Th>Payment</Th><Th>Status</Th><Th className="text-right">Total</Th><Th><span className="sr-only">Actions</span></Th></tr></thead>
+                    <thead><tr><Th>Order</Th><Th>Customer</Th><Th>Product</Th><Th>Date</Th><Th>Store</Th><Th>Items</Th><Th>Payment</Th><Th>Status</Th><Th className="text-right">Total</Th><Th><span className="sr-only">Actions</span></Th></tr></thead>
                     <tbody>
                       {rows.map((o) => (
                         <tr key={o.id} className="hover:bg-cream/40">
                           <Td className="font-medium">{o.reference || "—"}</Td>
-                          <Td><p>{o.customerName}</p><p className="text-xs text-muted">{o.customerContact}</p></Td>
+                          <Td><p>{o.customerName}</p><p className="text-xs text-muted">{o.customerContact}</p>{(o.city || o.address) && <p className="max-w-52 text-xs text-muted">{[o.city, o.address].filter(Boolean).join(", ")}</p>}</Td>
+                          <Td className="text-muted">{o.productName || "—"}{o.note && <p className="max-w-52 text-xs">{o.note}</p>}</Td>
                           <Td className="text-muted">{formatDate(o.orderedOn)}</Td>
                           <Td className="text-muted">{storeName(o.storeId)}</Td>
                           <Td>{o.items}</Td>
                           <Td><StatusBadge status={o.payment} /></Td>
-                          <Td><StatusBadge status={o.status} /></Td>
+                          <Td>
+                            <Select aria-label={`Status of order for ${o.customerName}`} className="h-8 w-36" value={o.status} onChange={(e) => void changeStatus(o.id, e.target.value as OrderStatus)}>
+                              {ORDER_STATUSES.map((s) => <option key={s} value={s}>{capital(s)}</option>)}
+                            </Select>
+                          </Td>
                           <Td className="text-right font-medium">{formatCurrency(o.total, o.currency)}</Td>
                           <Td className="whitespace-nowrap text-right">
                             <Button variant="ghost" size="sm" aria-label={`Edit order for ${o.customerName}`} onClick={() => setEditing(o)}><Pencil /></Button>
@@ -164,7 +182,7 @@ function OrderForm({ order, stores, onSaved }: { order: Order; stores: Store[]; 
     try {
       await saveOrder({
         id: order.id, storeId: text("storeId") || null, reference: text("reference"), customerName: text("customerName"),
-        customerContact: text("customerContact"), items: Number(text("items")), total: Number(text("total")), currency: text("currency"),
+        customerContact: text("customerContact"), city: text("city"), address: text("address"), note: text("note"), items: Number(text("items")), total: Number(text("total")), currency: text("currency"),
         status: text("status") as OrderStatus, payment: text("payment") as PaymentStatus, orderedOn: text("orderedOn"),
       });
       await onSaved();
@@ -178,6 +196,9 @@ function OrderForm({ order, stores, onSaved }: { order: Order; stores: Store[]; 
     <form onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-2">
       <div><Label htmlFor="customerName">Customer name</Label><Input id="customerName" name="customerName" required maxLength={120} defaultValue={order.customerName} /></div>
       <div><Label htmlFor="customerContact">Phone or email</Label><Input id="customerContact" name="customerContact" maxLength={200} defaultValue={order.customerContact} /></div>
+      <div><Label htmlFor="city">City</Label><Input id="city" name="city" maxLength={80} defaultValue={order.city} /></div>
+      <div><Label htmlFor="address">Address</Label><Input id="address" name="address" maxLength={300} defaultValue={order.address} /></div>
+      <div className="sm:col-span-2"><Label htmlFor="note">Note</Label><Input id="note" name="note" maxLength={500} defaultValue={order.note} /></div>
       <div><Label htmlFor="reference">Order number</Label><Input id="reference" name="reference" maxLength={60} placeholder="Optional" defaultValue={order.reference} /></div>
       <div><Label htmlFor="orderedOn">Date</Label><Input id="orderedOn" name="orderedOn" type="date" required defaultValue={order.orderedOn} /></div>
       <div><Label htmlFor="items">Items</Label><Input id="items" name="items" type="number" min={1} step={1} required defaultValue={order.items} /></div>

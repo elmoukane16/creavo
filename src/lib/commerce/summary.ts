@@ -11,7 +11,7 @@ export function summarizeOrders(orders: Order[]) {
   }
   return {
     count: orders.length,
-    toFulfil: orders.filter((o) => o.status === "pending" || o.status === "processing").length,
+    toFulfil: orders.filter((o) => o.status === "pending" || o.status === "confirmed" || o.status === "processing").length,
     revenue: [...revenue.values()],
   };
 }
@@ -24,9 +24,9 @@ function cell(value: string | number) {
 }
 
 export function ordersCsv(orders: Order[], stores: Store[]) {
-  const header = ["Reference", "Date", "Customer", "Contact", "Store", "Items", "Total", "Currency", "Payment", "Status"];
+  const header = ["Reference", "Date", "Customer", "Contact", "City", "Address", "Product", "Store", "Items", "Total", "Currency", "Payment", "Status"];
   const rows = orders.map((o) => [
-    o.reference, o.orderedOn, o.customerName, o.customerContact, stores.find((s) => s.id === o.storeId)?.name ?? "",
+    o.reference, o.orderedOn, o.customerName, o.customerContact, o.city, o.address, o.productName ?? "", stores.find((s) => s.id === o.storeId)?.name ?? "",
     o.items, o.total, o.currency, o.payment, o.status,
   ]);
   return [header, ...rows].map((r) => r.map(cell).join(",")).join("\r\n");

@@ -221,3 +221,120 @@ describe("stores, orders and generated assets", () => {
     assert.deepEqual(await as(ALICE, "select store_id from public.orders"), [{ store_id: null }]);
   });
 });
+
+describe("COD storefront", () => {
+  const PAGE = "00000000-0000-4000-8000-0000000000f1";
+  const DRAFT = "00000000-0000-4000-8000-0000000000f2";
+  const IMAGE = `${ALICE}/lamp/a.webp`;
+  let product: string;
+  let n = 0;
+  const request = () => `00000000-0000-4000-9000-${String(++n).padStart(12, "0")}`;
+  const checkout = (patch: Partial<{ slug: string; name: string; phone: string; city: string; address: string; qty: number; id: string }> = {}) => {
+    const c = { slug: "lamp-offer", name: "Awa Ndiaye", phone: "+221 77 000 00 01", city: "Dakar", address: "Rue 10", qty: 2, id: request(), ...patch };
+    return as<{ result: { reference: string; total: number; currency: string } }>(null,
+      `select public.place_cod_order('${c.slug}', '${c.name}', '${c.phone}', '${c.city}', '${c.address}', ${c.qty}, '', '${c.id}') as result`);
+  };
+  const publicPage = async (slug: string) =>
+    (await as<{ page: Record<string, unknown> | null }>(null, `select public.public_page('${slug}') as page`))[0].page;
+
+  before(async () => {
+    product = (await as<{ id: string }>(ALICE, productSql("Fan", ", images", `, '[{"id":"1","path":"${IMAGE}"}]'`)))[0].id;
+    await db.exec(`insert into storage.objects (bucket_id, name) values ('product-images', '${IMAGE}'), ('product-images', '${ALICE}/other/b.webp')`);
+    await as(ALICE, `insert into public.landing_pages (id, product_id, slug, title, price, currency, status)
+      values ('${PAGE}', '${product}', 'lamp-offer', 'Lamp offer', 9000, 'XOF', 'published'),
+             ('${DRAFT}', '${product}', 'lamp-draft', 'Draft', 9000, 'XOF', 'draft')`);
+  });
+
+  test("visitors see a published page and nothing else", async () => {
+    const page = await publicPage("lamp-offer");
+    assert.equal(page?.title, "Lamp offer");
+    assert.equal(page?.productName, "Fan");
+    assert.deepEqual(page?.images, [IMAGE]);
+    assert.ok(!JSON.stringify(page).includes('"ownerId"'));
+    assert.equal(await publicPage("lamp-draft"), null);
+    for (const table of ["landing_pages", "orders", "customers", "products", "stores"]) {
+      assert.equal((await as(null, `select * from public.${table}`)).length, 0, table);
+    }
+  });
+
+  test("visitors can read only the images of published products", async () => {
+    const rows = await as<{ name: string }>(null, "select name from storage.objects");
+    assert.deepEqual(rows.map((r) => r.name), [IMAGE]);
+  });
+
+  test("another merchant cannot read, change or publish from someone's page or product", async () => {
+    assert.equal((await as(BOB, "select id from public.landing_pages")).length, 0);
+    assert.equal((await as(BOB, "update public.landing_pages set price = 1 returning id")).length, 0);
+    await assert.rejects(as(BOB, `insert into public.landing_pages (product_id, slug, title, price, currency)
+      values ('${product}', 'stolen-page', 'x', 1, 'XOF')`), /foreign key/);
+  });
+
+  test("checkout stores the order and customer for the page owner, with the price from the page", async () => {
+    const [{ result }] = await checkout();
+    assert.equal(Number(result.total), 18000);
+    assert.equal(result.currency, "XOF");
+    const [order] = await as<Record<string, unknown>>(ALICE, `select * from public.orders where reference = '${result.reference}'`);
+    assert.equal(order.customer_name, "Awa Ndiaye");
+    assert.equal(order.city, "Dakar");
+    assert.equal(order.status, "pending");
+    assert.equal(order.payment, "unpaid");
+    assert.equal(order.source, "checkout");
+    assert.equal(order.page_id, PAGE);
+    const customers = await as<{ id: string; phone: string }>(ALICE, "select id, phone from public.customers");
+    assert.equal(customers.length, 1);
+    assert.equal(order.customer_id, customers[0].id);
+    assert.equal((await as(BOB, "select id from public.orders")).length, 0);
+    assert.equal((await as(BOB, "select id from public.customers")).length, 0);
+  });
+
+  test("a repeat order links to the same customer and does not rewrite their details", async () => {
+    await checkout({ name: "Someone Else", phone: "+221770000001", city: "Thies" });
+    const customers = await as<{ name: string; city: string }>(ALICE, "select name, city from public.customers");
+    assert.deepEqual(customers, [{ name: "Awa Ndiaye", city: "Dakar" }]);
+  });
+
+  test("submitting the same form twice makes one order", async () => {
+    const id = request();
+    const first = await checkout({ phone: "+221770000002", id });
+    const again = await checkout({ phone: "+221770000002", id });
+    assert.equal(again[0].result.reference, first[0].result.reference);
+    assert.equal((await as(ALICE, "select id from public.orders where customer_contact = '+221770000002'")).length, 1);
+  });
+
+  test("checkout rejects bad input, unpublished pages and floods", async () => {
+    await assert.rejects(checkout({ slug: "lamp-draft" }), /page_unavailable/);
+    await assert.rejects(checkout({ name: " " }), /invalid_name/);
+    await assert.rejects(checkout({ phone: "12" }), /invalid_phone/);
+    await assert.rejects(checkout({ city: "" }), /invalid_city/);
+    await assert.rejects(checkout({ address: "" }), /invalid_address/);
+    await assert.rejects(checkout({ qty: 0 }), /invalid_quantity/);
+    await assert.rejects(checkout({ qty: 11 }), /invalid_quantity/);
+    for (let i = 0; i < 3; i++) await checkout({ phone: "+221770000003" });
+    await assert.rejects(checkout({ phone: "+221770000003" }), /too_many_orders/);
+  });
+
+  test("manual orders with a phone number create and link a customer too", async () => {
+    await as(BOB, "insert into public.orders (customer_name, customer_contact, total, currency) values ('Kofi', '0700 11 22 33', 5, 'XOF')");
+    const [row] = await as<{ name: string; linked: boolean }>(BOB,
+      "select c.name, o.customer_id = c.id as linked from public.orders o join public.customers c on c.id = o.customer_id");
+    assert.deepEqual(row, { name: "Kofi", linked: true });
+    await as(BOB, "update public.orders set status = 'confirmed'");
+    await as(BOB, "update public.orders set status = 'returned'");
+  });
+
+  test("a merchant cannot make another user's file public by listing its path", async () => {
+    const path = `${ALICE}/other/b.webp`;
+    const theirs = (await as<{ id: string }>(BOB, productSql("Copy", ", images", `, '[{"id":"1","path":"${path}"}]'`)))[0].id;
+    await as(BOB, `insert into public.landing_pages (product_id, slug, title, price, currency, status) values ('${theirs}', 'bob-copy', 'x', 1, 'XOF', 'published')`);
+    assert.deepEqual((await publicPage("bob-copy"))?.images, []);
+    assert.equal((await as(null, `select name from storage.objects where name = '${path}'`)).length, 0);
+    await as(BOB, "delete from public.landing_pages");
+  });
+
+  test("unpublishing hides the page and its images", async () => {
+    await as(ALICE, `update public.landing_pages set status = 'draft' where id = '${PAGE}'`);
+    assert.equal(await publicPage("lamp-offer"), null);
+    assert.equal((await as(null, "select name from storage.objects")).length, 0);
+    await assert.rejects(checkout(), /page_unavailable/);
+  });
+});

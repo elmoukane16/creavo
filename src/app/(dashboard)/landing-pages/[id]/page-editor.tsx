@@ -1,0 +1,168 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, Copy, ExternalLink, LayoutTemplate, Trash2 } from "lucide-react";
+import { EmptyState } from "@/components/shared/empty-state";
+import { PageHeader } from "@/components/shared/page-header";
+import { StatusBadge } from "@/components/shared/status-badge";
+import { CheckoutForm } from "@/components/storefront/checkout-form";
+import { PageView } from "@/components/storefront/page-view";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Input, Label, Select, Textarea } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
+import { listStores } from "@/lib/commerce/repository";
+import { useList } from "@/lib/commerce/use-list";
+import { useProduct } from "@/lib/products/use-products";
+import { deletePage, getPage, savePage } from "@/lib/storefront/repository";
+import { PAGE_LANGUAGES, PAGE_SECTIONS, type LandingPage, type PageLanguage } from "@/lib/storefront/types";
+
+const lines = (text: string) => text.split("\n").map((l) => l.trim()).filter(Boolean);
+const faqText = (faq: LandingPage["faq"]) => faq.map((f) => `${f.q} | ${f.a}`).join("\n");
+const parseFaq = (text: string) => lines(text).flatMap((l) => {
+  const [q, ...a] = l.split("|");
+  return q.trim() && a.join("|").trim() ? [{ q: q.trim(), a: a.join("|").trim() }] : [];
+});
+
+export function PageEditor({ id }: { id: string }) {
+  const router = useRouter();
+  const [page, setPage] = React.useState<LandingPage | null | undefined>(undefined);
+  // Kept as typed, so half-written lines are not reformatted under the cursor.
+  const [benefits, setBenefits] = React.useState("");
+  const [faq, setFaq] = React.useState("");
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState("");
+  const [notice, setNotice] = React.useState("");
+  const [confirming, setConfirming] = React.useState(false);
+  const { product } = useProduct(page?.productId);
+  const { items: stores } = useList(listStores);
+
+  React.useEffect(() => {
+    getPage(id).then((p) => {
+      setPage(p);
+      if (p) { setBenefits(p.benefits.join("\n")); setFaq(faqText(p.faq)); }
+    }).catch((e: Error) => { setError(e.message); setPage(null); });
+  }, [id]);
+
+  if (page === undefined) return <Skeleton className="h-96" />;
+  if (page === null) {
+    return <Card><EmptyState icon={LayoutTemplate} title="Page not found" description={error || "It may have been deleted."}><Button asChild variant="outline"><Link href="/landing-pages">Back to pages</Link></Button></EmptyState></Card>;
+  }
+
+  const draft: LandingPage = { ...page, benefits: lines(benefits), faq: parseFaq(faq) };
+  const change = (patch: Partial<LandingPage>) => { setPage({ ...page, ...patch }); setNotice(""); };
+
+  async function save(status: LandingPage["status"], done: string) {
+    const next: LandingPage = {
+      ...draft, status, title: draft.title.trim(), slug: draft.slug.trim(),
+      publishedAt: status === "published" ? draft.publishedAt ?? new Date().toISOString() : draft.publishedAt,
+    };
+    if (!next.title) return setError("Give the page a title.");
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(next.slug) || next.slug.length < 3) return setError("The address needs at least 3 characters: small letters, numbers and single hyphens.");
+    if (!(next.price > 0)) return setError("Enter a price above zero.");
+    if (next.compareAtPrice !== null && next.compareAtPrice <= next.price) return setError("The crossed-out price must be higher than the price, or empty.");
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await savePage(next);
+      setPage(next);
+      setNotice(done);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not save the page.");
+    } finally { setBusy(false); }
+  }
+
+  async function remove() {
+    setBusy(true);
+    try {
+      await deletePage(id);
+      router.push("/landing-pages");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not delete the page.");
+      setConfirming(false);
+      setBusy(false);
+    }
+  }
+
+  const published = page.status === "published";
+  const images = product?.images.map((i) => i.url).filter(Boolean) ?? [];
+
+  return (
+    <>
+      <Link href="/landing-pages" className="mb-3 inline-flex items-center gap-1 text-sm text-muted hover:text-ink"><ArrowLeft className="size-4" /> All pages</Link>
+      <PageHeader
+        title={page.title || "Untitled page"}
+        description={published ? "Published: anyone with the link can order." : "Draft: only you can see it."}
+        actions={<>
+          <StatusBadge status={page.status} />
+          <Button variant="outline" disabled={busy} onClick={() => void save(page.status, "Saved.")}>Save</Button>
+          {published
+            ? <Button variant="outline" disabled={busy} onClick={() => void save("draft", "Unpublished.")}>Unpublish</Button>
+            : <Button disabled={busy} onClick={() => void save("published", "Published.")}>Publish</Button>}
+        </>}
+      />
+
+      {error && <p role="alert" className="mb-4 rounded-lg bg-accent-soft p-3 text-sm text-accent-ink">{error}</p>}
+      {notice && <p role="status" className="mb-4 rounded-lg bg-cream p-3 text-sm">{notice}</p>}
+      {published && (
+        <Card className="mb-6 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="min-w-0 truncate text-sm font-medium">{typeof window === "undefined" ? "" : window.location.origin}/p/{page.slug}</p>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" onClick={() => void navigator.clipboard.writeText(`${window.location.origin}/p/${page.slug}`).then(() => setNotice("Link copied."))}><Copy /> Copy link</Button>
+            <Button asChild variant="outline" size="sm"><a href={`/p/${page.slug}`} target="_blank" rel="noreferrer"><ExternalLink /> Open</a></Button>
+          </div>
+        </Card>
+      )}
+
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
+        <div className="space-y-4">
+          <Card className="grid gap-4 p-5 sm:grid-cols-2">
+            <div className="sm:col-span-2"><Label htmlFor="title">Title</Label><Input id="title" maxLength={120} value={page.title} onChange={(e) => change({ title: e.target.value })} /></div>
+            <div className="sm:col-span-2"><Label htmlFor="headline">Headline</Label><Input id="headline" maxLength={200} value={page.headline} onChange={(e) => change({ headline: e.target.value })} placeholder="One line under the title" /></div>
+            <div className="sm:col-span-2"><Label htmlFor="slug">Page address (after /p/)</Label><Input id="slug" maxLength={80} value={page.slug} onChange={(e) => change({ slug: e.target.value.toLowerCase().replace(/\s+/g, "-") })} /></div>
+            <div><Label htmlFor="price">Price ({page.currency})</Label><Input id="price" type="number" min={0} step="0.01" value={page.price || ""} onChange={(e) => change({ price: Number(e.target.value) })} /></div>
+            <div><Label htmlFor="compare">Crossed-out price</Label><Input id="compare" type="number" min={0} step="0.01" placeholder="Optional" value={page.compareAtPrice ?? ""} onChange={(e) => change({ compareAtPrice: e.target.value ? Number(e.target.value) : null })} /></div>
+            <div><Label htmlFor="language">Page language</Label><Select id="language" value={page.language} onChange={(e) => change({ language: e.target.value as PageLanguage })}>{PAGE_LANGUAGES.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}</Select></div>
+            <div><Label htmlFor="store">Store</Label><Select id="store" value={page.storeId ?? ""} onChange={(e) => change({ storeId: e.target.value || null })}><option value="">No store</option>{(stores ?? []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></div>
+            <div className="sm:col-span-2"><Label htmlFor="delivery">Delivery information</Label><Input id="delivery" maxLength={300} value={page.deliveryNote} onChange={(e) => change({ deliveryNote: e.target.value })} placeholder="Areas and delays you can really offer" /></div>
+          </Card>
+
+          <Card className="space-y-4 p-5">
+            <div><Label htmlFor="benefits">Benefits (one per line)</Label><Textarea id="benefits" value={benefits} onChange={(e) => { setBenefits(e.target.value); setNotice(""); }} /></div>
+            <div><Label htmlFor="description">Description</Label><Textarea id="description" maxLength={4000} value={page.description} onChange={(e) => change({ description: e.target.value })} /></div>
+            <div><Label htmlFor="faq">Questions (one per line: question | answer)</Label><Textarea id="faq" value={faq} onChange={(e) => { setFaq(e.target.value); setNotice(""); }} /></div>
+            <div><Label htmlFor="guarantee">Guarantee</Label><Textarea id="guarantee" maxLength={600} value={page.guarantee} onChange={(e) => change({ guarantee: e.target.value })} placeholder="Leave empty unless you really offer one" /></div>
+          </Card>
+
+          <Card className="space-y-1 p-5">
+            <p className="mb-2 text-sm font-semibold">Sections shown</p>
+            {PAGE_SECTIONS.map((s) => (
+              <div key={s.id} className="flex items-center justify-between py-1.5">
+                <span className="text-sm">{s.label}</span>
+                <Switch checked={page.sections.includes(s.id)} aria-label={`Show ${s.label}`} onChange={(e) => change({ sections: e.target.checked ? [...page.sections, s.id] : page.sections.filter((x) => x !== s.id) })} />
+              </div>
+            ))}
+          </Card>
+
+          <Button variant="outline" onClick={() => setConfirming(true)} disabled={busy}><Trash2 /> Delete page</Button>
+        </div>
+
+        <div>
+          <h2 className="mb-3 text-sm font-semibold">Preview</h2>
+          <div className="max-h-[80dvh] overflow-y-auto rounded-xl border border-line">
+            <PageView page={draft} images={images} storeName={stores?.find((s) => s.id === page.storeId)?.name}>
+              <CheckoutForm slug={page.slug} price={page.price} currency={page.currency} language={page.language} preview />
+            </PageView>
+          </div>
+        </div>
+      </div>
+
+      <ConfirmDialog open={confirming} title="Delete this page?" description="The link stops working. Orders already received are kept." busy={busy} onConfirm={() => void remove()} onCancel={() => setConfirming(false)} />
+    </>
+  );
+}

@@ -103,6 +103,9 @@ function Content({ data }: { data: DashboardData }) {
         <StatCard label="Generated videos" value={formatNumber(videos)} icon={Film} hint={notGenerated ? `${notGenerated} not generated` : "No provider connected"} />
         <StatCard label="Generated images" value={formatNumber(images)} icon={ImageIcon} hint={images ? "Saved to your products" : "No provider connected"} />
         <StatCard label="Total orders" value={formatNumber(orders.length)} icon={ShoppingBag} hint={orders.length ? `${summarizeOrders(orders).toFulfil} to fulfil` : "None recorded yet"} />
+        <StatCard label="Paid revenue" value={summarizeOrders(orders).revenue.map((r) => formatCurrency(r.total, r.currency)).join(" · ") || "—"} hint="orders marked paid" />
+        <StatCard label="Customers" value={formatNumber(data.customers.length)} hint="with a phone number" />
+        <StatCard label="Published pages" value={formatNumber(data.pages.filter((p) => p.status === "published").length)} hint={`${data.pages.length} in total`} />
       </div>
 
       {remaining > 0 && (

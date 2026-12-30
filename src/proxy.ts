@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { cookieOptions, supabaseEnabled, supabaseKey, supabaseUrl } from "@/lib/supabase/env";
 
-const PUBLIC = ["/sign-in", "/sign-up", "/forgot-password", "/privacy", "/terms", "/auth/"];
+const PUBLIC = ["/sign-in", "/sign-up", "/forgot-password", "/privacy", "/terms", "/auth/", "/p/"];
 const SIGNED_OUT_ONLY = ["/sign-in", "/sign-up", "/forgot-password"];
 
 /** Refreshes the session and keeps the dashboard private once Supabase is configured. */

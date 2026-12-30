@@ -5,7 +5,7 @@ import type { Order } from "../src/lib/commerce/types.ts";
 
 const order = (patch: Partial<Order>): Order => ({
   id: "1", storeId: null, reference: "A-1", customerName: "Awa", customerContact: "", items: 1,
-  total: 10, currency: "XOF", status: "pending", payment: "unpaid", orderedOn: "2026-12-30", ...patch,
+  total: 10, currency: "XOF", status: "pending", payment: "unpaid", orderedOn: "2026-12-30", city: "", address: "", note: "", ...patch,
 });
 
 test("no orders gives zeros and no revenue", () => {
@@ -31,6 +31,6 @@ test("only paid orders count as revenue, and currencies are never added together
 test("CSV quotes values and disarms spreadsheet formulas", () => {
   const csv = ordersCsv([order({ customerName: '=HYPERLINK("x"), Awa' })], []);
   const [header, row] = csv.split("\r\n");
-  assert.equal(header, "Reference,Date,Customer,Contact,Store,Items,Total,Currency,Payment,Status");
+  assert.equal(header, "Reference,Date,Customer,Contact,City,Address,Product,Store,Items,Total,Currency,Payment,Status");
   assert.ok(row.includes(`"'=HYPERLINK(""x""), Awa"`), row);
 });
