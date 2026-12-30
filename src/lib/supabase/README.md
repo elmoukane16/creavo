@@ -39,3 +39,35 @@ addresses. Before inviting customers, set up SMTP under Authentication > Emails.
 Unlimited credits come only from `OWNER_USER_ID` (`src/lib/server/entitlements.ts`). New AI routes must
 call `guardedAi` from `src/lib/server/ai-guard.ts`. New tables need Row Level Security and a test in
 `tests/database.test.ts`.
+## Transactional email (do this before inviting customers)
+
+Supabase's built-in sender only delivers to members of the project's team, 2 messages per hour. Sign-up
+confirmations and password resets for anyone else need custom SMTP. Checked 2026-12-30.
+
+| Option | Free allowance | Needs your own domain |
+| --- | --- | --- |
+| Gmail SMTP with an app password (start here) | Gmail errors above about 500 a day | No |
+| Resend | 100 a day, 3,000 a month | Yes, to send to other people |
+| Brevo | 300 a day (from search results, official help pages could not be read) | Recommended by Brevo |
+
+Gmail setup, using a Google account kept for STORAVID:
+
+1. Turn on 2-Step Verification, then create an app password at https://myaccount.google.com/apppasswords.
+2. Supabase > Authentication > Emails > SMTP Settings: enable custom SMTP. Host `smtp.gmail.com`, port `465`,
+   username = the full Gmail address, password = the app password, sender email = the same address,
+   sender name = `STORAVID`. Enter the password yourself; it is never stored in this project.
+3. Authentication > Rate Limits: custom SMTP starts at 30 emails an hour.
+4. Authentication > Emails: turn on the "password changed" security notification.
+5. Test: register with an address that is not in your Supabase team, then use "Forgot password".
+
+The app holds no SMTP settings because Supabase Auth sends these emails. Sender name and address are set
+in step 2. Send failures are logged by `/api/auth` as `[auth-email]` with an error code and no address;
+full detail is in Supabase > Logs > Auth. There are no order emails: the app has no orders yet.
+
+With a domain, move to Resend: host `smtp.resend.com`, port `465`, username `resend`, password = API key.
+
+## UGC and video projects
+
+Run `supabase/migrations/0005_projects.sql` in the SQL Editor before deploying the code that uses it.
+Projects and scripts are stored in the database. Generation job history and generated files stay in the
+browser until a provider is connected.

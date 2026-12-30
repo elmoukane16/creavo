@@ -69,6 +69,8 @@ export interface UgcProject {
   scriptId: string;
   /** Snapshot of the script at generation time, so the library works even if versions change. */
   scriptText: string;
+  /** The script as last edited, used to reopen the project. */
+  scriptSections?: ScriptSections | null;
   status: ProjectStatus;
   createdAt: string;
   updatedAt: string;

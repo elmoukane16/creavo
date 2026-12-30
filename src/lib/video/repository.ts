@@ -1,10 +1,14 @@
 import { deleteByIndex, LocalStore, openDb } from "@/lib/db/local-db";
+import { supabaseEnabled } from "@/lib/supabase/env";
+import { browserClient } from "@/lib/supabase/client";
+import { fromRow, toRow } from "@/lib/supabase/rows";
+import { forgetLocalGenerations } from "@/lib/ugc/supabase-repository";
 import type { VideoProject } from "./types";
 
 const store = new LocalStore<VideoProject>("video_projects");
 
-/** Browser-local persistence, owner-scoped on every read. Swap for Supabase later. */
-export const videoRepository = {
+/** Browser-only demo, used when Supabase is not configured. */
+const localRepository = {
   async list(ownerId: string) {
     return (await store.list()).filter((p) => p.ownerId === ownerId).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   },
@@ -23,3 +27,22 @@ export const videoRepository = {
     });
   },
 };
+const cloudRepository: typeof localRepository = {
+  async list(ownerId) {
+    const { data, error } = await browserClient().from("video_projects").select("*").eq("owner_id", ownerId).order("updated_at", { ascending: false });
+    if (error) throw new Error("Could not load your video projects.");
+    return data.map((row) => fromRow<VideoProject>(row));
+  },
+  async save(project) {
+    const { error } = await browserClient().from("video_projects").upsert(toRow(project));
+    if (error) throw new Error("Could not save the project.");
+    return project;
+  },
+  async remove(ownerId, id) {
+    const { error } = await browserClient().from("video_projects").delete().eq("owner_id", ownerId).eq("id", id);
+    if (error) throw new Error("Could not delete the project.");
+    await forgetLocalGenerations(id);
+  },
+};
+
+export const videoRepository = supabaseEnabled ? cloudRepository : localRepository;

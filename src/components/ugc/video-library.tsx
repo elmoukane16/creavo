@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { AlertTriangle, Clapperboard, Download, Eye, Film, Loader2, RefreshCw, RotateCcw, Trash2 } from "lucide-react";
+import { AlertTriangle, Clapperboard, Download, Eye, Film, Loader2, RefreshCw, RotateCcw, Trash2, Pencil } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -20,18 +20,21 @@ import { useUgcLibrary } from "@/lib/ugc/use-ugc";
 import type { UgcProject, VideoGenerationJob } from "@/lib/ugc/types";
 import type { GeneratedAsset } from "@/lib/assets/types";
 import { formatDate } from "@/lib/utils";
+import { LibraryFilters } from "./library-filters";
 
 function statusLabel(project: UgcProject, job?: VideoGenerationJob) {
-  if (!job) return "Draft";
+  if (!job) return project.status === "draft" ? "Draft" : project.status === "completed" ? "Completed" : project.status === "failed" ? "Not generated" : "Pending";
   if (job.status === "failed") return job.errorCode === "provider_not_configured" ? "Not generated" : "Failed";
   return job.status === "completed" ? "Completed" : job.status === "processing" ? "Processing" : "Pending";
 }
 
-export function VideoLibrary({ onCreate }: { onCreate: () => void }) {
+export function VideoLibrary({ onCreate, onOpen }: { onCreate: () => void; onOpen: (p: UgcProject) => void }) {
   const user = useUser();
   const { projects, jobs, assets, error, loading, refresh } = useUgcLibrary(user.id);
   const { products } = useProducts();
   const [productId, setProductId] = React.useState("all");
+  const [search, setSearch] = React.useState("");
+  const [status, setStatus] = React.useState("all");
   const [preview, setPreview] = React.useState<{ project: UgcProject; asset?: GeneratedAsset } | null>(null);
   const [toDelete, setToDelete] = React.useState<UgcProject | null>(null);
   const [busyId, setBusyId] = React.useState<string | null>(null);
@@ -53,8 +56,10 @@ export function VideoLibrary({ onCreate }: { onCreate: () => void }) {
     );
   }
 
-  const rows = all.filter((p) => productId === "all" || p.productId === productId);
   const latestJob = (id: string) => jobs.find((j) => j.projectId === id);
+  const rows = all.filter((p) => (productId === "all" || p.productId === productId)
+    && p.title.toLowerCase().includes(search.trim().toLowerCase())
+    && (status === "all" || statusLabel(p, latestJob(p.id)) === status));
   const assetFor = (id: string) => assets.find((a) => a.projectId === id && a.url);
   const productName = (id: string) => products?.find((p) => p.id === id)?.name ?? "Deleted product";
 
@@ -80,15 +85,18 @@ export function VideoLibrary({ onCreate }: { onCreate: () => void }) {
     <>
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-muted">{rows.length} project{rows.length === 1 ? "" : "s"}</p>
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+        <LibraryFilters search={search} onSearch={setSearch} status={status} onStatus={setStatus} />
         <Select aria-label="Filter by product" value={productId} onChange={(e) => setProductId(e.target.value)} className="sm:w-64">
           <option value="all">All products</option>
           {(products ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </Select>
+        </div>
       </div>
       {message && <p role="status" className="mb-4 rounded-lg bg-cream/60 p-3 text-sm">{message}</p>}
 
       {rows.length === 0 ? (
-        <Card><EmptyState icon={Film} title="No videos for this product" description="Choose another product or create a new video." /></Card>
+        <Card><EmptyState icon={Film} title="No matching projects" description="Change the search or filters, or create a new video." /></Card>
       ) : (
         <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {rows.map((p) => {
@@ -116,6 +124,7 @@ export function VideoLibrary({ onCreate }: { onCreate: () => void }) {
                     {job?.status === "failed" && job.error && <p className="mt-2 text-xs text-accent-ink">{job.error}</p>}
                     <div className="mt-auto flex flex-wrap gap-2 pt-4">
                       <Button size="sm" variant="outline" onClick={() => setPreview({ project: p, asset })}><Eye /> Preview</Button>
+                      <Button size="sm" variant="outline" onClick={() => onOpen(p)} disabled={!products?.some((x) => x.id === p.productId)}><Pencil /> Edit</Button>
                       {asset?.url ? (
                         <Button size="sm" variant="outline" asChild><a href={asset.url} download target="_blank" rel="noreferrer"><Download /> Download</a></Button>
                       ) : (

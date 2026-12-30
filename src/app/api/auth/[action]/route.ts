@@ -5,6 +5,15 @@ import { serverClient } from "@/lib/supabase/server";
 const fail = (status: number, message: string) => NextResponse.json({ message }, { status });
 const MIN_PASSWORD = 8;
 
+/** Logs why Supabase could not send, without the address or any credential, and words it for the user. */
+function emailProblem(action: string, error: { code?: string; status?: number; message: string }) {
+  const sending = error.code === "over_email_send_rate_limit" || error.code === "email_address_not_authorized" || /sending .*email/i.test(error.message);
+  console.error(`[auth-email] ${action} failed: code=${error.code ?? "none"} status=${error.status ?? "none"}`);
+  if (sending) return fail(503, "We could not send the email just now. Please try again later.");
+  if (error.status === 429) return fail(429, "Too many attempts. Please wait and try again.");
+  return null;
+}
+
 export async function POST(req: Request, { params }: { params: Promise<{ action: string }> }) {
   const { action } = await params;
   if (!supabaseEnabled) return fail(503, "Accounts are not set up yet.");
@@ -34,15 +43,16 @@ export async function POST(req: Request, { params }: { params: Promise<{ action:
         password,
         options: { emailRedirectTo: `${site}/auth/callback`, data: { full_name: text("name").trim().slice(0, 100) } },
       });
-      if (error) return fail(400, error.status === 429 ? "Too many attempts. Please wait and try again." : "Could not create the account.");
+      if (error) return emailProblem(action, error) ?? fail(400, "Could not create the account.");
       // Without a session, Supabase is waiting for the email to be confirmed.
       return NextResponse.json({ ok: true, confirmEmail: !data.session });
     }
     case "forgot-password": {
       if (!email) return fail(400, "Enter your email.");
       const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${site}/auth/callback?next=/reset-password` });
-      if (error?.status === 429) return fail(429, "Too many attempts. Please wait and try again.");
-      // The same answer whether or not the address has an account.
+      // Rate limits are reported; other failures are only logged, so the answer never reveals
+      // whether an address has an account.
+      if (error && emailProblem(action, error)?.status === 429) return fail(429, "Too many attempts. Please wait and try again.");
       return NextResponse.json({ ok: true });
     }
     case "reset-password": {

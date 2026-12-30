@@ -117,6 +117,6 @@ export async function refreshJob(job: VideoGenerationJob, project: UgcProject): 
 /** Saves a new immutable script version for a product and returns it. */
 export async function saveScriptVersion(input: Pick<UgcScript, "ownerId" | "productId" | "language" | "videoType" | "sections" | "source">): Promise<UgcScript> {
   const existing = await ugcRepository.listScripts(input.ownerId, input.productId);
-  const script: UgcScript = { ...input, id: id("scr"), version: (existing[0]?.version ?? 0) + 1, createdAt: new Date().toISOString() };
+  const script: UgcScript = { ...input, id: crypto.randomUUID(), version: (existing[0]?.version ?? 0) + 1, createdAt: new Date().toISOString() };
   return ugcRepository.saveScript(script);
 }

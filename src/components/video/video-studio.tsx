@@ -20,7 +20,7 @@ import type { GeneratedAsset } from "@/lib/assets/types";
 import type { Product } from "@/lib/products/types";
 import { ugcRepository } from "@/lib/ugc";
 import { aspectRatios } from "@/lib/ugc/options";
-import { newId } from "@/lib/ugc/service";
+import { useAutosave } from "@/lib/use-autosave";
 import type { VideoGenerationJob } from "@/lib/ugc/types";
 import { concepts, motions, musicMoods, videoDurations, visualStyles } from "@/lib/video/options";
 import { videoRepository } from "@/lib/video/repository";
@@ -116,7 +116,7 @@ function Studio() {
     const now = new Date().toISOString();
     const existing = projects.find((p) => p.id === draft.projectId);
     const project: VideoProject = {
-      id: draft.projectId ?? newId("vid"), ownerId: user.id, productId: selected!.id, title: draft.title.trim() || `${selected!.name} video`,
+      id: draft.projectId ?? crypto.randomUUID(), ownerId: user.id, productId: selected!.id, title: draft.title.trim() || `${selected!.name} video`,
       imageIds: draft.imageIds, scenes: draft.scenes, notes: draft.notes, concept: draft.concept, aspectRatio: draft.aspectRatio, durationSec: draft.durationSec,
       visualStyle: draft.visualStyle, motion: draft.motion, music: draft.music, captions: draft.captions,
       status: existing?.status ?? "draft", createdAt: existing?.createdAt ?? now, updatedAt: now,
@@ -125,6 +125,8 @@ function Studio() {
     setDraft((d) => ({ ...d, projectId: project.id }));
     return project;
   }
+
+  const autosaved = useAutosave(ready ? draft.projectId : null, JSON.stringify(draft), async () => { await persist(); await refresh(); });
 
   async function act(kind: "save" | "generate") {
     if (!selected) return;
@@ -245,6 +247,7 @@ function Studio() {
                   {issues.map((i) => <li key={i} className="flex items-start gap-2 text-muted"><Circle className="mt-1 size-3 shrink-0" />{i}</li>)}
                 </ul>
               )}
+              <p role="status" className="mt-2 text-xs text-muted">{draft.projectId ? autosaved || "Changes to this project save automatically." : ""}</p>
               <div className="mt-5 flex gap-2">
                 <Button variant="outline" size="lg" onClick={() => void act("save")} disabled={!ready || busy !== null}>{busy === "save" ? <Loader2 className="animate-spin" /> : <Save />} Save draft</Button>
                 <Button variant="accent" size="lg" className="flex-1" onClick={() => void act("generate")} disabled={!ready || issues.length > 0 || busy !== null}>

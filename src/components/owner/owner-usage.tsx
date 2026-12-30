@@ -39,7 +39,7 @@ export function OwnerUsage() {
     { label: "Credit status", value: "UNLIMITED" },
     { label: "Registered users", value: Number(report.stats.users) },
     { label: "Products", value: Number(report.stats.products) },
-    { label: "UGC projects in the database", value: Number(report.stats.ugc_projects), note: "Projects are still saved in each browser" },
+    { label: "UGC and video projects", value: Number(report.stats.ugc_projects), note: "Saved in the database" },
     { label: "Credits used by members", value: Number(report.stats.credits_spent) },
     { label: "Credits granted", value: Number(report.stats.credits_granted) },
     { label: "AI generations", value: count() },

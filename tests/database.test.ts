@@ -132,3 +132,41 @@ describe("credits", () => {
     );
   });
 });
+
+describe("UGC and video projects", () => {
+  const ugc = (id: string, product: string) =>
+    `insert into public.ugc_projects (id, product_id, title, creator_id, video_type, language, voice_id, voice_tone, aspect_ratio, duration_sec, background, script_text, script_sections)
+     values ('${id}', '${product}', 'Ad', 'demo-f-01', 'testimonial', 'fr', 'v1', 'Friendly', '9:16', 30, 'home', '', '{"hook":""}')`;
+  const video = (id: string, product: string) =>
+    `insert into public.video_projects (id, product_id, title, concept, aspect_ratio, duration_sec, visual_style, motion, music)
+     values ('${id}', '${product}', 'Clip', 'showcase', '9:16', 15, 'Minimal', 'pan', 'None')`;
+  const UGC = "00000000-0000-4000-8000-0000000000c1";
+  const VIDEO = "00000000-0000-4000-8000-0000000000c2";
+
+  test("an owner can create, read and update both kinds", async () => {
+    await as(ALICE, ugc(UGC, aliceProduct));
+    await as(ALICE, video(VIDEO, aliceProduct));
+    await as(ALICE, `update public.video_projects set title = 'Clip 2' where id = '${VIDEO}'`);
+    assert.deepEqual(await as(ALICE, "select title from public.video_projects"), [{ title: "Clip 2" }]);
+  });
+  test("another user or a visitor cannot see, change or create them", async () => {
+    for (const table of ["ugc_projects", "video_projects"]) {
+      assert.equal((await as(BOB, `select id from public.${table}`)).length, 0);
+      assert.equal((await as(null, `select id from public.${table}`)).length, 0);
+      assert.equal((await as(BOB, `delete from public.${table} returning id`)).length, 0);
+      assert.equal((await as(BOB, `update public.${table} set title = 'x' returning id`)).length, 0);
+    }
+    await assert.rejects(as(BOB, ugc("00000000-0000-4000-8000-0000000000c3", aliceProduct)), /row-level security/);
+    await assert.rejects(as(BOB, video("00000000-0000-4000-8000-0000000000c4", aliceProduct)), /row-level security/);
+  });
+  test("owner statistics count both kinds", async () => {
+    const [stats] = await admin<{ ugc_projects: number }>("select * from public.owner_stats()");
+    const [{ n }] = await admin<{ n: number }>("select (select count(*) from public.ugc_projects) + (select count(*) from public.video_projects) as n");
+    assert.equal(Number(stats.ugc_projects), Number(n));
+  });
+  test("are removed with their product", async () => {
+    await admin(`delete from public.products where id = '${aliceProduct}'`);
+    assert.equal((await admin("select id from public.video_projects")).length, 0);
+    assert.equal((await admin("select id from public.ugc_projects")).length, 0);
+  });
+});

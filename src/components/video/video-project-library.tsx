@@ -15,11 +15,13 @@ import type { VideoGenerationJob } from "@/lib/ugc/types";
 import { videoRepository } from "@/lib/video/repository";
 import { submitVideo } from "@/lib/video/service";
 import type { VideoProject } from "@/lib/video/types";
+import { LibraryFilters } from "@/components/ugc/library-filters";
 import { concepts } from "@/lib/video/options";
 import { formatDate } from "@/lib/utils";
 
-export function videoStatus(job?: VideoGenerationJob) {
-  if (!job) return "Draft";
+export function videoStatus(job?: VideoGenerationJob, saved: VideoProject["status"] = "draft") {
+  // Job history is kept per browser; elsewhere fall back to the status saved on the project.
+  if (!job) return saved === "draft" ? "Draft" : saved === "completed" ? "Completed" : saved === "failed" ? "Not generated" : "Pending";
   if (job.status === "failed") return job.errorCode === "provider_not_configured" ? "Not generated" : "Failed";
   return job.status === "completed" ? "Completed" : job.status === "processing" ? "Processing" : "Pending";
 }
@@ -30,6 +32,8 @@ export function VideoProjectLibrary({ ownerId, projects, jobs, assets, products,
 }) {
   const [toDelete, setToDelete] = React.useState<VideoProject | null>(null);
   const [busy, setBusy] = React.useState<string | null>(null);
+  const [search, setSearch] = React.useState("");
+  const [status, setStatus] = React.useState("all");
   const [error, setError] = React.useState<string | null>(null);
 
   async function run(id: string, action: () => Promise<unknown>) {
@@ -49,11 +53,18 @@ export function VideoProjectLibrary({ ownerId, projects, jobs, assets, products,
     );
   }
 
+  const statusOf = (p: VideoProject) => videoStatus(jobs.find((j) => j.projectId === p.id), p.status);
+  const rows = projects.filter((p) => p.title.toLowerCase().includes(search.trim().toLowerCase()) && (status === "all" || statusOf(p) === status));
+
   return (
     <>
+      <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-sm text-muted">{rows.length} project{rows.length === 1 ? "" : "s"}</p>
+        <div className="flex flex-col gap-3 sm:flex-row"><LibraryFilters search={search} onSearch={setSearch} status={status} onStatus={setStatus} /></div>
+      </div>
       {error && <p role="alert" className="mb-4 rounded-lg bg-accent-soft p-3 text-sm text-accent-ink">{error}</p>}
       <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-        {projects.map((p, i) => {
+        {rows.map((p, i) => {
           const job = jobs.find((j) => j.projectId === p.id);
           const asset = assets.find((a) => a.projectId === p.id && a.url);
           const product = products.find((x) => x.id === p.productId);
@@ -63,7 +74,7 @@ export function VideoProjectLibrary({ ownerId, projects, jobs, assets, products,
                 <div className="relative">
                   {asset?.url ? <video src={asset.url} controls className="aspect-video w-full bg-ink" />
                     : product ? <ProductImage product={product} seed={i} className="aspect-video w-full" /> : <div className="aspect-video bg-cream" />}
-                  <div className="absolute right-2.5 top-2.5"><StatusBadge status={videoStatus(job)} /></div>
+                  <div className="absolute right-2.5 top-2.5"><StatusBadge status={statusOf(p)} /></div>
                 </div>
                 <div className="flex flex-1 flex-col p-4">
                   <p className="truncate text-sm font-semibold">{p.title}</p>

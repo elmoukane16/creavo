@@ -6,11 +6,15 @@ import { SegmentedFilter } from "@/components/ui/tabs";
 import { useUser } from "@/components/providers/user-provider";
 import { useCreators } from "@/lib/ugc/use-creators";
 import { languageFromProduct, languages, videoTypes } from "@/lib/ugc/options";
-import { scriptText } from "@/lib/ugc/script";
-import { getCapabilities, newId, refreshJob, retryJob, saveScriptVersion, startJob } from "@/lib/ugc/service";
+import { emptySections, scriptText } from "@/lib/ugc/script";
+import { getCapabilities, refreshJob, retryJob, saveScriptVersion, startJob } from "@/lib/ugc/service";
 import { ugcRepository } from "@/lib/ugc";
 import { assetRepository } from "@/lib/assets";
 import type { ProviderCapabilities, UgcProject, VideoGenerationJob } from "@/lib/ugc/types";
+import { voices } from "@/lib/ugc/voices";
+import { useAutosave } from "@/lib/use-autosave";
+import { Button } from "@/components/ui/button";
+import { Save } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CreatorPicker } from "./creator-picker";
 import { defaultDraft, type UgcDraft } from "./draft";
@@ -43,10 +47,34 @@ function Studio() {
   const update = React.useCallback((patch: Partial<UgcDraft>) => setDraft((d) => ({ ...d, ...patch })), []);
   React.useEffect(() => { void getCapabilities().then(setCaps); }, []);
 
+  /** A saved project being reopened while its product is still loading. */
+  const reopening = React.useRef<UgcProject | null>(null);
+
+  const apply = (p: UgcProject) => {
+    setDraft((d) => ({
+      ...d, creatorId: p.creatorId || null, videoType: p.videoType, language: p.language, voiceId: p.voiceId || null,
+      voiceGender: voices.find((v) => v.id === p.voiceId)?.gender ?? d.voiceGender, voiceSpeed: p.voiceSpeed, voiceTone: p.voiceTone,
+      voiceAccent: p.voiceAccent, aspectRatio: p.aspectRatio, durationSec: p.durationSec, subtitles: p.subtitles, background: p.background,
+      sections: p.scriptSections ?? { ...emptySections, product: p.scriptText }, scriptId: p.scriptId || null,
+    }));
+    // A generated project is a record of what was submitted: editing it starts a new draft.
+    setProject(p.status === "draft" ? p : null);
+    setJob(null); setVideoUrl(null); setFormError(null);
+  };
+
+  function open(p: UgcProject) {
+    setTab("create");
+    if (selected?.id === p.productId) return apply(p);
+    reopening.current = p;
+    select(p.productId);
+  }
+
   // Apply product defaults whenever the selected product changes; the previous product's script never carries over.
   const productId = selected?.id;
   React.useEffect(() => {
     if (!selected) return;
+    const saved = reopening.current;
+    if (saved?.productId === selected.id) { reopening.current = null; apply(saved); return; }
     setDraft((d) => ({ ...defaultDraft, creatorId: d.creatorId, durationSec: d.durationSec, aspectRatio: d.aspectRatio, subtitles: d.subtitles, background: d.background, videoType: d.videoType,
       language: languageFromProduct(selected.targetLanguage), marketingTone: selected.marketingTone }));
     setJob(null); setProject(null); setVideoUrl(null); setFormError(null);
@@ -63,6 +91,31 @@ function Studio() {
   else if (!draft.voiceId) issues.push("Choose a voice");
   if (text.length < 20) issues.push("Write or generate a script");
 
+  function buildProject(id: string, status: UgcProject["status"], scriptId: string): UgcProject {
+    const now = new Date().toISOString();
+    return {
+      id, ownerId: user.id, productId: selected!.id, title: `${selected!.name} — ${videoTypes.find((t) => t.id === draft.videoType)?.label}`,
+      creatorId: draft.creatorId ?? "", videoType: draft.videoType, language: draft.language, voiceId: draft.voiceId ?? "", voiceSpeed: draft.voiceSpeed,
+      voiceTone: draft.voiceTone, voiceAccent: draft.voiceAccent, aspectRatio: draft.aspectRatio, durationSec: draft.durationSec, subtitles: draft.subtitles,
+      background: draft.background, scriptId, scriptText: text, scriptSections: draft.sections, status,
+      createdAt: project?.id === id ? project.createdAt : now, updatedAt: now,
+    };
+  }
+
+  const draftId = project?.status === "draft" && project.productId === selected?.id ? project.id : null;
+  async function persistDraft() {
+    const p = buildProject(draftId ?? crypto.randomUUID(), "draft", draft.scriptId ?? "");
+    await ugcRepository.saveProject(p);
+    setProject(p);
+  }
+  const autosaved = useAutosave(draftId, JSON.stringify(draft), persistDraft);
+
+  async function saveDraft() {
+    setFormError(null);
+    try { await persistDraft(); }
+    catch (e) { setFormError(e instanceof Error ? e.message : "Could not save the project."); }
+  }
+
   async function generate() {
     if (!selected || !creator || !draft.voiceId || issues.length) return;
     setGenerating(true); setFormError(null); setVideoUrl(null);
@@ -72,13 +125,7 @@ function Studio() {
         const s = await saveScriptVersion({ ownerId: user.id, productId: selected.id, language: draft.language, videoType: draft.videoType, sections: draft.sections, source: draft.scriptSource });
         scriptId = s.id; setDraft((d) => ({ ...d, scriptId: s.id }));
       }
-      const now = new Date().toISOString();
-      const p: UgcProject = {
-        id: newId("ugc"), ownerId: user.id, productId: selected.id, title: `${selected.name} — ${videoTypes.find((t) => t.id === draft.videoType)?.label}`,
-        creatorId: creator.id, videoType: draft.videoType, language: draft.language, voiceId: draft.voiceId, voiceSpeed: draft.voiceSpeed, voiceTone: draft.voiceTone,
-        voiceAccent: draft.voiceAccent, aspectRatio: draft.aspectRatio, durationSec: draft.durationSec, subtitles: draft.subtitles, background: draft.background,
-        scriptId, scriptText: text, status: "queued", createdAt: now, updatedAt: now,
-      };
+      const p = buildProject(draftId ?? crypto.randomUUID(), "queued", scriptId);
       await ugcRepository.saveProject(p);
       setProject(p);
       setJob(await startJob(p, selected));
@@ -110,7 +157,7 @@ function Studio() {
     <>
       <div className="mb-6"><SegmentedFilter<Tab> value={tab} onChange={setTab} options={[{ value: "create", label: "Create video" }, { value: "library", label: "Video library" }]} /></div>
 
-      {tab === "library" ? <VideoLibrary onCreate={() => setTab("create")} /> : (
+      {tab === "library" ? <VideoLibrary onCreate={() => setTab("create")} onOpen={open} /> : (
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
           <div className="min-w-0 space-y-6">
             <WorkflowSteps steps={[
@@ -147,6 +194,8 @@ function Studio() {
           <div className="min-w-0">
             <div className="space-y-3 xl:sticky xl:top-24">
               <PreviewPanel product={selected} creators={creators} script={text} draft={draft} capabilities={caps} issues={issues} job={job} videoUrl={videoUrl} generating={generating} onGenerate={generate} onRetry={retry} />
+              {selected && <Button variant="outline" className="w-full" onClick={() => void saveDraft()} disabled={generating}><Save /> Save draft</Button>}
+              <p role="status" className="text-xs text-muted">{draftId ? autosaved || "Draft saved. Changes save automatically." : ""}</p>
               {formError && <p role="alert" className="rounded-lg bg-accent-soft p-3 text-sm text-accent-ink">{formError}</p>}
             </div>
           </div>
