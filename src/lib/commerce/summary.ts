@@ -1,4 +1,27 @@
-import type { Order, Store } from "./types";
+import type { Order, OrderStatus, Store } from "./types";
+
+export interface OrderFilter {
+  q: string;
+  /** "new": still to confirm. "suspicious": still to confirm and marked by the checkout. */
+  status: "all" | "new" | "suspicious" | OrderStatus;
+  storeId: string;
+  from: string; // yyyy-mm-dd or ""
+  to: string;
+}
+
+export const needsCheck = (o: Order) => o.status === "pending" && !!o.flags?.length;
+
+export function filterOrders(orders: Order[], f: OrderFilter) {
+  const q = f.q.trim().toLowerCase();
+  // A phone number matches however it was typed: with spaces, dots or neither.
+  const digits = /^[0-9+() .-]+$/.test(q) ? q.replace(/\D/g, "") : "";
+  return orders.filter((o) =>
+    (f.status === "all" || (f.status === "new" ? o.status === "pending" : f.status === "suspicious" ? needsCheck(o) : o.status === f.status))
+    && (!f.storeId || o.storeId === f.storeId)
+    && (!f.from || o.orderedOn >= f.from) && (!f.to || o.orderedOn <= f.to)
+    && (!q || `${o.reference} ${o.customerName} ${o.customerContact} ${o.city} ${o.productName ?? ""}`.toLowerCase().includes(q)
+      || (digits.length >= 4 && o.customerContact.replace(/\D/g, "").includes(digits))));
+}
 
 export function summarizeOrders(orders: Order[]) {
   const revenue = new Map<string, { currency: string; total: number; paidOrders: number }>();

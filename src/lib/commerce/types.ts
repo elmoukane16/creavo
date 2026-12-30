@@ -37,6 +37,16 @@ export interface Order {
   source?: "manual" | "checkout";
   /** Reasons to check an order by phone before shipping. */
   flags?: string[];
+  /** When the merchant first opened a checkout order; null while it is unread. */
+  seenAt?: string | null;
+}
+
+/** One line of an order's history: written by the database, or a note or call added by the merchant. */
+export interface OrderEvent {
+  id: string;
+  kind: "created" | "status" | "note" | "call";
+  detail: string;
+  createdAt: string;
 }
 
 export const ORDER_FLAGS: Record<string, string> = {
@@ -44,6 +54,7 @@ export const ORDER_FLAGS: Record<string, string> = {
   link_in_text: "contains a link",
   very_fast: "form filled very fast",
   same_network: "several orders from one network",
+  odd_phone: "phone number looks made up",
 };
 
 /** A checkout order the merchant has not opened yet. */

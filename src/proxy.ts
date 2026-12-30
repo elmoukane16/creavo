@@ -30,12 +30,14 @@ export async function proxy(request: NextRequest) {
     response.cookies.getAll().forEach((c) => next.cookies.set(c));
     return next;
   };
-  if (!user && !PUBLIC.some((p) => path.startsWith(p))) return redirect("/sign-in");
+  // The wanted page is carried along, so a notification still opens its order after signing in.
+  const wanted = path === "/" ? "" : `?next=${encodeURIComponent(path + request.nextUrl.search)}`;
+  if (!user && !PUBLIC.some((p) => path.startsWith(p))) return redirect(`/sign-in${wanted}`);
   if (user && SIGNED_OUT_ONLY.includes(path)) return redirect("/");
   return response;
 }
 
 export const config = {
   // API routes check the session themselves and answer with a status code instead of a redirect.
-  matcher: ["/((?!_next/static|_next/image|api/|manifest.webmanifest|icon|apple-icon|opengraph-image|favicon.ico).*)"],
+  matcher: ["/((?!_next/static|_next/image|api/|sw.js|manifest.webmanifest|icon|apple-icon|opengraph-image|favicon.ico).*)"],
 };

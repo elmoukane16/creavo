@@ -15,10 +15,10 @@ const buttonVariants = cva(
         link: "text-ink underline-offset-4 hover:underline",
       },
       size: {
-        sm: "h-8 px-3",
-        md: "h-10 px-4",
+        sm: "h-8 px-3 pointer-coarse:h-11 pointer-coarse:min-w-11",
+        md: "h-10 px-4 pointer-coarse:h-11",
         lg: "h-11 px-6",
-        icon: "size-10",
+        icon: "size-10 pointer-coarse:size-11",
       },
     },
     defaultVariants: { variant: "default", size: "md" },

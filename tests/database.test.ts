@@ -235,8 +235,10 @@ describe("COD storefront", () => {
   const checkout = async (patch: Partial<{ slug: string; name: string; phone: string; city: string; address: string; qty: number; id: string; token: string; trap: string }> = {}) => {
     const c = { slug: "lamp-offer", name: "Awa Ndiaye", phone: "+221 77 000 00 01", city: "Dakar", address: "Rue 10", qty: 2, id: request(), trap: "", ...patch };
     const form = c.token ?? (await token(c.slug));
-    return as<{ result: { reference: string; total: number; currency: string } }>(null,
+    const rows = await as<{ result: { reference: string; total: number; currency: string; error?: string } }>(null,
       `select public.place_cod_order('${c.slug}', '${c.name}', '${c.phone}', '${c.city}', '${c.address}', ${c.qty}, '', '${c.id}', '${form}', '${c.trap}') as result`);
+    if (rows[0].result.error) throw new Error(rows[0].result.error);
+    return rows;
   };
   const publicPage = async (slug: string) =>
     (await as<{ page: Record<string, unknown> | null }>(null, `select public.public_page('${slug}') as page`))[0].page;
@@ -400,6 +402,139 @@ describe("COD storefront", () => {
     await as(ALICE, `delete from public.stores where id = '${shop}'`);
     const [page] = await as<{ status: string; store_id: string | null }>(ALICE, "select status, store_id from public.landing_pages where slug = 'short-lived'");
     assert.deepEqual(page, { status: "draft", store_id: null });
+  });
+
+  const fromNetwork = async (ip: string, run: () => Promise<void>) => {
+    await db.exec(`select set_config('request.headers', '{"cf-connecting-ip":"${ip}"}', false)`);
+    try { await run(); } finally { await db.exec(`select set_config('request.headers', '', false)`); }
+  };
+
+  test("repeated refused attempts block that network, and are still counted after the refusal", async () => {
+    await fromNetwork("198.51.100.1", async () => {
+      for (let i = 0; i < 30; i++) await assert.rejects(checkout({ phone: "1" }), /invalid_phone/);
+      await assert.rejects(checkout({ phone: "+221770000020" }), /too_many_attempts/);
+    });
+    await fromNetwork("198.51.100.2", async () => { await checkout({ phone: "+221770000021", address: "Other 1" }); });
+    await assert.rejects(as(null, "select * from public.checkout_failures"), /permission denied/);
+    await assert.rejects(as(null, `select public.place_cod_order_core('lamp-offer', 'A B', '+221770000020', 'Dakar', 'Rue 1', 1, '', '${request()}', 'x', '')`), /permission denied/);
+  });
+
+  /** Copies the last order from a network, as if it had been placed some time ago. */
+  const copies = (n: number, ago: string, tag: string) => admin(`insert into public.orders (id, owner_id, page_id, customer_name, customer_contact, items, total, currency, source, ip_hash, created_at)
+    select gen_random_uuid(), o.owner_id, o.page_id, 'Copy ${tag}', '+2217888${tag}' || lpad(g::text, 4, '0'), 1, 1, 'XOF', 'checkout', o.ip_hash, now() - interval '${ago}'
+    from (select * from public.orders where ip_hash <> '' order by created_at desc limit 1) o, generate_series(1, ${n}) g`);
+  /** A second merchant with their own live page. */
+  const otherShop = async () => {
+    if ((await admin("select 1 as x from public.landing_pages where slug = 'other-shop'")).length) return;
+    const [{ id: theirs }] = await as<{ id: string }>(BOB, productSql("Other lamp"));
+    const [{ id: shop }] = await as<{ id: string }>(BOB, "insert into public.stores (name) values ('Other shop') returning id");
+    await as(BOB, `insert into public.landing_pages (product_id, store_id, slug, title, price, currency, status) values ('${theirs}', '${shop}', 'other-shop', 'x', 1, 'XOF', 'published')`);
+  };
+
+  test("40 orders a day from one network, per merchant, and the count resets after a day", async () => {
+    await otherShop();
+    await fromNetwork("192.0.2.10", async () => {
+      await checkout({ phone: "+221770000040", address: "Day 1" });
+      await copies(38, "3 hours", "a");
+      await checkout({ phone: "+221770000041", address: "Day 40" });
+      await assert.rejects(checkout({ phone: "+221770000042", address: "Day 41" }), /too_many_orders/);
+      await checkout({ slug: "other-shop", phone: "+221770000042", address: "Other shop" });
+      await admin("update public.orders set created_at = now() - interval '25 hours' where customer_name like 'Copy a%'");
+      await checkout({ phone: "+221770000043", address: "Next day" });
+    });
+  });
+
+  test("the refused-attempt block lifts after an hour and stays on its own page", async () => {
+    await otherShop();
+    await fromNetwork("192.0.2.11", async () => {
+      for (let i = 0; i < 29; i++) await assert.rejects(checkout({ phone: "1" }), /invalid_phone/);
+      await checkout({ phone: "+221770000050", address: "Still allowed" });
+      await assert.rejects(checkout({ phone: "1" }), /invalid_phone/);
+      await assert.rejects(checkout({ phone: "+221770000051" }), /too_many_attempts/);
+      await checkout({ slug: "other-shop", phone: "+221770000051", address: "Other shop 2" });
+      await admin("update public.checkout_failures set minute = minute - interval '61 minutes'");
+      await checkout({ phone: "+221770000052", address: "After an hour" });
+    });
+  });
+
+  test("a page still stops at 100 orders an hour, whatever the networks", async () => {
+    await otherShop();
+    await fromNetwork("192.0.2.12", async () => {
+      await checkout({ slug: "other-shop", phone: "+221770000060", address: "Hundred" });
+      await copies(100, "30 minutes", "b");
+    });
+    await fromNetwork("192.0.2.13", async () => {
+      await assert.rejects(checkout({ slug: "other-shop", phone: "+221770000061", address: "Too many" }), /too_many_orders/);
+      await checkout({ phone: "+221770000061", address: "Another merchant" });
+    });
+    await admin("delete from public.orders where customer_name like 'Copy %'");
+  });
+
+  test("network addresses are forgotten after two days", async () => {
+    await admin("update public.orders set created_at = now() - interval '3 days' where ip_hash <> ''");
+    await checkout({ phone: "+221770000070", address: "Fresh" });
+    assert.equal((await admin("select id from public.orders where ip_hash <> '' and created_at < now() - interval '2 days' and owner_id = (select owner_id from public.landing_pages where slug = 'lamp-offer')")).length, 0);
+  });
+
+  test("order history is written by the database, and notes are the merchant's alone", async () => {
+    const [{ result }] = await checkout({ phone: "+221770000080", address: "History" });
+    const [{ id }] = await as<{ id: string }>(ALICE, `select id from public.orders where reference = '${result.reference}'`);
+    await as(ALICE, `update public.orders set status = 'confirmed' where id = '${id}'`);
+    await as(ALICE, `update public.orders set status = 'confirmed', city = 'Thies' where id = '${id}'`);
+    await as(ALICE, `insert into public.order_events (order_id, kind, detail) values ('${id}', 'note', 'Call after 6pm')`);
+    const events = await as<{ kind: string; detail: string }>(ALICE, `select kind, detail from public.order_events where order_id = '${id}' order by created_at`);
+    assert.deepEqual(events.map((e) => `${e.kind}:${e.detail}`), ["created:pending", "status:confirmed", "note:Call after 6pm"]);
+    assert.equal((await as(BOB, `select id from public.order_events where order_id = '${id}'`)).length, 0);
+    await assert.rejects(as(BOB, `insert into public.order_events (order_id, kind, detail) values ('${id}', 'note', 'x')`), /foreign key/);
+    await assert.rejects(as(BOB, `insert into public.order_events (order_id, owner_id, kind, detail) values ('${id}', '${ALICE}', 'note', 'x')`), /row-level security/);
+    await assert.rejects(as(ALICE, `insert into public.order_events (order_id, kind, detail) values ('${id}', 'status', 'delivered')`), /row-level security/);
+    await assert.rejects(as(ALICE, `update public.order_events set detail = 'changed'`), /permission denied/);
+    await assert.rejects(as(null, "select * from public.order_events"), /permission denied/);
+    await as(ALICE, `delete from public.orders where id = '${id}'`);
+    assert.equal((await admin(`select id from public.order_events where order_id = '${id}'`)).length, 0);
+  });
+
+  test("a counting phone number is accepted and marked", async () => {
+    const [{ result }] = await checkout({ phone: "+221771234567", address: "Odd 1" });
+    const [order] = await as<{ flags: string[] }>(ALICE, `select flags from public.orders where reference = '${result.reference}'`);
+    assert.ok(order.flags.includes("odd_phone"));
+  });
+
+  const device = (uid: string | null, endpoint: string) =>
+    as(uid, `select public.save_push_subscription('${endpoint}', '${"p".repeat(87)}', '${"a".repeat(22)}', 'Phone')`);
+  const PUSH = "https://fcm.googleapis.com/fcm/send/";
+
+  test("a merchant sees and removes only their own devices", async () => {
+    await device(ALICE, PUSH + "alice-1");
+    await device(ALICE, PUSH + "alice-2");
+    assert.equal((await as(ALICE, "select id from public.push_subscriptions")).length, 2);
+    assert.equal((await as(BOB, "select id from public.push_subscriptions")).length, 0);
+    assert.equal((await as(BOB, "delete from public.push_subscriptions returning id")).length, 0);
+    await assert.rejects(device(null, PUSH + "x"), /permission denied/);
+    await assert.rejects(as(BOB, `insert into public.push_subscriptions (owner_id, endpoint, p256dh, auth) values ('${ALICE}', '${PUSH}bob', '${"p".repeat(87)}', '${"a".repeat(22)}')`), /permission denied/);
+    for (const bad of ["https://attacker.example/x", "http://fcm.googleapis.com/x", "https://fcm.googleapis.com.attacker.example/x", "https://localhost/x"])
+      await assert.rejects(device(ALICE, bad), /violates check constraint/);
+    await assert.rejects(as(ALICE, "select * from public.push_config"), /permission denied/);
+    await assert.rejects(as(null, "select * from public.push_config"), /permission denied/);
+    // The same browser, now signed in as someone else, stops receiving the first merchant's orders.
+    await device(BOB, PUSH + "alice-2");
+    assert.equal((await as(ALICE, "select id from public.push_subscriptions")).length, 1);
+  });
+
+  test("a new checkout order asks the app to notify, and a failure there never loses the order", async () => {
+    await db.exec("create schema net; create table net.calls (url text, body jsonb, secret text); create function net.http_post(url text, body jsonb, headers jsonb, timeout_milliseconds integer) returns bigint language sql as 'insert into net.calls values (url, body, headers->>''x-hook-secret''); select 1::bigint'");
+    try {
+      await checkout({ phone: "+221770000030", address: "Push 1" });
+      const calls = await admin<{ url: string; body: { orderId: string }; secret: string }>("select * from net.calls");
+      assert.equal(calls.length, 1);
+      assert.equal(calls[0].url, "https://storavid-wtn2.netlify.app/api/push/notify");
+      assert.deepEqual(Object.keys(calls[0].body), ["orderId"]);
+      assert.ok(calls[0].secret.length > 30);
+      await db.exec("drop table net.calls");
+      await checkout({ phone: "+221770000031", address: "Push 2" });
+    } finally {
+      await db.exec("drop schema net cascade");
+    }
   });
 
   test("unpublishing hides the page and its images", async () => {

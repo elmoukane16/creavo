@@ -75,7 +75,7 @@ export function NotificationsMenu() {
             <ul className="max-h-80 divide-y divide-line overflow-y-auto">
               {orders.map((o) => (
                 <li key={o.id}>
-                  <Link href={`/orders?q=${encodeURIComponent(o.reference)}`} onClick={() => { close(); read(o.id); }} className="block px-4 py-3 text-sm hover:bg-cream">
+                  <Link href={`/orders?order=${encodeURIComponent(o.reference)}`} onClick={() => { close(); read(o.id); }} className="block px-4 py-3 text-sm hover:bg-cream">
                     <span className="block font-medium">New order {o.reference}</span>
                     <span className="block text-muted">{[o.customerName, o.productName, formatCurrency(Number(o.total), o.currency)].filter(Boolean).join(" · ")}</span>
                   </Link>

@@ -73,9 +73,9 @@ export function OwnerUsage() {
               <tbody>
                 {report.transactions.map((c) => (
                   <tr key={c.id}>
-                    <Td className="text-muted">{new Date(c.created_at).toLocaleString()}</Td>
-                    <Td className="font-mono text-xs">{c.user_id.slice(0, 8)}</Td><Td>{c.transaction_type}</Td><Td>{c.description}</Td>
-                    <Td className="text-right">{c.amount}</Td>
+                    <Td label="Date" className="text-muted">{new Date(c.created_at).toLocaleString()}</Td>
+                    <Td label="User" className="font-mono text-xs">{c.user_id.slice(0, 8)}</Td><Td label="Type">{c.transaction_type}</Td><Td label="Description">{c.description}</Td>
+                    <Td label="Amount" className="text-right">{c.amount}</Td>
                   </tr>
                 ))}
               </tbody>
@@ -95,10 +95,10 @@ export function OwnerUsage() {
               <tbody>
                 {report.history.map((h) => (
                   <tr key={h.id}>
-                    <Td className="text-muted">{new Date(h.created_at).toLocaleString()}</Td>
-                    <Td>{h.feature}</Td><Td>{h.provider}</Td><Td>{h.status}</Td>
-                    <Td className="text-right">{h.unlimited ? "Unlimited" : h.credits_charged}</Td>
-                    <Td className="text-right">{h.estimated_cost_usd === null ? "Not reported" : usd(Number(h.estimated_cost_usd))}</Td>
+                    <Td label="Date" className="text-muted">{new Date(h.created_at).toLocaleString()}</Td>
+                    <Td label="Feature">{h.feature}</Td><Td label="Provider">{h.provider}</Td><Td label="Status">{h.status}</Td>
+                    <Td label="Credits" className="text-right">{h.unlimited ? "Unlimited" : h.credits_charged}</Td>
+                    <Td label="Est. cost" className="text-right">{h.estimated_cost_usd === null ? "Not reported" : usd(Number(h.estimated_cost_usd))}</Td>
                   </tr>
                 ))}
               </tbody>

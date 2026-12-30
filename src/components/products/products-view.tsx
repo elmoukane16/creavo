@@ -147,16 +147,16 @@ export function ProductsView() {
             <tbody>
               {rows.map((p, i) => (
                 <tr key={p.id} className="hover:bg-cream/40">
-                  <Td>
+                  <Td label="Product">
                     <Link href={`/products/${p.id}`} className="flex items-center gap-3">
                       <ProductImage product={p} seed={i} className="size-11 shrink-0 rounded-lg" />
                       <span><span className="flex items-center gap-2 font-medium">{p.name}{p.isDemo && <Badge tone="accent">Demo</Badge>}</span><span className="text-xs text-muted">{p.category}</span></span>
                     </Link>
                   </Td>
-                  <Td className="text-muted">{p.targetCountry} · {p.targetLanguage}</Td>
-                  <Td className="font-medium">{formatCurrency(p.price, p.currency)}</Td>
-                  <Td><StatusBadge status={p.status} /></Td>
-                  <Td className="text-muted">{formatDate(p.updatedAt)}</Td>
+                  <Td label="Market" className="text-muted">{p.targetCountry} · {p.targetLanguage}</Td>
+                  <Td label="Price" className="font-medium">{formatCurrency(p.price, p.currency)}</Td>
+                  <Td label="Status"><StatusBadge status={p.status} /></Td>
+                  <Td label="Updated" className="text-muted">{formatDate(p.updatedAt)}</Td>
                   <Td className="text-right"><div className="flex justify-end"><ProductActions id={p.id} name={p.name} onDelete={() => { setDeleteError(null); setToDelete(p); }} /></div></Td>
                 </tr>
               ))}

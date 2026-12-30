@@ -9,20 +9,19 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog } from "@/components/ui/dialog";
 import { Input, Label, Select } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { SegmentedFilter } from "@/components/ui/tabs";
 import { Table, Td, Th } from "@/components/ui/table";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatCard } from "@/components/shared/stat-card";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { deleteOrder, listOrders, listStores, saveOrder, setOrderStatus } from "@/lib/commerce/repository";
-import { ordersCsv, summarizeOrders } from "@/lib/commerce/summary";
+import { deleteOrder, listOrders, listStores, markOrdersSeen, saveOrder, setOrderStatus } from "@/lib/commerce/repository";
+import { filterOrders, needsCheck, ordersCsv, summarizeOrders, type OrderFilter } from "@/lib/commerce/summary";
 import { NEW_ORDERS_EVENT, ORDERS_CHANGED_EVENT } from "@/components/layout/notifications-menu";
 import { CURRENCIES, ORDER_FLAGS, ORDER_STATUSES, PAYMENT_STATUSES, type Order, type OrderStatus, type PaymentStatus, type Store } from "@/lib/commerce/types";
 import { useList } from "@/lib/commerce/use-list";
 import { formatCurrency, formatDate, formatNumber } from "@/lib/utils";
+import { OrderDetails } from "./order-details";
 
-type Filter = "all" | OrderStatus;
 const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 const blank = (): Order => ({
@@ -34,8 +33,10 @@ const blank = (): Order => ({
 export function OrdersView() {
   const { items: orders, error, refresh } = useList(listOrders);
   const { items: stores } = useList(listStores);
-  const [filter, setFilter] = React.useState<Filter>("all");
-  const linked = useSearchParams().get("q") ?? "";
+  const params = useSearchParams();
+  const linked = params.get("q") ?? "";
+  const [filter, setFilter] = React.useState<Omit<OrderFilter, "q">>({ status: "all", storeId: "", from: "", to: "" });
+  const [openId, setOpenId] = React.useState<string | null>(null);
   const [q, setQ] = React.useState(linked);
   React.useEffect(() => setQ(linked), [linked]);
   const [editing, setEditing] = React.useState<Order | null>(null);
@@ -60,10 +61,30 @@ export function OrdersView() {
     }
   }
 
+  // Opening an order reads its alert.
+  const open = React.useCallback((o: Order) => {
+    setOpenId(o.id);
+    if (o.source === "checkout" && !o.seenAt) {
+      void markOrdersSeen(o.id).then(async () => { window.dispatchEvent(new Event(ORDERS_CHANGED_EVENT)); await refresh(); }).catch(() => {});
+    }
+  }, [refresh]);
+  // A notification links to /orders?order=<number>.
+  const wanted = params.get("order");
+  const followed = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    if (!wanted) { followed.current = null; return; }
+    if (followed.current === wanted) return;
+    const found = orders?.find((o) => o.reference === wanted);
+    if (found) { followed.current = wanted; open(found); }
+  }, [wanted, orders, open]);
+  // It may have arrived after this list was loaded.
+  React.useEffect(() => { if (wanted) void refresh(); }, [wanted, refresh]);
+  const closeDetails = React.useCallback(() => setOpenId(null), []);
+  const opened = orders?.find((o) => o.id === openId);
+
   const summary = summarizeOrders(orders ?? []);
   const storeName = (id: string | null) => stores?.find((s) => s.id === id)?.name ?? "—";
-  const rows = (orders ?? []).filter((o) =>
-    (filter === "all" || o.status === filter) && `${o.reference} ${o.customerName} ${o.customerContact} ${o.city} ${o.productName ?? ""}`.toLowerCase().includes(q.toLowerCase()));
+  const rows = filterOrders(orders ?? [], { ...filter, q });
   const money = (values: { currency: string; value: number }[]) =>
     values.length ? values.map((v) => formatCurrency(v.value, v.currency)).join(" · ") : "—";
 
@@ -118,38 +139,48 @@ export function OrdersView() {
               </EmptyState>
             ) : (
               <>
-                <div className="flex flex-col gap-3 border-b border-line p-4 lg:flex-row lg:items-center lg:justify-between">
-                  <SegmentedFilter<Filter>
-                    value={filter} onChange={setFilter}
-                    options={[{ value: "all", label: "All" }, ...ORDER_STATUSES.map((s) => ({ value: s as Filter, label: capital(s) }))]}
-                  />
-                  <div className="relative lg:w-72">
+                <div className="grid gap-3 border-b border-line p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_180px_180px_150px_150px]">
+                  <div className="relative sm:col-span-2 lg:col-span-1">
                     <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-                    <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search order, name, phone or city" className="pl-9" aria-label="Search orders" />
+                    <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Order number, name or phone" className="pl-9" aria-label="Search orders" />
                   </div>
+                  <Select aria-label="Filter by status" value={filter.status} onChange={(e) => setFilter({ ...filter, status: e.target.value as OrderFilter["status"] })}>
+                    <option value="all">All statuses</option>
+                    <option value="new">New, to confirm</option>
+                    <option value="suspicious">Suspicious, to check</option>
+                    {ORDER_STATUSES.filter((s) => s !== "pending").map((s) => <option key={s} value={s}>{capital(s)}</option>)}
+                  </Select>
+                  <Select aria-label="Filter by store" value={filter.storeId} onChange={(e) => setFilter({ ...filter, storeId: e.target.value })}>
+                    <option value="">All stores</option>
+                    {(stores ?? []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                  </Select>
+                  <label className="flex items-center gap-2 text-xs text-muted">From<Input type="date" value={filter.from} onChange={(e) => setFilter({ ...filter, from: e.target.value })} /></label>
+                  <label className="flex items-center gap-2 text-xs text-muted">To<Input type="date" value={filter.to} onChange={(e) => setFilter({ ...filter, to: e.target.value })} /></label>
                 </div>
                 {statusError && <p role="alert" className="px-4 py-2 text-sm text-accent-ink">{statusError}</p>}
                 {rows.length === 0 ? (
-                  <EmptyState icon={ShoppingBag} title="No orders match" description="Adjust the status filter or search term." />
+                  <EmptyState icon={ShoppingBag} title="No orders match" description="Adjust the filters or the search term." />
                 ) : (
-                  <Table>
-                    <thead><tr><Th>Order</Th><Th>Customer</Th><Th>Product</Th><Th>Date</Th><Th>Store</Th><Th>Items</Th><Th>Payment</Th><Th>Status</Th><Th className="text-right">Total</Th><Th><span className="sr-only">Actions</span></Th></tr></thead>
+                  <Table className="md:[&_td]:px-3 md:[&_th]:px-3">
+                    <thead><tr><Th>Order</Th><Th>Customer</Th><Th>Product</Th><Th>Payment</Th><Th>Status</Th><Th className="text-right">Total</Th><Th><span className="sr-only">Actions</span></Th></tr></thead>
                     <tbody>
                       {rows.map((o) => (
                         <tr key={o.id} className="hover:bg-cream/40">
-                          <Td className="font-medium">{o.reference || "—"}{!!o.flags?.length && <p className="max-w-40 text-xs font-normal text-accent-ink">Check by phone: {o.flags.map((f) => ORDER_FLAGS[f] ?? f).join(", ")}</p>}</Td>
-                          <Td><p>{o.customerName}</p><p className="text-xs text-muted">{o.customerContact}</p>{(o.city || o.address) && <p className="max-w-52 text-xs text-muted">{[o.city, o.address].filter(Boolean).join(", ")}</p>}</Td>
-                          <Td className="text-muted">{o.productName || "—"}{o.note && <p className="max-w-52 text-xs">{o.note}</p>}</Td>
-                          <Td className="text-muted">{formatDate(o.orderedOn)}</Td>
-                          <Td className="text-muted">{storeName(o.storeId)}</Td>
-                          <Td>{o.items}</Td>
-                          <Td><StatusBadge status={o.payment} /></Td>
-                          <Td>
-                            <Select aria-label={`Status of order for ${o.customerName}`} className="h-8 w-36" value={o.status} onChange={(e) => void changeStatus(o.id, e.target.value as OrderStatus)}>
+                          <Td label="Order" className="font-medium">
+                            <button type="button" className="font-medium underline underline-offset-4 pointer-coarse:min-h-11" aria-label={`Open order ${o.reference || "for " + o.customerName}`} onClick={() => open(o)}>{o.reference || "Open"}</button>
+                            {o.source === "checkout" && !o.seenAt && <span className="ml-2 rounded-full bg-accent px-2 py-0.5 text-[10px] font-semibold text-white">New</span>}
+                            {needsCheck(o) && <p className="text-xs font-normal text-accent-ink">Check by phone</p>}
+                            <p className="text-xs font-normal text-muted">{formatDate(o.orderedOn)}</p>
+                          </Td>
+                          <Td label="Customer"><p>{o.customerName}</p><p className="text-xs text-muted">{o.customerContact}</p>{o.city && <p className="text-xs text-muted">{o.city}</p>}</Td>
+                          <Td label="Product" className="text-muted"><p className="md:max-w-44 md:truncate">{o.productName || "—"}{o.items > 1 && ` × ${o.items}`}</p><p className="text-xs md:max-w-44 md:truncate">{storeName(o.storeId)}</p></Td>
+                          <Td label="Payment"><StatusBadge status={o.payment} /></Td>
+                          <Td label="Status">
+                            <Select aria-label={`Status of order for ${o.customerName}`} className="h-8 w-36 max-md:ml-auto" value={o.status} onChange={(e) => void changeStatus(o.id, e.target.value as OrderStatus)}>
                               {ORDER_STATUSES.map((s) => <option key={s} value={s}>{capital(s)}</option>)}
                             </Select>
                           </Td>
-                          <Td className="text-right font-medium">{formatCurrency(o.total, o.currency)}</Td>
+                          <Td label="Total" className="text-right font-medium">{formatCurrency(o.total, o.currency)}</Td>
                           <Td className="whitespace-nowrap text-right">
                             <Button variant="ghost" size="sm" aria-label={`Edit order for ${o.customerName}`} onClick={() => setEditing(o)}><Pencil /></Button>
                             <Button variant="ghost" size="sm" aria-label={`Delete order for ${o.customerName}`} onClick={() => { setDeleteError(null); setToDelete(o); }}><Trash2 /></Button>
@@ -166,6 +197,10 @@ export function OrdersView() {
       )}
       <Dialog open={editing !== null} title={orders?.some((o) => o.id === editing?.id) ? "Edit order" : "Add order"} onClose={close}>
         {editing && <OrderForm key={editing.id} order={editing} stores={stores ?? []} onSaved={async () => { close(); await refresh(); }} />}
+      </Dialog>
+      <Dialog open={!!opened} title={`Order ${opened?.reference ?? ""}`} onClose={closeDetails}>
+        {opened && <OrderDetails key={opened.id} order={opened} storeName={storeName(opened.storeId)} onChanged={refresh}
+          otherOrders={(orders ?? []).filter((o) => o.id !== opened.id && o.customerContact && o.customerContact.replace(/\D/g, "") === opened.customerContact.replace(/\D/g, "")).length} />}
       </Dialog>
       <ConfirmDialog
         open={toDelete !== null} title="Delete this order?" description={`The order for ${toDelete?.customerName} will be removed permanently.`}

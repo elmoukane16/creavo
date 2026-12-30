@@ -35,7 +35,8 @@ export function CheckoutForm({ slug, price, currency, language, token = "", prev
       p_trap: text("website"), // a field people never see; the database refuses any order that fills it
     });
     setSending(false);
-    if (failure) return setError(t.errors[failure.message as keyof typeof t.errors] ?? t.errors.other);
+    const refused = failure?.message ?? (result as { error?: string } | null)?.error;
+    if (refused) return setError(t.errors[refused as keyof typeof t.errors] ?? t.errors.other);
     setDone(result as { reference: string; total: number; currency: string });
   }
 

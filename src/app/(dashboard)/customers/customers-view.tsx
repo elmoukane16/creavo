@@ -70,13 +70,13 @@ export function CustomersView() {
                   const own = orders.filter((o) => o.customerContact.replace(/\D/g, "") === key);
                   return (
                     <tr key={c.id} className="hover:bg-cream/40">
-                      <Td><p className="font-medium">{c.name}</p><p className="text-xs text-muted">{c.phone}</p></Td>
-                      <Td>{c.city || "—"}</Td>
-                      <Td className="max-w-60 text-muted">{c.address || "—"}</Td>
-                      <Td className="text-muted">{formatDate(c.createdAt)}</Td>
-                      <Td className="text-muted">{[...new Set(own.flatMap((o) => stores?.find((s) => s.id === o.storeId)?.name ?? []))].join(", ") || "—"}</Td>
-                      <Td>{own.length === 0 ? "0" : <Link href={`/orders?q=${encodeURIComponent(own[0].customerContact)}`} className="font-medium underline">{own.length}</Link>}</Td>
-                      <Td className="text-right font-medium">{summarizeOrders(own).revenue.map((r) => formatCurrency(r.total, r.currency)).join(" · ") || "—"}</Td>
+                      <Td label="Customer"><p className="font-medium">{c.name}</p><p className="text-xs text-muted">{c.phone}</p></Td>
+                      <Td label="City">{c.city || "—"}</Td>
+                      <Td label="Address" className="max-w-60 text-muted">{c.address || "—"}</Td>
+                      <Td label="Since" className="text-muted">{formatDate(c.createdAt)}</Td>
+                      <Td label="Store" className="text-muted">{[...new Set(own.flatMap((o) => stores?.find((s) => s.id === o.storeId)?.name ?? []))].join(", ") || "—"}</Td>
+                      <Td label="Orders">{own.length === 0 ? "0" : <Link href={`/orders?q=${encodeURIComponent(own[0].customerContact)}`} className="font-medium underline">{own.length}</Link>}</Td>
+                      <Td label="Paid" className="text-right font-medium">{summarizeOrders(own).revenue.map((r) => formatCurrency(r.total, r.currency)).join(" · ") || "—"}</Td>
                       <Td className="text-right"><Button variant="ghost" size="sm" aria-label={`Delete customer ${c.name}`} onClick={() => { setDeleteError(null); setToDelete(c); }}><Trash2 /></Button></Td>
                     </tr>
                   );

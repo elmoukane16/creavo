@@ -215,8 +215,8 @@ function Content({ data }: { data: DashboardData }) {
                 <tbody>
                   {orders.slice(0, 5).map((o) => (
                     <tr key={o.id} className="hover:bg-cream/40">
-                      <Td className="font-medium"><Link href={`/orders?q=${encodeURIComponent(o.reference || o.customerName)}`} className="hover:underline">{o.reference || "—"}</Link></Td>
-                      <Td>{o.customerName}</Td><Td><StatusBadge status={o.status} /></Td><Td className="text-right font-medium">{formatCurrency(o.total, o.currency)}</Td>
+                      <Td label="Order" className="font-medium"><Link href={o.reference ? `/orders?order=${encodeURIComponent(o.reference)}` : `/orders?q=${encodeURIComponent(o.customerName)}`} className="hover:underline">{o.reference || "—"}</Link></Td>
+                      <Td label="Customer">{o.customerName}</Td><Td label="Status"><StatusBadge status={o.status} /></Td><Td label="Total" className="text-right font-medium">{formatCurrency(o.total, o.currency)}</Td>
                     </tr>
                   ))}
                 </tbody>

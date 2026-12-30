@@ -78,8 +78,8 @@ export default async function BillingPage() {
               <tbody>
                 {transactions.map((t) => (
                   <tr key={t.id}>
-                    <Td className="text-muted">{formatDate(t.created_at)}</Td><Td>{t.description}</Td>
-                    <Td className="text-right font-medium">{t.amount > 0 ? "+" : ""}{formatNumber(t.amount)}</Td>
+                    <Td label="Date" className="text-muted">{formatDate(t.created_at)}</Td><Td label="Description">{t.description}</Td>
+                    <Td label="Credits" className="text-right font-medium">{t.amount > 0 ? "+" : ""}{formatNumber(t.amount)}</Td>
                   </tr>
                 ))}
               </tbody>

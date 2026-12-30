@@ -95,7 +95,7 @@ export function PageEditor({ id }: { id: string }) {
 
   return (
     <>
-      <Link href="/landing-pages" className="mb-3 inline-flex items-center gap-1 text-sm text-muted hover:text-ink"><ArrowLeft className="size-4" /> All pages</Link>
+      <Link href="/landing-pages" className="mb-3 inline-flex items-center gap-1 text-sm text-muted hover:text-ink pointer-coarse:min-h-11"><ArrowLeft className="size-4" /> All pages</Link>
       <PageHeader
         title={page.title || "Untitled page"}
         description={published ? "Published: anyone with the link can order." : "Draft: only you can see it."}

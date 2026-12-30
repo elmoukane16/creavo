@@ -1,5 +1,6 @@
 "use client";
 
+import { safePath } from "@/lib/safe-path";
 import * as React from "react";
 import Link from "next/link";
 import { Loader2 } from "lucide-react";
@@ -17,6 +18,11 @@ const submitLabel: Record<AuthMode, string> = {
   "reset-password": "Save new password",
 };
 const link = "font-medium text-ink underline underline-offset-4";
+
+/** Where to go after signing in. */
+function wantedPath() {
+  return safePath(new URLSearchParams(window.location.search).get("next"));
+}
 
 export function AuthForm({ mode }: { mode: AuthMode }) {
   const [error, setError] = React.useState("");
@@ -46,14 +52,14 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
     if (res?.ok) {
       if (mode === "forgot-password") setSent("If that email has an account, a reset link is on its way.");
       else if (body?.confirmEmail) setSent("Check your inbox and open the link to confirm your email.");
-      else return window.location.assign("/");
+      else return window.location.assign(wantedPath());
     } else setError(body?.message ?? "Something went wrong. Check your connection and try again.");
     setBusy(false);
   }
 
   async function google() {
     setError("");
-    const { error: e } = await browserClient().auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${window.location.origin}/auth/callback` } });
+    const { error: e } = await browserClient().auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(wantedPath())}` } });
     if (e) setError("Google sign-in is not available right now.");
   }
 

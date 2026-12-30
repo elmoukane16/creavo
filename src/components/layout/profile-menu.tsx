@@ -1,5 +1,6 @@
 "use client";
 
+import { disablePush } from "@/lib/push/client";
 import Link from "next/link";
 import { CreditCard, LogIn, LogOut, Settings } from "lucide-react";
 import { Dropdown } from "@/components/ui/dropdown";
@@ -16,11 +17,13 @@ export function ProfileMenu() {
   const email = user.email;
 
   async function signOut() {
+    // A signed-out device must stop receiving this account's orders.
+    await disablePush().catch(() => {});
     await fetch("/api/auth/sign-out", { method: "POST" });
     window.location.assign("/sign-in");
   }
   return (
-    <Dropdown label="Account menu" triggerClassName="rounded-full" panelClassName="w-64" trigger={<Avatar name={name} />}>
+    <Dropdown label="Account menu" triggerClassName="rounded-full pointer-coarse:grid pointer-coarse:size-11 pointer-coarse:place-items-center" panelClassName="w-64" trigger={<Avatar name={name} />}>
       {(close) => (
         <>
           <div className="border-b border-line px-4 py-3">

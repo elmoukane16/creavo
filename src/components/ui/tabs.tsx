@@ -21,7 +21,7 @@ export function Tabs({ items, defaultId }: { items: TabItem[]; defaultId?: strin
             aria-selected={active === t.id}
             onClick={() => setActive(t.id)}
             className={cn(
-              "-mb-px whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition-colors",
+              "-mb-px whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition-colors pointer-coarse:min-h-11",
               active === t.id ? "border-accent text-ink" : "border-transparent text-muted hover:text-ink",
             )}
           >
@@ -54,7 +54,7 @@ export function SegmentedFilter<T extends string>({
           onClick={() => onChange(o.value)}
           aria-pressed={value === o.value}
           className={cn(
-            "rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
+            "rounded-md px-3 py-1.5 text-sm font-medium transition-colors pointer-coarse:min-h-11",
             value === o.value ? "bg-white text-ink shadow-sm" : "text-muted hover:text-ink",
           )}
         >

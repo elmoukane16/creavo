@@ -6,6 +6,7 @@ import { Input, Label, Select } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Avatar } from "@/components/shared/avatar";
+import { PushSettings } from "@/components/settings/push-settings";
 import { supabaseEnabled } from "@/lib/supabase/env";
 import { getCurrentUser, type UserProfile } from "@/lib/user";
 
@@ -64,7 +65,11 @@ const integrations = (
 );
 
 const notifications = (
-  <Section title="Notifications" description="Email notifications are not sent yet, so these cannot be changed.">
+  <div className="space-y-4">
+  <Section title="New orders on this device" description="Free browser notifications.">
+    <PushSettings />
+  </Section>
+  <Section title="Email" description="Email notifications are not sent yet, so these cannot be changed.">
     <ul className="divide-y divide-line">
       {[
         { l: "New orders", d: "When a customer places an order" },
@@ -79,6 +84,7 @@ const notifications = (
       ))}
     </ul>
   </Section>
+  </div>
 );
 
 export default async function SettingsPage() {
