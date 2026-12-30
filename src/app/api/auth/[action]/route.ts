@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { passwordChangeMessage } from "@/lib/auth-errors";
 import { supabaseEnabled } from "@/lib/supabase/env";
 import { serverClient } from "@/lib/supabase/server";
 
@@ -58,7 +59,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ action:
     case "reset-password": {
       if (password.length < MIN_PASSWORD) return fail(400, `Use at least ${MIN_PASSWORD} characters.`);
       const { error } = await supabase.auth.updateUser({ password });
-      return error ? fail(400, "Could not change the password. Open the link from your email again.") : NextResponse.json({ ok: true });
+      return error ? fail(400, passwordChangeMessage(error.code)) : NextResponse.json({ ok: true });
     }
     case "sign-out": {
       await supabase.auth.signOut();
