@@ -2,33 +2,41 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ShieldCheck, Sparkles } from "lucide-react";
-import { navGroups } from "@/config/nav";
+import { navGroups, ownerItem, type NavGroup } from "@/config/nav";
 import { useAccount } from "@/components/providers/account-provider";
-import { cn } from "@/lib/utils";
+import { useUnreadOrders } from "@/lib/commerce/unread";
+import { cn, formatNumber } from "@/lib/utils";
 import { Logo } from "./logo";
-import { Button } from "@/components/ui/button";
-import { formatNumber } from "@/lib/utils";
+
+const owner: NavGroup = { label: "Owner", items: [ownerItem] };
+const row = "flex min-h-9 items-center gap-3 rounded-lg px-3 text-sm font-medium pointer-coarse:min-h-11 [&>svg]:size-[18px] [&>svg]:shrink-0";
 
 export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   const account = useAccount();
-  const groups = account?.isOwner
-    ? [...navGroups, { label: "Owner", items: [{ label: "AI usage", href: "/owner", icon: ShieldCheck }] }]
-    : navGroups;
+  const unread = useUnreadOrders();
+  const groups = account?.isOwner ? [...navGroups, owner] : navGroups;
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="flex h-full min-h-0 flex-col bg-charcoal text-mist">
       <div className="flex h-16 shrink-0 items-center px-5">
-        <Logo />
+        <Logo tone="dark" />
       </div>
 
-      <nav className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain px-3 py-4" aria-label="Main">
+      <nav className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-3 py-2 [scrollbar-color:var(--color-charcoal-line)_transparent] [scrollbar-width:thin]" aria-label="Main">
         {groups.map((group) => (
-          <div key={group.label}>
-            <p className="px-3 pb-2 text-[11px] font-medium uppercase tracking-wider text-muted">{group.label}</p>
+          <div key={group.label ?? "main"}>
+            {group.label && <p className="px-3 pb-1.5 text-xs">{group.label}</p>}
             <ul className="space-y-0.5">
               {group.items.map((item) => {
+                if ("planned" in item) {
+                  return (
+                    <li key={item.label} className={cn(row, "opacity-80")}>
+                      <item.icon /> {item.label}
+                      <span className="ml-auto rounded-full border border-charcoal-line px-2 text-[11px] leading-5">Soon</span>
+                    </li>
+                  );
+                }
                 const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
                 return (
                   <li key={item.href}>
@@ -36,14 +44,14 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                       href={item.href}
                       onClick={onNavigate}
                       aria-current={active ? "page" : undefined}
-                      className={cn(
-                        "group relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors pointer-coarse:min-h-11",
-                        active ? "bg-cream text-ink" : "text-muted hover:bg-cream/60 hover:text-ink",
-                      )}
+                      className={cn(row, "transition-colors", active ? "bg-accent font-semibold text-charcoal" : "hover:bg-charcoal-soft hover:text-white")}
                     >
-                      {active && <span className="absolute left-0 top-2 h-5 w-0.5 rounded-full bg-accent" />}
-                      <item.icon className={cn("size-[18px]", active ? "text-accent" : "text-muted group-hover:text-ink")} />
-                      {item.label}
+                      <item.icon /> {item.label}
+                      {item.href === "/orders" && unread > 0 && (
+                        <span className={cn("ml-auto rounded-full px-2 text-xs leading-5 tabular-nums", active ? "bg-charcoal text-white" : "bg-charcoal-soft text-white")}>
+                          {unread > 99 ? "99+" : unread}<span className="sr-only"> new</span>
+                        </span>
+                      )}
                     </Link>
                   </li>
                 );
@@ -53,22 +61,10 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         ))}
       </nav>
 
-      <div className="m-3 shrink-0 rounded-xl border border-line bg-cream/60 p-4 [@media(max-height:720px)]:hidden">
-        <div className="flex items-center gap-2 text-sm font-medium">
-          <Sparkles className="size-4 text-accent" /> Credits
-        </div>
-        {account?.isOwner ? (
-          <p className="mt-2 text-2xl font-semibold tracking-tight">&infin; Unlimited</p>
-        ) : (
-        <>
-        <p className="mt-2 text-2xl font-semibold tracking-tight">{account ? formatNumber(account.balance ?? 0) : "—"}</p>
-        <p className="mb-3 text-xs text-muted">credits available</p>
-        <Button asChild size="sm" variant="outline" className="mt-4 w-full">
-          <Link href="/billing" onClick={onNavigate}>View credits</Link>
-        </Button>
-        </>
-        )}
-      </div>
+      <Link href="/billing" onClick={onNavigate} className="mx-3 mb-3 flex min-h-11 shrink-0 items-center justify-between border-t border-charcoal-line px-3 pt-3 text-sm transition-colors hover:text-white">
+        Credits
+        <span className="font-semibold text-white tabular-nums">{account?.isOwner ? "Unlimited" : account ? formatNumber(account.balance ?? 0) : "—"}</span>
+      </Link>
     </div>
   );
 }

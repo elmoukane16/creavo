@@ -1,6 +1,6 @@
 import {
-  LayoutDashboard, Package, Clapperboard, Film, ImageIcon, PenLine,
-  LayoutTemplate, FileText, Store, ShoppingBag, Users, CreditCard, Settings, type LucideIcon,
+  LayoutDashboard, Package, Clapperboard, Film, Globe, ImageIcon, PenLine,
+  LayoutTemplate, FileText, ShieldCheck, Store, ShoppingBag, Users, CreditCard, Settings, type LucideIcon,
 } from "lucide-react";
 
 export interface NavItem {
@@ -9,49 +9,48 @@ export interface NavItem {
   icon: LucideIcon;
   description: string;
 }
-export interface NavGroup {
+/** Announced in the menu, but there is no page to open yet. */
+export interface PlannedItem {
   label: string;
-  items: NavItem[];
+  icon: LucideIcon;
+  planned: true;
+}
+export interface NavGroup {
+  label?: string;
+  items: (NavItem | PlannedItem)[];
 }
 
 export const navGroups: NavGroup[] = [
   {
-    label: "Workspace",
     items: [
-      { label: "Overview", href: "/", icon: LayoutDashboard, description: "Performance across your stores and creative tools" },
-      { label: "Products", href: "/products", icon: Package, description: "Manage your catalog and AI assets" },
-    ],
-  },
-  {
-    label: "AI Studio",
-    items: [
+      { label: "Dashboard", href: "/", icon: LayoutDashboard, description: "Overview of your orders, products and videos" },
       { label: "AI UGC Studio", href: "/ugc-studio", icon: Clapperboard, description: "Create creator-style UGC videos" },
-      { label: "AI Video Studio", href: "/video-studio", icon: Film, description: "Turn products into cinematic videos" },
-      { label: "AI Image Studio", href: "/image-studio", icon: ImageIcon, description: "Generate product and ad imagery" },
-      { label: "AI Copywriter", href: "/copywriter", icon: PenLine, description: "Write ads, product pages and emails" },
-      { label: "AI Product Description", href: "/product-description", icon: FileText, description: "Generate descriptions from a saved product" },
-    ],
-  },
-  {
-    label: "Sell",
-    items: [
-      { label: "Landing Page Builder", href: "/landing-pages", icon: LayoutTemplate, description: "Build high-converting product pages" },
-      { label: "My Stores", href: "/stores", icon: Store, description: "Connected storefronts and domains" },
+      { label: "Video Editor", href: "/video-studio", icon: Film, description: "Turn products into cinematic videos" },
+      { label: "Products", href: "/products", icon: Package, description: "Manage your catalog and AI assets" },
       { label: "Orders", href: "/orders", icon: ShoppingBag, description: "Track and fulfil customer orders" },
-      { label: "Customers", href: "/customers", icon: Users, description: "People who ordered from you" },
+      { label: "Templates", icon: LayoutTemplate, planned: true },
+      { label: "Storefront", href: "/landing-pages", icon: Store, description: "Landing pages your buyers order from" },
+      { label: "Settings", href: "/settings", icon: Settings, description: "Profile, brand kit and integrations" },
     ],
   },
   {
-    label: "Account",
+    label: "More tools",
     items: [
+      { label: "Image Studio", href: "/image-studio", icon: ImageIcon, description: "Generate product and ad imagery" },
+      { label: "Copywriter", href: "/copywriter", icon: PenLine, description: "Write ads, product pages and emails" },
+      { label: "Product descriptions", href: "/product-description", icon: FileText, description: "Generate descriptions from a saved product" },
+      { label: "My stores", href: "/stores", icon: Globe, description: "Connected storefronts and domains" },
+      { label: "Customers", href: "/customers", icon: Users, description: "People who ordered from you" },
       { label: "Billing", href: "/billing", icon: CreditCard, description: "Plan, credits and invoices" },
-      { label: "Settings", href: "/settings", icon: Settings, description: "Profile, brand kit and integrations" },
     ],
   },
 ];
 
-export const allNavItems = navGroups.flatMap((g) => g.items);
+/** Only listed for the owner account. The page and its data check that again on the server. */
+export const ownerItem: NavItem = { label: "AI usage", href: "/owner", icon: ShieldCheck, description: "AI use and cost" };
+
+export const allNavItems = navGroups.flatMap((g) => g.items).filter((i): i is NavItem => "href" in i);
 
 export function findNavItem(pathname: string) {
-  return allNavItems.find((i) => (i.href === "/" ? pathname === "/" : pathname.startsWith(i.href)));
+  return [...allNavItems, ownerItem].find((i) => (i.href === "/" ? pathname === "/" : pathname.startsWith(i.href)));
 }

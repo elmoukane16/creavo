@@ -9,8 +9,15 @@
   --color-accent-ink: #b8470f;
   --color-line: #e8e5df;
   --color-muted: #6b6862;
-  --color-success: #2f7d4f;
+  --color-success: #2d794c;
   --color-success-soft: #e8f3ec;
+  --color-canvas: #f6f6f5;
+  --color-charcoal: #23211f;
+  --color-charcoal-soft: #312e2b;
+  --color-charcoal-line: #3d3935;
+  --color-mist: #b3ada6;
+  --color-chart-orders: #d9622b;
+  --color-chart-revenue: #45403c;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 

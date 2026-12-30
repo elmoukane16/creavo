@@ -1,7 +1,7 @@
 import { DashboardView } from "@/components/dashboard/dashboard-view";
 
-export const metadata = { title: "Overview" };
+export const metadata = { title: "Dashboard" };
 
-export default function OverviewPage() {
+export default function DashboardPage() {
   return <DashboardView />;
 }

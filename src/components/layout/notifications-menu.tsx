@@ -7,6 +7,7 @@ import { Bell } from "lucide-react";
 import { Dropdown } from "@/components/ui/dropdown";
 import { listNewOrders, markOrdersSeen } from "@/lib/commerce/repository";
 import type { NewOrder } from "@/lib/commerce/types";
+import { setUnreadOrders } from "@/lib/commerce/unread";
 import { formatCurrency } from "@/lib/utils";
 
 /** Fired when unread orders go up, so an open order list can reload itself. */
@@ -33,6 +34,7 @@ export function NotificationsMenu() {
       const next = await listNewOrders();
       setOrders(next.orders);
       setCount(next.count);
+      setUnreadOrders(next.count);
       setFailed(false);
       if (known.current !== null && next.count > known.current) window.dispatchEvent(new Event(NEW_ORDERS_EVENT));
       known.current = next.count;
@@ -55,11 +57,11 @@ export function NotificationsMenu() {
   return (
     <Dropdown
       label={count ? `Notifications, ${count} new ${count === 1 ? "order" : "orders"}` : "Notifications"}
-      triggerClassName="relative grid size-10 place-items-center rounded-lg transition-colors hover:bg-cream"
+      triggerClassName="relative grid size-10 place-items-center rounded-lg pointer-coarse:size-11 transition-colors hover:bg-cream"
       panelClassName="w-[min(22rem,calc(100vw-5rem))]"
       trigger={<>
         <Bell className="size-[18px]" />
-        {count > 0 && <span className="absolute right-0.5 top-0.5 min-w-4 rounded-full bg-accent px-1 text-[10px] font-semibold leading-4 text-white">{count > 99 ? "99+" : count}</span>}
+        {count > 0 && <span className="absolute right-0.5 top-0.5 min-w-4 rounded-full bg-accent-ink px-1 text-[10px] font-semibold leading-4 text-white">{count > 99 ? "99+" : count}</span>}
       </>}
     >
       {(close) => (
