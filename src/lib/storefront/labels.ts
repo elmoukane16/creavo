@@ -2,6 +2,7 @@ import type { PageLanguage } from "./types";
 
 const fr = {
   orderNow: "Commander maintenant",
+  orderShort: "Commander",
   cod: "Paiement à la livraison",
   codNote: "Vous ne payez rien maintenant. Vous payez à la réception du colis.",
   benefits: "Les avantages",
@@ -14,7 +15,10 @@ const fr = {
   city: "Ville",
   address: "Adresse de livraison",
   quantity: "Quantité",
+  less: "Diminuer la quantité",
+  more: "Augmenter la quantité",
   note: "Remarque (facultatif)",
+  addNote: "Ajouter une remarque (facultatif)",
   total: "Total à payer à la livraison",
   confirm: "Confirmer ma commande",
   sending: "Envoi…",
@@ -40,6 +44,7 @@ const fr = {
 
 const en: typeof fr = {
   orderNow: "Order now",
+  orderShort: "Order",
   cod: "Cash on delivery",
   codNote: "You pay nothing now. You pay when the parcel arrives.",
   benefits: "Why you'll like it",
@@ -52,7 +57,10 @@ const en: typeof fr = {
   city: "City",
   address: "Delivery address",
   quantity: "Quantity",
+  less: "Decrease quantity",
+  more: "Increase quantity",
   note: "Note (optional)",
+  addNote: "Add a note (optional)",
   total: "Total to pay on delivery",
   confirm: "Confirm my order",
   sending: "Sending…",

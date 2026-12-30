@@ -1,12 +1,17 @@
 "use client";
 
 import * as React from "react";
-import { CheckCircle2 } from "lucide-react";
-import { Input, Label, Select, Textarea } from "@/components/ui/input";
+import { CheckCircle2, Minus, Plus } from "lucide-react";
+import { Input, Label, Textarea } from "@/components/ui/input";
 import { labels } from "@/lib/storefront/labels";
+import { formatPrice } from "@/lib/storefront/price";
 import type { PageLanguage } from "@/lib/storefront/types";
 import { browserClient } from "@/lib/supabase/client";
-import { formatCurrency } from "@/lib/utils";
+
+const MAX_QUANTITY = 10;
+// Taller, with a darker edge than the dashboard's fields: easier to see and tap on a phone outdoors.
+const field = "h-12 border-muted/50";
+const step = "grid size-12 place-items-center rounded-lg transition-colors hover:bg-cream disabled:opacity-40";
 
 export function CheckoutForm({ slug, price, currency, language, token = "", preview }: {
   slug: string; price: number; currency: string; language: PageLanguage;
@@ -20,6 +25,13 @@ export function CheckoutForm({ slug, price, currency, language, token = "", prev
   const [done, setDone] = React.useState<{ reference: string; total: number; currency: string } | null>(null);
   // One id per visit, so a double tap or a retry after a lost reply cannot order twice.
   const request = React.useRef("");
+  // The form is much taller than the thank-you message, so bring the message to the buyer.
+  const thanks = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    if (!done) return;
+    thanks.current?.focus({ preventScroll: true });
+    thanks.current?.scrollIntoView({ block: "center" });
+  }, [done]);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -42,33 +54,39 @@ export function CheckoutForm({ slug, price, currency, language, token = "", prev
 
   if (done) {
     return (
-      <div role="status" className="text-center">
+      <div ref={thanks} tabIndex={-1} role="status" className="py-6 text-center outline-none">
         <CheckCircle2 className="mx-auto size-10 text-accent-ink" />
         <p className="mt-3 text-lg font-semibold">{t.thanks}</p>
         <p className="mt-1 text-muted">{t.thanksNote}</p>
         <p className="mt-4 text-sm">{t.reference}: <strong>{done.reference}</strong></p>
-        <p className="text-sm">{t.total}: <strong>{formatCurrency(Number(done.total), done.currency)}</strong></p>
+        <p className="text-sm">{t.total}: <strong>{formatPrice(Number(done.total), done.currency, language)}</strong></p>
       </div>
     );
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4">
-      <div><h2 className="text-lg font-semibold">{t.formTitle}</h2><p className="mt-1 text-sm text-muted">{t.codNote}</p></div>
-      <div><Label htmlFor="name">{t.name}</Label><Input id="name" name="name" autoComplete="name" required minLength={2} maxLength={120} /></div>
-      <div><Label htmlFor="phone">{t.phone}</Label><Input id="phone" name="phone" type="tel" autoComplete="tel" required minLength={6} maxLength={30} /></div>
-      <div><Label htmlFor="city">{t.city}</Label><Input id="city" name="city" autoComplete="address-level2" required minLength={2} maxLength={80} /></div>
-      <div><Label htmlFor="address">{t.address}</Label><Input id="address" name="address" autoComplete="street-address" required minLength={3} maxLength={300} /></div>
-      <div><Label htmlFor="quantity">{t.quantity}</Label>
-        <Select id="quantity" name="quantity" value={quantity} onChange={(e) => setQuantity(Number(e.target.value))}>
-          {Array.from({ length: 10 }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}
-        </Select>
+    <form onSubmit={onSubmit} className="space-y-5">
+      <div><h2 className="text-xl font-semibold tracking-tight">{t.formTitle}</h2><p className="mt-1 text-sm text-muted">{t.codNote}</p></div>
+      <div><Label htmlFor="name">{t.name}</Label><Input id="name" name="name" className={field} autoComplete="name" required minLength={2} maxLength={120} /></div>
+      <div><Label htmlFor="phone">{t.phone}</Label><Input id="phone" name="phone" className={field} type="tel" autoComplete="tel" required minLength={6} maxLength={30} /></div>
+      <div><Label htmlFor="city">{t.city}</Label><Input id="city" name="city" className={field} autoComplete="address-level2" required minLength={2} maxLength={80} /></div>
+      <div><Label htmlFor="address">{t.address}</Label><Input id="address" name="address" className={field} autoComplete="street-address" required minLength={3} maxLength={300} /></div>
+      <div role="group" aria-labelledby="quantity-label" className="flex items-center justify-between gap-4">
+        <span id="quantity-label" className="text-sm font-medium">{t.quantity}</span>
+        <div className="flex items-center rounded-lg border border-muted/50">
+          <button type="button" aria-label={t.less} disabled={quantity <= 1} onClick={() => setQuantity((n) => Math.max(1, n - 1))} className={step}><Minus className="size-4" /></button>
+          <output aria-live="polite" className="w-8 text-center font-semibold tabular-nums">{quantity}</output>
+          <button type="button" aria-label={t.more} disabled={quantity >= MAX_QUANTITY} onClick={() => setQuantity((n) => Math.min(MAX_QUANTITY, n + 1))} className={step}><Plus className="size-4" /></button>
+        </div>
       </div>
-      <div><Label htmlFor="note">{t.note}</Label><Textarea id="note" name="note" maxLength={500} /></div>
+      <details>
+        <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-muted underline underline-offset-4">{t.addNote}</summary>
+        <Label htmlFor="note" className="sr-only">{t.note}</Label><Textarea id="note" name="note" maxLength={500} className="border-muted/50" />
+      </details>
       <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden className="absolute -left-[9999px] size-px" />
-      <p className="flex justify-between border-t border-line pt-3 font-semibold"><span>{t.total}</span><span>{formatCurrency(price * quantity, currency)}</span></p>
-      {error && <p role="alert" className="text-sm text-accent-ink">{error}</p>}
-      <button type="submit" disabled={sending || preview} className="w-full rounded-lg bg-accent px-4 py-3 font-semibold text-white disabled:opacity-60">{sending ? t.sending : t.confirm}</button>
+      <p className="flex items-baseline justify-between gap-4 border-t border-line pt-5 font-semibold"><span>{t.total}</span><span className="text-xl tracking-tight whitespace-nowrap">{formatPrice(price * quantity, currency, language)}</span></p>
+      {error && <p role="alert" className="rounded-lg bg-accent-soft px-4 py-3 text-sm font-medium text-accent-ink">{error}</p>}
+      <button type="submit" disabled={sending || preview} className="min-h-13 w-full rounded-lg bg-accent-ink px-4 font-semibold text-white transition hover:brightness-90 disabled:opacity-60">{sending ? t.sending : t.confirm}</button>
       <p className="text-center text-xs text-muted">{t.privacy}</p>
     </form>
   );
