@@ -376,7 +376,7 @@ describe("COD storefront", () => {
   test("one network address cannot flood a page, and it is never stored readable", async () => {
     await db.exec(`select set_config('request.headers', '{"cf-connecting-ip":"203.0.113.7"}', false)`);
     try {
-      for (let i = 0; i < 15; i++) await checkout({ phone: `+22176000${String(i).padStart(4, "0")}` });
+      for (let i = 0; i < 30; i++) await checkout({ phone: `+22176000${String(i).padStart(4, "0")}` });
       await assert.rejects(checkout({ phone: "+221760009999" }), /too_many_orders/);
       const rows = await as<{ ip_hash: string }>(ALICE, "select distinct ip_hash from public.orders where ip_hash <> ''");
       assert.equal(rows.length, 1);
@@ -431,17 +431,32 @@ describe("COD storefront", () => {
     await as(BOB, `insert into public.landing_pages (product_id, store_id, slug, title, price, currency, status) values ('${theirs}', '${shop}', 'other-shop', 'x', 1, 'XOF', 'published')`);
   };
 
-  test("40 orders a day from one network, per merchant, and the count resets after a day", async () => {
+  test("150 orders a day from one network, per merchant, and the count resets after a day", async () => {
     await otherShop();
     await fromNetwork("192.0.2.10", async () => {
       await checkout({ phone: "+221770000040", address: "Day 1" });
-      await copies(38, "3 hours", "a");
-      await checkout({ phone: "+221770000041", address: "Day 40" });
-      await assert.rejects(checkout({ phone: "+221770000042", address: "Day 41" }), /too_many_orders/);
+      await copies(148, "3 hours", "a");
+      await checkout({ phone: "+221770000041", address: "Day 150" });
+      await assert.rejects(checkout({ phone: "+221770000042", address: "Day 151" }), /too_many_orders/);
       await checkout({ slug: "other-shop", phone: "+221770000042", address: "Other shop" });
       await admin("update public.orders set created_at = now() - interval '25 hours' where customer_name like 'Copy a%'");
       await checkout({ phone: "+221770000043", address: "Next day" });
     });
+  });
+
+  test("one phone number stops at 8 orders a day with a merchant, and can order again a day later", async () => {
+    await otherShop();
+    const phone = "+221770000080";
+    const age = (interval: string) => admin(`update public.orders set created_at = created_at - interval '${interval}' where customer_contact = '${phone}'`);
+    // Spread over several hours, so the limit of 3 an hour on one page is not what refuses the ninth.
+    for (let i = 1; i <= 8; i++) {
+      await checkout({ phone, address: `Daily ${i}` });
+      if (i % 3 === 0) await age("2 hours");
+    }
+    await assert.rejects(checkout({ phone, address: "Daily 9" }), /too_many_orders/);
+    await checkout({ slug: "other-shop", phone, address: "Other merchant" });
+    await age("25 hours");
+    await checkout({ phone, address: "Next day" });
   });
 
   test("the refused-attempt block lifts after an hour and stays on its own page", async () => {
