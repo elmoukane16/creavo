@@ -11,13 +11,15 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
+import { currencyOptions, suggestCurrency } from "@/lib/commerce/currency";
 import { deleteStore, listOrders, listStores, saveStore } from "@/lib/commerce/repository";
 import { summarizeOrders } from "@/lib/commerce/summary";
-import { CURRENCIES, type Store, type StoreStatus } from "@/lib/commerce/types";
+import { type Order, type Store, type StoreStatus } from "@/lib/commerce/types";
 import { useList } from "@/lib/commerce/use-list";
+import { productRepository } from "@/lib/products";
 import { formatCurrency } from "@/lib/utils";
 
-const blank = (): Store => ({ id: crypto.randomUUID(), name: "", domain: "", platform: "", currency: "USD", status: "active" });
+const blank = (): Store => ({ id: crypto.randomUUID(), name: "", domain: "", platform: "", currency: "", status: "active" });
 
 export function StoresView() {
   const { items: stores, error, refresh } = useList(listStores);
@@ -78,7 +80,7 @@ export function StoresView() {
         </div>
       )}
       <Dialog open={editing !== null} title={stores?.some((s) => s.id === editing?.id) ? "Edit store" : "Add store"} onClose={close}>
-        {editing && <StoreForm key={editing.id} store={editing} onSaved={async () => { close(); await refresh(); }} />}
+        {editing && <StoreForm key={editing.id} store={editing} isNew={!stores?.some((s) => s.id === editing.id)} orders={orders ?? []} stores={stores ?? []} onSaved={async () => { close(); await refresh(); }} />}
       </Dialog>
       <ConfirmDialog
         open={toDelete !== null} title="Delete this store?" description={`${toDelete?.name} will be removed. Its orders are kept, without a store. Pages published under it are taken offline until you choose another.`}
@@ -88,7 +90,21 @@ export function StoresView() {
   );
 }
 
-function StoreForm({ store, onSaved }: { store: Store; onSaved: () => Promise<void> }) {
+function StoreForm({ store, isNew: startsNew, orders, stores, onSaved }: { store: Store; isNew: boolean; orders: Order[]; stores: Store[]; onSaved: () => Promise<void> }) {
+  // Settled when the form opens. A new store follows the currency already in use; an existing one keeps its own.
+  const [isNew] = React.useState(startsNew);
+  const [chosen, setChosen] = React.useState(isNew ? null : store.currency);
+  const [products, setProducts] = React.useState<{ currency: string }[]>([]);
+  const wantsProducts = isNew && orders.length === 0;
+  React.useEffect(() => {
+    if (!wantsProducts) return;
+    let open = true;
+    // Without the products the merchant still chooses the currency, so a failure needs no message.
+    productRepository.list().then((list) => { if (open) setProducts(list); }, () => {});
+    return () => { open = false; };
+  }, [wantsProducts]);
+  const suggestion = suggestCurrency({ orders, stores, products, pages: [] }, null);
+  const currency = chosen ?? suggestion.currency;
   const [saving, setSaving] = React.useState(false);
   const [error, setError] = React.useState("");
 
@@ -113,7 +129,13 @@ function StoreForm({ store, onSaved }: { store: Store; onSaved: () => Promise<vo
       <div><Label htmlFor="name">Store name</Label><Input id="name" name="name" required maxLength={80} defaultValue={store.name} /></div>
       <div><Label htmlFor="domain">Domain</Label><Input id="domain" name="domain" maxLength={200} placeholder="Optional" defaultValue={store.domain} /></div>
       <div><Label htmlFor="platform">Platform</Label><Input id="platform" name="platform" maxLength={60} placeholder="YouCan, Shopify…" defaultValue={store.platform} /></div>
-      <div><Label htmlFor="currency">Currency</Label><Select id="currency" name="currency" defaultValue={store.currency}>{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</Select></div>
+      <div><Label htmlFor="currency">Currency</Label>
+        <Select id="currency" name="currency" required value={currency} onChange={(e) => setChosen(e.target.value)} aria-describedby={isNew && chosen === null ? "currency-reason" : undefined}>
+          {!currency && <option value="" disabled>Choose</option>}
+          {currencyOptions(store.currency, currency, ...[...orders, ...stores, ...products].map((x) => x.currency)).map((c) => <option key={c}>{c}</option>)}
+        </Select>
+        {isNew && chosen === null && <p id="currency-reason" className="mt-1.5 text-[13px] text-muted">{suggestion.reason}</p>}
+      </div>
       <div><Label htmlFor="status">Status</Label><Select id="status" name="status" defaultValue={store.status}><option value="active">Active</option><option value="inactive">Inactive</option></Select></div>
       {error && <p role="alert" className="text-sm text-accent-ink sm:col-span-2">{error}</p>}
       <div className="sm:col-span-2"><Button type="submit" disabled={saving}>{saving ? "Saving…" : "Save store"}</Button></div>

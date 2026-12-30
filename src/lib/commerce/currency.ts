@@ -23,7 +23,7 @@ function mostUsed(items: Used[]) {
 const shared = (items: Used[]) => (new Set(items.map((i) => i.currency)).size === 1 ? items[0].currency : undefined);
 
 /**
- * The currency a new order should start in, and why. There is no fixed fallback: without anything to go by,
+ * The currency a new order or store should start in, and why. There is no fixed fallback: without anything to go by,
  * the merchant chooses.
  *
  * What a store already sells in comes before its settings, because a store that was never set up says USD.
@@ -36,7 +36,7 @@ export function suggestCurrency({ orders, stores, pages, products }: CurrencySou
       ?? found(stores.find((s) => s.id === storeId)?.currency, "From this store's settings.")
     : found(orders[0]?.currency, "Same as your latest order.")
       ?? found(mostUsed(products), "Same as your products.")
-      ?? found(shared(stores), "From your store settings.")
+      ?? found(shared(stores), "Same as your stores.")
   ) ?? { currency: "", reason: "Choose the currency the buyer pays in." };
 }
 

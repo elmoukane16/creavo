@@ -31,6 +31,13 @@ test("a store left on USD by default still follows what it sells in", () => {
   assert.equal(pick({ stores, pages: [{ currency: "XAF", storeId: "other" }] }, "s"), "USD");
 });
 
+test("a new store follows what is already in use, and only copies other stores when they agree", () => {
+  const stores = [{ id: "a", currency: "XAF" }, { id: "b", currency: "XAF" }];
+  assert.equal(pick({ stores }), "XAF");
+  assert.equal(pick({ stores: [...stores, { id: "c", currency: "USD" }] }), "");
+  assert.equal(pick({ stores: [{ id: "c", currency: "USD" }], products: [{ currency: "XAF" }] }), "XAF");
+});
+
 test("with nothing to go by, no currency is assumed", () => {
   assert.equal(pick({}), "");
   assert.equal(pick({}, "missing"), "");
