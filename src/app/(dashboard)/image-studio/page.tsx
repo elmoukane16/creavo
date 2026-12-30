@@ -1,10 +1,9 @@
 import { PageHeader } from "@/components/shared/page-header";
 import { StudioWorkbench } from "@/components/studio/studio-workbench";
 import { Field, OptionGroup } from "@/components/studio/option-group";
-import { HistoryGrid } from "@/components/studio/history-grid";
+import { RecentImages } from "@/components/studio/recent-assets";
 import { Input, Select, Textarea } from "@/components/ui/input";
 import { ProductSelect } from "@/components/studio/product-select";
-import { imageHistory } from "@/lib/data/studio";
 
 export const metadata = { title: "AI Image Studio" };
 
@@ -26,7 +25,7 @@ export default function ImageStudioPage() {
         </>}
       />
       <h2 className="mb-4 mt-10 text-sm font-semibold">Recent image sets</h2>
-      <HistoryGrid items={imageHistory} aspect="aspect-square" />
+      <RecentImages />
     </>
   );
 }

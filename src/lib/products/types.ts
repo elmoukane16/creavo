@@ -32,7 +32,7 @@ export interface Product {
   targetAudience: string;
   marketingTone: string;
   status: ProductStatus;
-  /** True for sample products loaded from src/lib/data/demo-products.ts. Never set for user-created products. */
+  /** True for sample products an earlier version could load. Never set for new products. */
   isDemo: boolean;
   createdAt: string;
   updatedAt: string;

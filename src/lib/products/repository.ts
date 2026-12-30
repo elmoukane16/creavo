@@ -12,6 +12,4 @@ export interface ProductRepository {
   create(input: ProductInput, ownerId: string): Promise<Product>;
   update(id: string, input: ProductInput): Promise<Product>;
   remove(id: string): Promise<void>;
-  /** Insert sample products flagged isDemo. Local mode only. */
-  seedDemo(ownerId: string): Promise<void>;
 }

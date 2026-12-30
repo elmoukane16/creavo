@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import * as React from "react";
 import { Menu, Search, Sparkles, X } from "lucide-react";
 import { findNavItem } from "@/config/nav";
-import { workspace } from "@/lib/data/account";
 import { useAccount } from "@/components/providers/account-provider";
 import { formatNumber } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -32,7 +31,7 @@ export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
       <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
         <Link href="/billing" className="hidden items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-sm font-medium transition-colors hover:bg-cream sm:flex">
           <Sparkles className="size-3.5 text-accent" />
-          {account?.isOwner ? "\u221e Unlimited Credits" : ` credits`}
+          {account?.isOwner ? "\u221e Unlimited Credits" : account ? `${formatNumber(account.balance ?? 0)} credits` : "Credits"}
         </Link>
         <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setSearching((s) => !s)} aria-label={searching ? "Close search" : "Open search"} aria-expanded={searching}>
           {searching ? <X className="size-[18px]" /> : <Search className="size-[18px]" />}

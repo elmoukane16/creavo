@@ -10,15 +10,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, Td, Th } from "@/components/ui/table";
 import { ActivityChart } from "@/components/shared/activity-chart";
-import { DemoBadge } from "@/components/shared/demo-badge";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatCard } from "@/components/shared/stat-card";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { ProductImage } from "@/components/products/product-image";
 import { useUser } from "@/components/providers/user-provider";
-import { orders } from "@/lib/data/orders";
-import { overviewStats } from "@/lib/data/overview";
+import { summarizeOrders } from "@/lib/commerce/summary";
 import { activityByDay, useDashboard, type DashboardData } from "@/lib/dashboard/use-dashboard";
 import { videoTypes } from "@/lib/ugc/options";
 import { formatCurrency, formatDate, formatNumber } from "@/lib/utils";
@@ -82,7 +80,7 @@ export function DashboardView() {
 }
 
 function Content({ data }: { data: DashboardData }) {
-  const { products, assets, jobs, projects } = data;
+  const { products, assets, jobs, projects, orders } = data;
   const videos = assets.filter((a) => a.kind === "video" && a.status === "completed").length;
   const images = assets.filter((a) => a.kind === "image" && a.status === "completed").length;
   const active = products.filter((p) => p.status === "active").length;
@@ -101,10 +99,10 @@ function Content({ data }: { data: DashboardData }) {
   return (
     <>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard demo={false} label="Total products" value={formatNumber(products.length)} icon={Package} hint={`${active} active`} />
-        <StatCard demo={false} label="Generated videos" value={formatNumber(videos)} icon={Film} hint={notGenerated ? `${notGenerated} not generated` : "No provider connected"} />
-        <StatCard demo={false} label="Generated images" value={formatNumber(images)} icon={ImageIcon} hint={images ? "Saved to your products" : "No provider connected"} />
-        <StatCard label="Total orders" value={formatNumber(overviewStats.totalOrders)} delta={8.1} icon={ShoppingBag} hint="vs last month" />
+        <StatCard label="Total products" value={formatNumber(products.length)} icon={Package} hint={`${active} active`} />
+        <StatCard label="Generated videos" value={formatNumber(videos)} icon={Film} hint={notGenerated ? `${notGenerated} not generated` : "No provider connected"} />
+        <StatCard label="Generated images" value={formatNumber(images)} icon={ImageIcon} hint={images ? "Saved to your products" : "No provider connected"} />
+        <StatCard label="Total orders" value={formatNumber(orders.length)} icon={ShoppingBag} hint={orders.length ? `${summarizeOrders(orders).toFulfil} to fulfil` : "None recorded yet"} />
       </div>
 
       {remaining > 0 && (
@@ -202,21 +200,25 @@ function Content({ data }: { data: DashboardData }) {
         </Card>
         <Card className="min-w-0">
           <CardHeader>
-            <div><CardTitle className="flex items-center gap-2">Recent orders <DemoBadge /></CardTitle><CardDescription>Sample orders until a store is connected</CardDescription></div>
+            <div><CardTitle>Recent orders</CardTitle><CardDescription>The latest orders you recorded</CardDescription></div>
             <Link href="/orders" className="text-sm text-muted hover:text-ink">View all</Link>
           </CardHeader>
           <CardContent className="px-0 pb-0 pt-3">
-            <Table>
-              <thead><tr><Th>Order</Th><Th>Customer</Th><Th>Status</Th><Th className="text-right">Total</Th></tr></thead>
-              <tbody>
-                {orders.slice(0, 5).map((o) => (
-                  <tr key={o.id} className="hover:bg-cream/40">
-                    <Td className="font-medium"><Link href={`/orders?q=${encodeURIComponent(o.id)}`} className="hover:underline">{o.id}</Link></Td>
-                    <Td>{o.customer}</Td><Td><StatusBadge status={o.status} /></Td><Td className="text-right font-medium">{formatCurrency(o.total)}</Td>
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
+            {orders.length === 0 ? (
+              <EmptyState icon={ShoppingBag} title="No orders yet" description="Orders you record will appear here." />
+            ) : (
+              <Table>
+                <thead><tr><Th>Order</Th><Th>Customer</Th><Th>Status</Th><Th className="text-right">Total</Th></tr></thead>
+                <tbody>
+                  {orders.slice(0, 5).map((o) => (
+                    <tr key={o.id} className="hover:bg-cream/40">
+                      <Td className="font-medium"><Link href={`/orders?q=${encodeURIComponent(o.reference || o.customerName)}`} className="hover:underline">{o.reference || "—"}</Link></Td>
+                      <Td>{o.customerName}</Td><Td><StatusBadge status={o.status} /></Td><Td className="text-right font-medium">{formatCurrency(o.total, o.currency)}</Td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            )}
           </CardContent>
         </Card>
       </div>

@@ -1,96 +1,111 @@
-import { Check, Download, Sparkles } from "lucide-react";
-import { PageHeader } from "@/components/shared/page-header";
-import { StatusBadge } from "@/components/shared/status-badge";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
-import { Table, Td, Th } from "@/components/ui/table";
-import { creditPacks, invoices, plans, usageByTool } from "@/lib/data/billing";
-import { workspace } from "@/lib/data/account";
+import { Coins, Receipt, Sparkles } from "lucide-react";
 import { BalanceSummary, HideForOwner } from "@/components/billing/owner-aware";
-import { cn, formatCurrency, formatDate, formatNumber } from "@/lib/utils";
+import { EmptyState } from "@/components/shared/empty-state";
+import { PageHeader } from "@/components/shared/page-header";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, Td, Th } from "@/components/ui/table";
+import { plans } from "@/lib/data/billing";
+import { supabaseEnabled } from "@/lib/supabase/env";
+import { serverClient } from "@/lib/supabase/server";
+import { formatDate, formatNumber } from "@/lib/utils";
 
 export const metadata = { title: "Billing & Credits" };
 
-export default function BillingPage() {
-  const used = workspace.creditsTotal - workspace.creditsRemaining;
+interface Transaction { id: string; amount: number; description: string; created_at: string }
+interface Usage { feature: string; status: string; credits_charged: number }
+
+/** The signed-in user's own rows: Row Level Security allows reading nothing else. */
+async function history() {
+  if (!supabaseEnabled) return { transactions: [] as Transaction[], usage: [] as Usage[], failed: false };
+  const db = await serverClient();
+  const [transactions, usage] = await Promise.all([
+    db.from("credit_transactions").select("id,amount,description,created_at").order("created_at", { ascending: false }).limit(100),
+    db.from("ai_usage").select("feature,status,credits_charged"),
+  ]);
+  return {
+    transactions: (transactions.data ?? []) as Transaction[],
+    usage: (usage.data ?? []) as Usage[],
+    failed: Boolean(transactions.error || usage.error),
+  };
+}
+
+export default async function BillingPage() {
+  const { transactions, usage, failed } = await history();
+  const byTool = new Map<string, { generations: number; credits: number }>();
+  for (const u of usage) {
+    if (u.status !== "succeeded") continue;
+    const entry = byTool.get(u.feature) ?? { generations: 0, credits: 0 };
+    byTool.set(u.feature, { generations: entry.generations + 1, credits: entry.credits + u.credits_charged });
+  }
+
   return (
     <>
-      <PageHeader title="Billing & Credits" description="Manage your plan, top up credits and download invoices." />
+      <PageHeader title="Billing & Credits" description="Your credit balance, credit history and usage." />
+      {failed && <p role="alert" className="mb-6 text-sm text-accent-ink">Could not load your billing history. Reload the page to try again.</p>}
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <div><CardTitle>Credit balance</CardTitle><CardDescription>Resets on Jan 1, 2027</CardDescription></div>
-            <Badge tone="accent">{workspace.plan} plan</Badge>
-          </CardHeader>
-          <CardContent>
-            <BalanceSummary>
-            <p className="text-4xl font-semibold tracking-tight">{formatNumber(workspace.creditsRemaining)} <span className="text-base font-normal text-muted">/ {formatNumber(workspace.creditsTotal)}</span></p>
-            <Progress value={(used / workspace.creditsTotal) * 100} className="mt-4" />
-            <p className="mt-2 text-xs text-muted">{formatNumber(used)} credits used this cycle</p>
-            </BalanceSummary>
-            <div className="mt-6 space-y-3">
-              {usageByTool.map((u) => (
-                <div key={u.tool} className="flex items-center gap-3 text-sm">
-                  <span className="w-44 shrink-0 truncate">{u.tool}</span>
-                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-cream"><div className="h-full rounded-full bg-ink" style={{ width: `${u.share}%` }} /></div>
-                  <span className="w-12 text-right text-muted">{u.credits}</span>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-
-        <HideForOwner>
+      <div className="grid gap-6 lg:grid-cols-2">
         <Card>
-          <CardHeader><div><CardTitle>Top up credits</CardTitle><CardDescription>One-time packs, never expire</CardDescription></div></CardHeader>
-          <CardContent className="space-y-3">
-            {creditPacks.map((p) => (
-              <button key={p.id} className="flex w-full items-center justify-between rounded-lg border border-line p-3.5 text-left transition-colors hover:border-ink">
-                <span className="flex items-center gap-2 text-sm font-medium"><Sparkles className="size-4 text-accent" />{formatNumber(p.credits)} credits {p.tag && <Badge tone="accent">{p.tag}</Badge>}</span>
-                <span className="text-sm font-semibold">{formatCurrency(p.price)}</span>
-              </button>
-            ))}
+          <CardHeader><CardTitle>Credit balance</CardTitle></CardHeader>
+          <CardContent><BalanceSummary /></CardContent>
+        </Card>
+        <Card>
+          <CardHeader><CardTitle>Usage by tool</CardTitle></CardHeader>
+          <CardContent>
+            {byTool.size === 0 ? (
+              <EmptyState icon={Sparkles} title="No usage yet" description="Completed AI generations are counted here." />
+            ) : (
+              <ul className="divide-y divide-line">
+                {[...byTool].map(([feature, t]) => (
+                  <li key={feature} className="flex items-center justify-between gap-4 py-2.5 text-sm">
+                    <span className="capitalize">{feature.replace(/[-_]/g, " ")}</span>
+                    <span className="text-muted">{formatNumber(t.generations)} generations · {formatNumber(t.credits)} credits</span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </CardContent>
         </Card>
-        </HideForOwner>
       </div>
-
-      <HideForOwner>
-      <h2 className="mb-4 mt-10 text-sm font-semibold">Plans</h2>
-      <div className="grid gap-5 md:grid-cols-3">
-        {plans.map((p) => (
-          <Card key={p.id} className={cn("flex flex-col p-6", p.highlight && "border-ink")}>
-            <div className="flex items-center justify-between"><h3 className="font-semibold">{p.name}</h3>{p.current && <Badge tone="dark">Current</Badge>}</div>
-            <p className="mt-3 text-3xl font-semibold tracking-tight">${p.price}<span className="text-sm font-normal text-muted"> / month</span></p>
-            <ul className="my-5 flex-1 space-y-2.5 text-sm">
-              {p.features.map((f) => <li key={f} className="flex items-center gap-2"><Check className="size-4 text-accent" />{f}</li>)}
-            </ul>
-            <Button variant={p.current ? "outline" : "default"} disabled={p.current}>{p.current ? "Your plan" : `Switch to ${p.name}`}</Button>
-          </Card>
-        ))}
-      </div>
-      </HideForOwner>
 
       <Card className="mt-10">
-        <CardHeader><CardTitle>Invoices</CardTitle></CardHeader>
+        <CardHeader><div><CardTitle>Credit history</CardTitle><CardDescription>Credits added, spent and refunded. These are credits, not money.</CardDescription></div></CardHeader>
         <CardContent className="px-0 pb-0 pt-4">
-          <Table>
-            <thead><tr><Th>Invoice</Th><Th>Date</Th><Th>Description</Th><Th>Status</Th><Th className="text-right">Amount</Th><Th><span className="sr-only">Download</span></Th></tr></thead>
-            <tbody>
-              {invoices.map((i) => (
-                <tr key={i.id}>
-                  <Td className="font-medium">{i.id}</Td><Td className="text-muted">{formatDate(i.date)}</Td><Td>{i.description}</Td>
-                  <Td><StatusBadge status={i.status} /></Td><Td className="text-right font-medium">{formatCurrency(i.amount)}</Td>
-                  <Td className="text-right"><Button variant="ghost" size="sm" aria-label={`Download ${i.id}`}><Download /></Button></Td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
+          {transactions.length === 0 ? (
+            <EmptyState icon={Coins} title="No credit activity yet" description="Every change to your balance will be listed here." />
+          ) : (
+            <Table>
+              <thead><tr><Th>Date</Th><Th>Description</Th><Th className="text-right">Credits</Th></tr></thead>
+              <tbody>
+                {transactions.map((t) => (
+                  <tr key={t.id}>
+                    <Td className="text-muted">{formatDate(t.created_at)}</Td><Td>{t.description}</Td>
+                    <Td className="text-right font-medium">{t.amount > 0 ? "+" : ""}{formatNumber(t.amount)}</Td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          )}
         </CardContent>
       </Card>
+
+      <Card className="mt-10">
+        <CardHeader><CardTitle>Payments and invoices</CardTitle></CardHeader>
+        <CardContent><EmptyState icon={Receipt} title="No payments yet" description="Payments are not set up, so nothing has been charged and there are no invoices." /></CardContent>
+      </Card>
+
+      <HideForOwner>
+        <h2 className="mb-1 mt-10 text-sm font-semibold">Proposed plans</h2>
+        <p className="mb-4 text-sm text-muted">Not on sale yet. You cannot be charged for these.</p>
+        <div className="grid gap-5 md:grid-cols-3">
+          {plans.map((p) => (
+            <Card key={p.id} className="p-6">
+              <h3 className="font-semibold">{p.name}</h3>
+              <p className="mt-3 text-3xl font-semibold tracking-tight">${p.price}<span className="text-sm font-normal text-muted"> / month</span></p>
+              <p className="mt-2 text-sm text-muted">{formatNumber(p.credits)} credits a month</p>
+            </Card>
+          ))}
+        </div>
+      </HideForOwner>
     </>
   );
 }

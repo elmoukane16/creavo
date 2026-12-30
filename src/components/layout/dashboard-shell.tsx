@@ -6,9 +6,7 @@ import { X } from "lucide-react";
 import { SidebarContent } from "./sidebar";
 import { Topbar } from "./topbar";
 import { Button } from "@/components/ui/button";
-import { Info } from "lucide-react";
 import { UserProvider } from "@/components/providers/user-provider";
-import { isDemoData } from "@/lib/config";
 import { AccountProvider } from "@/components/providers/account-provider";
 import type { UserProfile } from "@/lib/user";
 
@@ -47,12 +45,6 @@ export function DashboardShell({ children, user }: { children: React.ReactNode; 
       <div className="min-w-0 lg:pl-64">
         <Topbar onMenuClick={() => setOpen(true)} />
         <main className="mx-auto w-full min-w-0 max-w-7xl overflow-x-clip px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-          {isDemoData && (
-            <p className="mb-6 flex items-start gap-2 rounded-lg bg-accent-soft px-3 py-2 text-xs text-accent-ink sm:items-center">
-              <Info className="mt-0.5 size-3.5 shrink-0 sm:mt-0" />
-              <span><strong className="font-semibold">Demo data.</strong> Orders, stores and billing figures are sample data, not your real account. Products, and what you create for them, are yours.</span>
-            </p>
-          )}
           {children}
         </main>
       </div>

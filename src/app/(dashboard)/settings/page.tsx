@@ -6,7 +6,7 @@ import { Input, Label, Select } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Avatar } from "@/components/shared/avatar";
-import { workspace } from "@/lib/data/account";
+import { supabaseEnabled } from "@/lib/supabase/env";
 import { getCurrentUser, type UserProfile } from "@/lib/user";
 
 export const metadata = { title: "Settings" };
@@ -22,30 +22,26 @@ function Section({ title, description, children }: { title: string; description:
 
 const profile = (user: UserProfile) => (
   <Section title="Profile" description="Your personal details.">
-    <div className="mb-6 flex items-center gap-4"><Avatar name={user.fullName} className="size-14 text-base" /><Button variant="outline" size="sm">Change photo</Button></div>
+    <div className="mb-6 flex items-center gap-4"><Avatar name={user.fullName} className="size-14 text-base" /><Button variant="outline" size="sm" disabled>Change photo</Button></div>
     <div className="grid gap-4 sm:grid-cols-2">
       <div><Label htmlFor="name">Full name</Label><Input id="name" defaultValue={user.fullName} /></div>
       <div><Label htmlFor="email">Email</Label><Input id="email" type="email" defaultValue={user.email} /></div>
       <div><Label htmlFor="lang">Language</Label><Select id="lang"><option>English</option><option>Français</option><option>العربية</option></Select></div>
       <div><Label htmlFor="tz">Timezone</Label><Select id="tz"><option>UTC+01:00 Casablanca</option><option>UTC+00:00 London</option><option>UTC-05:00 New York</option></Select></div>
     </div>
-    <Button className="mt-6">Save changes</Button>
+    <Button className="mt-6" disabled>Save changes</Button>
+    <p className="mt-2 text-xs text-muted">Editing your profile is not available yet.</p>
   </Section>
 );
 
 const brand = (
   <Section title="Brand kit" description="Used by AI studios to keep generated content on brand.">
     <div className="grid gap-4 sm:grid-cols-2">
-      <div><Label htmlFor="brand">Brand name</Label><Input id="brand" defaultValue={workspace.name} /></div>
+      <div><Label htmlFor="brand">Brand name</Label><Input id="brand" placeholder="Your brand" /></div>
       <div><Label htmlFor="voice">Brand voice</Label><Select id="voice"><option>Warm & grounded</option><option>Premium & minimal</option><option>Playful</option></Select></div>
     </div>
-    <p className="mb-2 mt-6 text-sm font-medium">Brand colors</p>
-    <div className="flex gap-3">
-      {["#171717", "#F5F3EF", "#F07842", "#8A6F4E"].map((c) => (
-        <div key={c} className="text-center"><span className="block size-12 rounded-lg border border-line" style={{ background: c }} /><span className="mt-1 block text-[11px] text-muted">{c}</span></div>
-      ))}
-    </div>
-    <Button className="mt-6">Save brand kit</Button>
+    <Button className="mt-6" disabled>Save brand kit</Button>
+    <p className="mt-2 text-xs text-muted">Brand kits are not saved yet.</p>
   </Section>
 );
 
@@ -60,7 +56,7 @@ const integrations = (
       ].map((i) => (
         <li key={i.name} className="flex items-center justify-between gap-4 py-3.5">
           <div><p className="text-sm font-medium">{i.name}</p><p className="text-xs text-muted">{i.detail} · <code>{i.env}</code></p></div>
-          <StatusBadge status="Disconnected" />
+          <StatusBadge status={i.name === "Supabase" && supabaseEnabled ? "Connected" : "Disconnected"} />
         </li>
       ))}
     </ul>
@@ -68,17 +64,17 @@ const integrations = (
 );
 
 const notifications = (
-  <Section title="Notifications" description="Choose what we email you about.">
+  <Section title="Notifications" description="Email notifications are not sent yet, so these cannot be changed.">
     <ul className="divide-y divide-line">
       {[
-        { l: "New orders", d: "When a customer places an order", on: true },
-        { l: "Generation complete", d: "When a video or image set is ready", on: true },
-        { l: "Low credits", d: "When you drop below 15% of your balance", on: true },
-        { l: "Product updates", d: "News and new features", on: false },
+        { l: "New orders", d: "When a customer places an order" },
+        { l: "Generation complete", d: "When a video or image set is ready" },
+        { l: "Low credits", d: "When you drop below 15% of your balance" },
+        { l: "Product updates", d: "News and new features" },
       ].map((n) => (
         <li key={n.l} className="flex items-center justify-between gap-4 py-3.5">
           <div><p className="text-sm font-medium">{n.l}</p><p className="text-xs text-muted">{n.d}</p></div>
-          <Switch defaultChecked={n.on} aria-label={n.l} />
+          <Switch disabled aria-label={n.l} />
         </li>
       ))}
     </ul>

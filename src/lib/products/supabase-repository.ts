@@ -1,5 +1,4 @@
 import { browserClient } from "@/lib/supabase/client";
-import { demoProducts } from "@/lib/data/demo-products";
 import { deleteByIndex, openDb, type StoreName } from "@/lib/db/local-db";
 import type { ProductRepository } from "./repository";
 import { uniqueSlug } from "./slug";
@@ -154,7 +153,4 @@ export class SupabaseProductRepository implements ProductRepository {
     });
   }
 
-  async seedDemo() {
-    for (const demo of demoProducts) await this.create(demo, undefined, { isDemo: true });
-  }
 }

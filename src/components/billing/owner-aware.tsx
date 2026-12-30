@@ -7,8 +7,8 @@ export function HideForOwner({ children }: { children: React.ReactNode }) {
   return useAccount()?.isOwner ? null : <>{children}</>;
 }
 
-/** Shows the real balance when signed in, ∞ for the owner, and the sample figures (children) otherwise. */
-export function BalanceSummary({ children }: { children: React.ReactNode }) {
+/** The real balance, or ∞ for the owner. */
+export function BalanceSummary() {
   const account = useAccount();
   if (account?.isOwner) {
     return (
@@ -18,8 +18,6 @@ export function BalanceSummary({ children }: { children: React.ReactNode }) {
       </>
     );
   }
-  if (account?.signedIn) {
-    return <p className="text-4xl font-semibold tracking-tight">{account.balance ?? 0} <span className="text-base font-normal text-muted">credits</span></p>;
-  }
-  return <>{children}</>;
+  if (!account) return <p className="text-4xl font-semibold tracking-tight text-muted">—</p>;
+  return <p className="text-4xl font-semibold tracking-tight">{account.balance ?? 0} <span className="text-base font-normal text-muted">credits</span></p>;
 }

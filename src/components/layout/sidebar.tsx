@@ -7,16 +7,12 @@ import { navGroups } from "@/config/nav";
 import { useAccount } from "@/components/providers/account-provider";
 import { cn } from "@/lib/utils";
 import { Logo } from "./logo";
-import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
-import { workspace } from "@/lib/data/account";
 import { formatNumber } from "@/lib/utils";
 
 export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   const account = useAccount();
-  const signedIn = account?.signedIn ?? false;
-  const remaining = signedIn ? account?.balance ?? 0 : workspace.creditsRemaining;
   const groups = account?.isOwner
     ? [...navGroups, { label: "Owner", items: [{ label: "AI usage", href: "/owner", icon: ShieldCheck }] }]
     : navGroups;
@@ -65,11 +61,10 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           <p className="mt-2 text-2xl font-semibold tracking-tight">&infin; Unlimited</p>
         ) : (
         <>
-        <p className="mt-2 text-2xl font-semibold tracking-tight">{formatNumber(remaining)}</p>
-        <p className="mb-3 text-xs text-muted">{signedIn ? "credits available" : `of ${formatNumber(workspace.creditsTotal)} this cycle`}</p>
-        {!signedIn && <Progress value={(remaining / workspace.creditsTotal) * 100} />}
+        <p className="mt-2 text-2xl font-semibold tracking-tight">{account ? formatNumber(account.balance ?? 0) : "—"}</p>
+        <p className="mb-3 text-xs text-muted">credits available</p>
         <Button asChild size="sm" variant="outline" className="mt-4 w-full">
-          <Link href="/billing" onClick={onNavigate}>Top up credits</Link>
+          <Link href="/billing" onClick={onNavigate}>View credits</Link>
         </Button>
         </>
         )}

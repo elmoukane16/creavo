@@ -3,6 +3,8 @@
 import * as React from "react";
 import { assetRepository } from "@/lib/assets";
 import type { GeneratedAsset } from "@/lib/assets/types";
+import { listOrders } from "@/lib/commerce/repository";
+import type { Order } from "@/lib/commerce/types";
 import { productRepository } from "@/lib/products";
 import type { Product } from "@/lib/products/types";
 import { ugcRepository } from "@/lib/ugc";
@@ -17,9 +19,10 @@ export interface DashboardData {
   jobs: VideoGenerationJob[];
   scripts: UgcScript[];
   videos: VideoProject[];
+  orders: Order[];
 }
 
-/** Reads the real, locally saved workspace data that the dashboard summarises. */
+/** Reads the saved workspace data that the dashboard summarises. */
 export function useDashboard(ownerId: string) {
   const [data, setData] = React.useState<DashboardData | null>(null);
   const [error, setError] = React.useState<string | null>(null);
@@ -27,11 +30,11 @@ export function useDashboard(ownerId: string) {
   const refresh = React.useCallback(async () => {
     try {
       setError(null);
-      const [products, assets, projects, jobs, videos] = await Promise.all([
-        productRepository.list(), assetRepository.list(), ugcRepository.listProjects(ownerId), ugcRepository.listJobs(ownerId), videoRepository.list(ownerId),
+      const [products, assets, projects, jobs, videos, orders] = await Promise.all([
+        productRepository.list(), assetRepository.list(), ugcRepository.listProjects(ownerId), ugcRepository.listJobs(ownerId), videoRepository.list(ownerId), listOrders(),
       ]);
       const scripts = (await Promise.all(products.map((p) => ugcRepository.listScripts(ownerId, p.id)))).flat();
-      setData({ products, assets, projects, jobs, scripts, videos });
+      setData({ products, assets, projects, jobs, scripts, videos, orders });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load your workspace.");
     }

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { AlertTriangle, CheckCircle2, LayoutGrid, List, Package, Plus, RefreshCw, Search, SearchX, Sparkles } from "lucide-react";
+import { AlertTriangle, CheckCircle2, LayoutGrid, List, Package, Plus, RefreshCw, Search, SearchX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -13,7 +13,6 @@ import { SegmentedFilter } from "@/components/ui/tabs";
 import { Table, Td, Th } from "@/components/ui/table";
 import { EmptyState } from "@/components/shared/empty-state";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { useUser } from "@/components/providers/user-provider";
 import { productRepository } from "@/lib/products";
 import { useProducts } from "@/lib/products/use-products";
 import type { Product, ProductStatus } from "@/lib/products/types";
@@ -28,7 +27,6 @@ type Filter = "all" | ProductStatus;
 type View = "grid" | "list";
 
 export function ProductsView() {
-  const user = useUser();
   const { products, error, loading, refresh } = useProducts();
   const [filter, setFilter] = React.useState<Filter>("all");
   const [view, setView] = React.useState<View>("grid");
@@ -37,7 +35,6 @@ export function ProductsView() {
   const [busy, setBusy] = React.useState(false);
   const [deleteError, setDeleteError] = React.useState<string | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
-  const [seeding, setSeeding] = React.useState(false);
 
   React.useEffect(() => {
     const saved = localStorage.getItem("creavo.products.view");
@@ -62,11 +59,6 @@ export function ProductsView() {
     } catch (e) {
       setDeleteError(e instanceof Error ? e.message : "Could not delete the product.");
     } finally { setBusy(false); }
-  }
-
-  async function loadSamples() {
-    setSeeding(true);
-    try { await productRepository.seedDemo(user.id); await refresh(); } finally { setSeeding(false); }
   }
 
   if (error) {
@@ -99,10 +91,7 @@ export function ProductsView() {
       {banner}
       <Card>
         <EmptyState icon={Package} title="Create your first product" description="STORAVID works product-first: save a product once, then generate videos, images, copy and landing pages from it.">
-          <div className="flex flex-wrap justify-center gap-2">
-            <Button asChild variant="accent"><Link href="/products/new"><Plus /> Add product</Link></Button>
-            <Button variant="outline" onClick={loadSamples} disabled={seeding}><Sparkles /> Load sample products</Button>
-          </div>
+          <Button asChild variant="accent"><Link href="/products/new"><Plus /> Add product</Link></Button>
         </EmptyState>
       </Card>
       </>

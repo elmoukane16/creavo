@@ -170,3 +170,54 @@ describe("UGC and video projects", () => {
     assert.equal((await admin("select id from public.ugc_projects")).length, 0);
   });
 });
+
+describe("stores, orders and generated assets", () => {
+  const STORE = "00000000-0000-4000-8000-0000000000d1";
+  const ORDER = "00000000-0000-4000-8000-0000000000d2";
+  const order = (id: string, store = "null") =>
+    `insert into public.orders (id, store_id, customer_name, total, currency) values ('${id}', ${store}, 'Awa', 25, 'XOF') returning id`;
+  const asset = (product: string, project = "null") =>
+    `insert into public.generated_assets (product_id, project_id, kind, source, title, external_url)
+     values ('${product}', ${project}, 'image', 'image', 'Shot', 'https://example.test/a.png') returning id`;
+  let product: string;
+
+  before(async () => {
+    product = (await as<{ id: string }>(ALICE, productSql("Chair")))[0].id;
+  });
+
+  test("an account starts with no stores, orders or assets", async () => {
+    for (const table of ["stores", "orders", "generated_assets"]) {
+      assert.equal((await admin(`select * from public.${table}`)).length, 0);
+    }
+  });
+  test("an owner can create and update a store and an order in it", async () => {
+    await as(ALICE, `insert into public.stores (id, name) values ('${STORE}', 'Shop')`);
+    await as(ALICE, order(ORDER, `'${STORE}'`));
+    await as(ALICE, `update public.orders set payment = 'paid', status = 'shipped' where id = '${ORDER}'`);
+    assert.deepEqual(await as(ALICE, "select payment, status from public.orders"), [{ payment: "paid", status: "shipped" }]);
+    assert.equal((await as(ALICE, asset(product, "gen_random_uuid()"))).length, 1);
+  });
+  test("another user or a visitor cannot see, change or delete them", async () => {
+    for (const table of ["stores", "orders", "generated_assets"]) {
+      assert.equal((await as(BOB, `select id from public.${table}`)).length, 0);
+      assert.equal((await as(null, `select id from public.${table}`)).length, 0);
+      assert.equal((await as(BOB, `delete from public.${table} returning id`)).length, 0);
+    }
+    assert.equal((await as(BOB, "update public.orders set total = 0 returning id")).length, 0);
+    assert.equal((await as(BOB, "update public.stores set name = 'x' returning id")).length, 0);
+  });
+  test("nobody can attach a record to another user's store or product, or create one in their name", async () => {
+    await assert.rejects(as(BOB, order("00000000-0000-4000-8000-0000000000d3", `'${STORE}'`)), /foreign key/);
+    await assert.rejects(as(BOB, `insert into public.stores (owner_id, name) values ('${ALICE}', 'x')`), /row-level security/);
+    await assert.rejects(as(BOB, asset(product)), /row-level security/);
+    await assert.rejects(as(null, order("00000000-0000-4000-8000-0000000000d4")), /row-level security/);
+  });
+  test("impossible amounts are rejected", async () => {
+    await assert.rejects(as(ALICE, "insert into public.orders (customer_name, total, currency) values ('A', -1, 'XOF')"), /check/);
+    await assert.rejects(as(ALICE, "insert into public.orders (customer_name, total, items, currency) values ('A', 1, 0, 'XOF')"), /check/);
+  });
+  test("deleting a store keeps its orders", async () => {
+    await as(ALICE, `delete from public.stores where id = '${STORE}'`);
+    assert.deepEqual(await as(ALICE, "select store_id from public.orders"), [{ store_id: null }]);
+  });
+});

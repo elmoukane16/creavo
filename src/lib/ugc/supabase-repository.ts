@@ -4,8 +4,13 @@ import { fromRow, toRow } from "@/lib/supabase/rows";
 import { LocalUgcRepository } from "./local-repository";
 import type { UgcProject, UgcScript } from "./types";
 
-/** Jobs and generated files stay in the browser until a provider exists to write them server-side. */
+/**
+ * Removes a deleted project's generations: its saved assets, and the job records that stay in the
+ * browser until a provider exists to write them server-side.
+ */
 export async function forgetLocalGenerations(projectId: string) {
+  const { error } = await browserClient().from("generated_assets").delete().eq("project_id", projectId);
+  if (error) throw new Error("Could not delete the project's generated files.");
   const db = await openDb();
   await new Promise<void>((resolve, reject) => {
     const tx = db.transaction(["video_jobs", "assets"], "readwrite");

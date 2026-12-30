@@ -1,7 +1,6 @@
 import type { Product, ProductInput } from "./types";
 import type { ProductRepository } from "./repository";
 import { uniqueSlug } from "./slug";
-import { demoProducts } from "@/lib/data/demo-products";
 
 import { deleteByIndex, openDb, runOn, type StoreName } from "@/lib/db/local-db";
 
@@ -64,16 +63,5 @@ export class LocalProductRepository implements ProductRepository {
       tx.oncomplete = () => { db.close(); resolve(); };
       tx.onerror = tx.onabort = () => { db.close(); reject(tx.error ?? new Error("Could not delete the product.")); };
     });
-  }
-  async seedDemo(ownerId: string) {
-    const existing = await this.list();
-    const taken = new Set(existing.map((p) => p.slug));
-    const now = Date.now();
-    for (const [i, d] of demoProducts.entries()) {
-      const ts = new Date(now - i * 3600_000).toISOString();
-      const product: Product = { ...d, id: newId(), ownerId, slug: uniqueSlug(d.name, taken), isDemo: true, createdAt: ts, updatedAt: ts };
-      taken.add(product.slug);
-      await run("readwrite", (s) => s.add(product));
-    }
   }
 }

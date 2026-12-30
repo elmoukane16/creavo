@@ -4,27 +4,27 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { LayoutGrid, Package, Search, ShoppingBag, type LucideIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { DemoBadge } from "@/components/shared/demo-badge";
 import { allNavItems } from "@/config/nav";
-import { orders } from "@/lib/data/orders";
+import { listOrders } from "@/lib/commerce/repository";
+import type { Order } from "@/lib/commerce/types";
 import { productRepository } from "@/lib/products";
 import type { Product } from "@/lib/products/types";
 import { cn } from "@/lib/utils";
 
 interface Result { id: string; group: "Pages" | "Products" | "Orders"; label: string; hint: string; href: string; icon: LucideIcon }
 
-function search(q: string, products: Product[]): Result[] {
+function search(q: string, products: Product[], orders: Order[]): Result[] {
   const has = (...v: string[]) => v.join(" ").toLowerCase().includes(q);
   const pages = allNavItems.filter((n) => has(n.label, n.description)).slice(0, 4)
     .map((n): Result => ({ id: `page-${n.href}`, group: "Pages", label: n.label, hint: n.description, href: n.href, icon: LayoutGrid }));
   const found = products.filter((p) => has(p.name, p.category)).slice(0, 4)
     .map((p): Result => ({ id: p.id, group: "Products", label: p.name, hint: p.category, href: `/products/${p.id}`, icon: Package }));
-  const sales = orders.filter((o) => has(o.id, o.customer, o.email)).slice(0, 4)
-    .map((o): Result => ({ id: o.id, group: "Orders", label: `${o.id} · ${o.customer}`, hint: o.status, href: `/orders?q=${encodeURIComponent(o.id)}`, icon: ShoppingBag }));
+  const sales = orders.filter((o) => has(o.reference, o.customerName, o.customerContact)).slice(0, 4)
+    .map((o): Result => ({ id: o.id, group: "Orders", label: [o.reference, o.customerName].filter(Boolean).join(" · "), hint: o.status, href: `/orders?q=${encodeURIComponent(o.reference || o.customerName)}`, icon: ShoppingBag }));
   return [...pages, ...found, ...sales];
 }
 
-/** Workspace search across pages, saved products and (sample) orders. */
+/** Workspace search across pages, saved products and recorded orders. */
 export function GlobalSearch({ autoFocus, onNavigate }: { autoFocus?: boolean; onNavigate?: () => void }) {
   const router = useRouter();
   const id = React.useId();
@@ -32,13 +32,15 @@ export function GlobalSearch({ autoFocus, onNavigate }: { autoFocus?: boolean; o
   const [open, setOpen] = React.useState(false);
   const [active, setActive] = React.useState(0);
   const [products, setProducts] = React.useState<Product[]>([]);
+  const [orders, setOrders] = React.useState<Order[]>([]);
   const q = text.trim().toLowerCase();
-  const results = q ? search(q, products) : [];
+  const results = q ? search(q, products, orders) : [];
   const show = open && q.length > 0;
 
   function load() {
     setOpen(true);
     productRepository.list().then(setProducts).catch(() => setProducts([]));
+    listOrders().then(setOrders).catch(() => setOrders([]));
   }
   function go(r: Result) {
     setText("");
@@ -68,7 +70,7 @@ export function GlobalSearch({ autoFocus, onNavigate }: { autoFocus?: boolean; o
           {results.map((r, i) => (
             <React.Fragment key={r.id}>
               {results[i - 1]?.group !== r.group && (
-                <p className="flex items-center gap-2 px-4 pb-1 pt-3 text-[11px] font-medium uppercase tracking-wider text-muted">{r.group}{r.group === "Orders" && <DemoBadge />}</p>
+                <p className="flex items-center gap-2 px-4 pb-1 pt-3 text-[11px] font-medium uppercase tracking-wider text-muted">{r.group}</p>
               )}
               <button
                 type="button" role="option" aria-selected={i === active} onMouseDown={(e) => e.preventDefault()} onMouseEnter={() => setActive(i)} onClick={() => go(r)}
