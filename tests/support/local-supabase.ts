@@ -57,12 +57,13 @@ function where(params: URLSearchParams, values: unknown[]) {
   return parts.length ? ` where ${parts.map((p) => p.replace(/^("[a-z_]+_at")::text (.+)::text$/, "$1 $2::timestamptz")).join(" and ")}` : "";
 }
 
-export async function startLocalSupabase(port = 0) {
+/** `upTo` stops before later migrations, to test new code on a database that has not been updated yet. */
+export async function startLocalSupabase(port = 0, upTo = "9999") {
   // Plain dates travel as "2026-12-31", exactly as Supabase sends them.
   const db = new PGlite({ parsers: { 1082: (value: string) => value } });
   await db.exec(PLATFORM);
   const folder = new URL("../../supabase/migrations/", import.meta.url);
-  for (const file of readdirSync(folder).sort()) await db.exec(readFileSync(new URL(file, folder), "utf8"));
+  for (const file of readdirSync(folder).sort().filter((f) => f.slice(0, 4) <= upTo)) await db.exec(readFileSync(new URL(file, folder), "utf8"));
   for (const u of USERS) await db.query("insert into auth.users (id, email) values ($1, $2)", [u.id, u.email]);
   const files = new Map<string, { type: string; body: Buffer }>();
   /** Lets a test make one kind of request fail, for example "POST landing_pages". */
@@ -154,7 +155,10 @@ export async function startLocalSupabase(port = 0) {
         let sql: string;
         if (req.method === "GET" || req.method === "HEAD") {
           const order = url.searchParams.getAll("order").flatMap((o) => o.split(",")).map((o) => { const [c, d] = o.split("."); return `${ident(c)} ${d === "desc" ? "desc" : "asc"}`; });
-          sql = `select * from ${table}${where(url.searchParams, values)}${order.length ? ` order by ${order.join(", ")}` : ""}${url.searchParams.has("limit") ? ` limit ${Number(url.searchParams.get("limit"))}` : ""}`;
+          // Named columns are really asked for, so a missing one fails as it does in Supabase.
+          const wanted = url.searchParams.get("select") ?? "*";
+          const columns = /^[a-z_]+(,[a-z_]+)*$/.test(wanted) ? wanted.split(",").map(ident).join(", ") : "*";
+          sql = `select ${columns} from ${table}${where(url.searchParams, values)}${order.length ? ` order by ${order.join(", ")}` : ""}${url.searchParams.has("limit") ? ` limit ${Number(url.searchParams.get("limit"))}` : ""}`;
         } else if (req.method === "DELETE") {
           sql = `delete from ${table}${where(url.searchParams, values)} returning *`;
         } else {

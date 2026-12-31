@@ -14,6 +14,8 @@ function db() {
   return browserClient();
 }
 
+const ORDER_COLUMNS = "id,store_id,reference,customer_name,customer_contact,items,total,currency,status,payment,ordered_on,city,address,note,product_name,page_id,source,flags,seen_at";
+
 const toOrder = (row: object) => {
   const order = fromRow<Order>(row);
   return { ...order, total: Number(order.total) };
@@ -42,13 +44,15 @@ export async function deleteStore(id: string) {
 
 export async function listOrders(): Promise<Order[]> {
   if (!supabaseEnabled) return [];
-  const { data, error } = await db()
-    .from("orders")
-    .select("id,store_id,reference,customer_name,customer_contact,items,total,currency,status,payment,ordered_on,city,address,note,product_name,page_id,source,channel,flags,seen_at")
+  const read = (columns: string) => db().from("orders").select(columns)
     .order("ordered_on", { ascending: false })
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .returns<object[]>();
+  let { data, error } = await read(`${ORDER_COLUMNS},channel`);
+  // "channel" arrives with migration 0012. Until it is applied, orders must still load.
+  if (error?.code === "42703") ({ data, error } = await read(ORDER_COLUMNS));
   if (error) throw new Error("Could not load your orders.");
-  return data.map(toOrder);
+  return (data ?? []).map(toOrder);
 }
 
 /** The newest unread checkout orders and how many there are, in one indexed query. */
