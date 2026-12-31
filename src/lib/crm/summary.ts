@@ -98,5 +98,9 @@ export function whatsappLink(phone: string) {
   return digits.length >= 8 ? `https://wa.me/${digits}` : null;
 }
 
-export const parseTags = (text: string) =>
-  [...new Set(text.split(/[,;|]/).map((t) => t.trim().slice(0, 30)).filter(Boolean))].slice(0, 12);
+/** "VIP" and "vip" are one tag; the first spelling is kept. */
+export const parseTags = (text: string) => {
+  const tags = new Map<string, string>();
+  for (const tag of text.split(/[,;|]/).map((t) => t.trim().slice(0, 30)).filter(Boolean)) if (!tags.has(tag.toLowerCase())) tags.set(tag.toLowerCase(), tag);
+  return [...tags.values()].slice(0, 12);
+};

@@ -58,6 +58,7 @@ project pauses after a week without use. Check the current figures in each dashb
 
 ## Known gaps in the tests
 
-- The CRM was tried against a local stand-in running the real migrations, not against production Supabase.
-- Desktop checks of the badge fix at 1280, 1366 and 1440px were not completed before the app restarted.
-  Phone and public-page checks passed at 320 to 430px.
+- Everything was tried on a local copy: the production build, the real migrations and a stand-in for Supabase. Sign-in,
+  photo storage and speed on the real services still need a check after deploying.
+- Real Gemini answers are untested; there is no key yet.
+- Screens were checked at 375, 1280 and 1360px, in one browser engine (Chromium).

@@ -76,7 +76,7 @@ export function CustomersView() {
 
   function exportFile() {
     if (!rows?.length) return;
-    const url = URL.createObjectURL(new Blob([customersCsv(rows)], { type: "text/csv;charset=utf-8" }));
+    const url = URL.createObjectURL(new Blob(["\ufeff" + customersCsv(rows)], { type: "text/csv;charset=utf-8" }));
     const link = document.createElement("a");
     link.href = url;
     link.download = `customers-${today()}.csv`;
@@ -134,7 +134,7 @@ export function CustomersView() {
                     <tr key={c.id} className="hover:bg-cream/40">
                       <Td label="Customer"><Link href={`/customers/${c.id}`} className="font-medium underline">{c.name}</Link><p className="text-xs text-muted">{c.phone}</p></Td>
                       <Td label="City">{c.city || "—"}</Td>
-                      <Td label="Tags" className="max-w-48 text-muted">{c.tags.join(", ") || "—"}</Td>
+                      <Td label="Tags" className="text-muted md:max-w-48">{c.tags.join(", ") || "—"}</Td>
                       <Td label="Orders">{stats.orders.length}</Td>
                       <Td label="Delivered">{stats.delivered}</Td>
                       <Td label="Last order" className="text-muted">{stats.lastOrderOn ? formatDate(stats.lastOrderOn) : "—"}</Td>

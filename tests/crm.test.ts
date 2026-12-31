@@ -81,3 +81,7 @@ test("the export cannot run formulas and can be read back", () => {
   assert.equal(back.name, "=HYPERLINK(1)");
   assert.deepEqual(back.tags, ["a", "b"]);
 });
+
+test("the same tag in capitals is not added twice", () => {
+  assert.deepEqual(parseTags("VIP, vip, Fidèle, FIDÈLE"), ["VIP", "Fidèle"]);
+});
