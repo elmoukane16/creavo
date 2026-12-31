@@ -78,7 +78,7 @@ export async function startLocalSupabase(port = 0) {
     const user = userOf(req);
     const role = req.headers.apikey === SERVICE_KEY ? "service_role" : user ? "authenticated" : "anon";
     const asCaller = <T,>(work: (tx: Transaction) => Promise<T>) => db.transaction(async (tx) => {
-      await tx.query("select set_config('test.uid', $1, true), set_config('request.headers', $2, true)", [user?.id ?? "", JSON.stringify({ "x-forwarded-for": "127.0.0.1" })]);
+      await tx.query("select set_config('test.uid', $1, true), set_config('request.headers', $2, true)", [user?.id ?? "", JSON.stringify({ "cf-connecting-ip": req.headers["cf-connecting-ip"] ?? "" })]);
       await tx.exec(`set local role ${role}`);
       return work(tx);
     });
