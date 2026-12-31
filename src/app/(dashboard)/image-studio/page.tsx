@@ -1,3 +1,4 @@
+import { AdMaker } from "@/components/studio/ad-maker";
 import { PageHeader } from "@/components/shared/page-header";
 import { StudioWorkbench } from "@/components/studio/studio-workbench";
 import { Field, OptionGroup } from "@/components/studio/option-group";
@@ -5,12 +6,15 @@ import { RecentImages } from "@/components/studio/recent-assets";
 import { Input, Select, Textarea } from "@/components/ui/input";
 import { ProductSelect } from "@/components/studio/product-select";
 
-export const metadata = { title: "AI Image Studio" };
+export const metadata = { title: "Image Studio" };
 
 export default function ImageStudioPage() {
   return (
     <>
-      <PageHeader title="AI Image Studio" description="Generate studio-quality product photos, lifestyle scenes and advertising creatives." />
+      <PageHeader title="Image Studio" description="Make ads from your own product photos." />
+      <AdMaker />
+      <h2 className="mb-1 mt-10 text-sm font-semibold">AI image generation</h2>
+      <p className="mb-4 text-sm text-muted">No image AI is connected yet, so these controls cannot create pictures.</p>
       <StudioWorkbench
         kind="image" submitLabel="Generate images" creditCost={6}
         outputIcon="image" outputTitle="Your images will appear here" outputHint="Describe a scene or pick a preset to create variations."
