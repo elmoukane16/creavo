@@ -2,6 +2,7 @@
 
 import { safePath } from "@/lib/safe-path";
 import * as React from "react";
+import { useHydrated } from "@/lib/use-hydrated";
 import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -25,6 +26,7 @@ function wantedPath() {
 }
 
 export function AuthForm({ mode }: { mode: AuthMode }) {
+  const hydrated = useHydrated();
   const [error, setError] = React.useState("");
   const [sent, setSent] = React.useState("");
   const [busy, setBusy] = React.useState(false);
@@ -71,7 +73,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
       {googleEnabled && (mode === "sign-in" || mode === "sign-up") && (
         <Button type="button" variant="outline" size="lg" className="w-full" onClick={google}>Continue with Google</Button>
       )}
-      <form onSubmit={onSubmit} className="space-y-4">
+      <form method="post" onSubmit={onSubmit} className="space-y-4">
         {mode === "sign-up" && <label className="block space-y-1.5 text-sm font-medium">Name<Input name="name" autoComplete="name" maxLength={100} /></label>}
         {mode !== "reset-password" && <label className="block space-y-1.5 text-sm font-medium">Email<Input name="email" type="email" autoComplete="username" required /></label>}
         {needsPassword && (
@@ -81,7 +83,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           </label>
         )}
         {error && <p role="alert" className="rounded-lg bg-accent-soft p-3 text-sm text-accent-ink">{error}</p>}
-        <Button type="submit" variant="accent" size="lg" className="w-full" disabled={busy}>
+        <Button type="submit" variant="accent" size="lg" className="w-full" disabled={busy || !hydrated}>
           {busy && <Loader2 className="animate-spin" />}
           {submitLabel[mode]}
         </Button>

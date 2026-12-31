@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useHydrated } from "@/lib/use-hydrated";
 import { CheckCircle2, Minus, Plus } from "lucide-react";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { labels } from "@/lib/storefront/labels";
@@ -19,6 +20,7 @@ export function CheckoutForm({ slug, price, currency, language, token = "", prev
   token?: string; preview?: boolean;
 }) {
   const t = labels[language];
+  const hydrated = useHydrated();
   const [quantity, setQuantity] = React.useState(1);
   const [sending, setSending] = React.useState(false);
   const [error, setError] = React.useState("");
@@ -65,7 +67,7 @@ export function CheckoutForm({ slug, price, currency, language, token = "", prev
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-5">
+    <form method="post" onSubmit={onSubmit} className="space-y-5">
       <div><h2 className="text-xl font-semibold tracking-tight">{t.formTitle}</h2><p className="mt-1 text-sm text-muted">{t.codNote}</p></div>
       <div><Label htmlFor="name">{t.name}</Label><Input id="name" name="name" className={field} autoComplete="name" required minLength={2} maxLength={120} /></div>
       <div><Label htmlFor="phone">{t.phone}</Label><Input id="phone" name="phone" className={field} type="tel" autoComplete="tel" required minLength={6} maxLength={30} /></div>
@@ -86,7 +88,7 @@ export function CheckoutForm({ slug, price, currency, language, token = "", prev
       <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden className="absolute -left-[9999px] size-px" />
       <p className="flex items-baseline justify-between gap-4 border-t border-line pt-5 font-semibold"><span>{t.total}</span><span className="text-xl tracking-tight whitespace-nowrap">{formatPrice(price * quantity, currency, language)}</span></p>
       {error && <p role="alert" className="rounded-lg bg-accent-soft px-4 py-3 text-sm font-medium text-accent-ink">{error}</p>}
-      <button type="submit" disabled={sending || preview} className="min-h-13 w-full rounded-lg bg-accent-ink px-4 font-semibold text-white transition hover:brightness-90 disabled:opacity-60">{sending ? t.sending : t.confirm}</button>
+      <button type="submit" disabled={sending || preview || !hydrated} className="min-h-13 w-full rounded-lg bg-accent-ink px-4 font-semibold text-white transition hover:brightness-90 disabled:opacity-60">{sending ? t.sending : t.confirm}</button>
       <p className="text-center text-xs text-muted">{t.privacy}</p>
     </form>
   );
