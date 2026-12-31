@@ -1,6 +1,6 @@
 # AI Product Launch (Phase 1): design and build notes
 
-Status: design approved by the owner on 2026-12-31. No feature code written yet.
+Status: built on 2026-12-31 and tested locally. Not pushed, merged or deployed.
 Branch: `worktree-product-launch` (from 17a9164). Baseline: 123/123 tests pass, `tsc` clean.
 
 ## Intent
@@ -39,16 +39,18 @@ From Google's docs, read 2026-12-31:
 - POST `https://generativelanguage.googleapis.com/v1beta/interactions`; headers `x-goog-api-key`,
   `Api-Revision: 2026-05-20`. Body: `model`, `input: [{type:"text",text},{type:"image",data,mime_type}]`,
   `response_format: {type:"text",mime_type:"application/json",schema}`. Whole request at most 20 MB.
-- `gemini-3.8-flash`: free input and output confirmed; image input NOT confirmed.
-  `gemini-helium`: free input and output and image input confirmed.
-- 429 = `rate_limit_exceeded` or `quota_exceeded`; 401 = bad key. Errors: `{"error":{"code","message"}}`.
+- Model: `gemini-helium`, stable, free input and output on the free tier, accepts images (checked in Google's docs).
+  It is fixed in `src/lib/server/gemini.ts`. Requests use `store: false`.
+- Reply: `status`, then `steps[]` with `type: "model_output"` and `content[].text`. `incomplete` means it was cut off.
+- 429 = `rate_limit_exceeded` or `quota_exceeded` (resets at midnight Pacific); 401 = bad key.
+- Google shows the exact free limits only in AI Studio, per project. STORAVID allows 15 analyses per account per 24 hours;
+  the owner is exempt. Analyses cost no credits, because new accounts start with none.
 - Free tier may not serve users in the EEA, UK or Switzerland. No free image generation was found.
-- STILL TO CHECK in the API reference: the raw response envelope, and how blocks and cutoffs are reported.
-- `runAiFeature` turns every provider error into a generic 502; quota exhaustion needs its own message.
+- NOT VERIFIED: a real Gemini answer. That needs the owner's free key.
 - App images are WebP or PNG; the docs' examples confirm only JPEG and PNG, so convert to JPEG before sending.
 
-## Test plan
-- Unit: consent refusal, output cleaning (limits, category, unsupported claims), duplicates, retry safety, quota, no key.
-- End to end without production: no Docker or Supabase CLI on this PC. Use a small local stand-in for the Supabase API over
-  PGlite with the real migrations (see `tests/database.test.ts`), and a clearly labelled Gemini stub.
-  A real Gemini run needs the owner's own free key.
+## Testing locally
+- `npm test` includes `tests/launch.test.ts` (rules, Gemini stand-in replies) and `tests/launch-workflow.test.ts`
+  (the app's repositories against the real migrations, in memory).
+- `node tests/support/dev.mjs` runs the whole app on http://localhost:3210 with a local Supabase stand-in and a labelled
+  Gemini stand-in. Add `--no-ai` to try it without a key. Neither can reach production or Google.

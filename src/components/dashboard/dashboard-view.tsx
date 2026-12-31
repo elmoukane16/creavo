@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Banknote, Clapperboard, Film, ImageIcon, Package, Plus, RefreshCw, ShoppingBag, type LucideIcon } from "lucide-react";
+import { Banknote, Clapperboard, Film, ImageIcon, Package, Plus, RefreshCw, Rocket, ShoppingBag, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -26,6 +26,7 @@ const headline = (value: number, currency: string, mixed: boolean) => value < 1e
 const plural = (n: number, one: string, many = `${one}s`) => `${formatNumber(n)} ${n === 1 ? one : many}`;
 
 const actions = [
+  { label: "Launch a product", href: "/launch", icon: Rocket },
   { label: "Add product", href: "/products/new", icon: Plus },
   { label: "Create UGC video", href: "/ugc-studio", icon: Clapperboard },
   { label: "Create image ad", href: "/image-studio", icon: ImageIcon },
@@ -50,7 +51,7 @@ export function DashboardView() {
             key={a.href} href={a.href}
             className={cn(
               "inline-flex min-h-12 items-center justify-center gap-1.5 rounded-lg border px-1.5 text-xs font-medium whitespace-nowrap min-[360px]:gap-2 min-[360px]:px-2 min-[360px]:text-[13px] transition-colors sm:min-h-[42px] sm:px-4 sm:text-sm",
-              i === 0 ? "border-accent-ink bg-accent-ink text-white hover:brightness-90" : "border-line bg-white hover:border-ink",
+              i === 0 ? "col-span-2 border-accent-ink bg-accent-ink text-white hover:brightness-90" : "border-line bg-white hover:border-ink",
             )}
           >
             <a.icon className={cn("size-[18px] shrink-0", i > 0 && "text-accent-ink")} /> {a.label}

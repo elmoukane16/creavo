@@ -8,6 +8,7 @@ import type { AssetInput, GeneratedAsset } from "./types";
 export interface AssetRepository {
   list(): Promise<GeneratedAsset[]>;
   listByProduct(productId: string): Promise<GeneratedAsset[]>;
-  add(input: AssetInput): Promise<GeneratedAsset>;
+  /** Adding again with the same `id` replaces the asset instead of repeating it. */
+  add(input: AssetInput, id?: string): Promise<GeneratedAsset>;
   remove(id: string): Promise<void>;
 }

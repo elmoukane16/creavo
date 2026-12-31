@@ -94,10 +94,10 @@ export class SupabaseProductRepository implements ProductRepository {
     return data ? (await toProducts(db, [data as Row]))[0] : null;
   }
 
-  async create(input: ProductInput, _ownerId?: string, extra: { isDemo?: boolean; localId?: string } = {}) {
+  async create(input: ProductInput, _ownerId?: string, extra: { id?: string; isDemo?: boolean; localId?: string } = {}) {
     const db = browserClient();
     const uid = await userId(db);
-    const id = crypto.randomUUID();
+    const id = extra.id ?? crypto.randomUUID();
     const uploaded: string[] = [];
     try {
       const { data: slugs } = await db.from("products").select("slug");

@@ -1,0 +1,17 @@
+import { slugify } from "../products/slug.ts";
+import type { Product } from "../products/types";
+import { PAGE_SECTIONS, type LandingPage } from "./types.ts";
+
+/** A first draft made only from what the merchant already wrote or approved. */
+export function draftFrom(product: Product, storeId: string | null, approved: Partial<Pick<LandingPage, "id" | "headline" | "faq">> = {}): LandingPage {
+  const id = approved.id ?? crypto.randomUUID();
+  return {
+    id, productId: product.id, storeId,
+    slug: `${slugify(product.name).slice(0, 60).replace(/-+$/, "")}-${id.slice(0, 5)}`,
+    title: product.name.slice(0, 120), headline: approved.headline ?? "", description: product.description,
+    price: product.price, compareAtPrice: product.compareAtPrice, currency: product.currency,
+    benefits: product.benefits, faq: approved.faq ?? [], guarantee: "", deliveryNote: "",
+    sections: PAGE_SECTIONS.map((s) => s.id), language: /english/i.test(product.targetLanguage) ? "en" : "fr",
+    status: "draft", publishedAt: null,
+  };
+}

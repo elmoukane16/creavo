@@ -22,12 +22,12 @@ export class LocalProductRepository implements ProductRepository {
     return (await run<Product | undefined>("readonly", (s) => s.get(id))) ?? null;
   }
 
-  async create(input: ProductInput, ownerId: string) {
+  async create(input: ProductInput, ownerId: string, options: { id?: string } = {}) {
     const existing = await this.list();
     const now = new Date().toISOString();
     const product: Product = {
       ...input,
-      id: newId(),
+      id: options.id ?? newId(),
       ownerId,
       slug: uniqueSlug(input.name, new Set(existing.map((p) => p.slug))),
       isDemo: false,

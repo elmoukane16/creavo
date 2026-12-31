@@ -29,9 +29,9 @@ export class SupabaseAssetRepository implements AssetRepository {
     return (data as Row[]).map(toAsset);
   }
 
-  async add(input: AssetInput) {
-    const { data, error } = await browserClient().from("generated_assets").insert({
-      product_id: input.productId, project_id: input.projectId ?? null, kind: input.kind, source: input.source, title: input.title,
+  async add(input: AssetInput, id: string = crypto.randomUUID()) {
+    const { data, error } = await browserClient().from("generated_assets").upsert({
+      id, product_id: input.productId, project_id: input.projectId ?? null, kind: input.kind, source: input.source, title: input.title,
       status: input.status, external_url: input.url ?? null, body: input.text ?? null, thumbnail_path: input.thumbnailUrl ?? null,
       duration_sec: input.durationSec ?? null, language: input.language ?? null, credits_used: input.creditsUsed ?? null,
     }).select("*").single();

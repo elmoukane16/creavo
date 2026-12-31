@@ -1,0 +1,24 @@
+/**
+ * TEST ONLY. Runs STORAVID against the local stand-ins: node tests/support/dev.mjs [--no-ai] [--port 3210]
+ * Nothing here can reach the production database: every Supabase setting is replaced before the app starts.
+ * Sign in as owner@test.local or merchant@test.local; the password is LOCAL_PASSWORD in local-supabase.ts.
+ */
+import { spawn } from "node:child_process";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { ANON_KEY, OWNER, SERVICE_KEY, startLocalSupabase } from "./local-supabase.ts";
+
+const port = process.argv.includes("--port") ? process.argv[process.argv.indexOf("--port") + 1] : "3210";
+const ai = !process.argv.includes("--no-ai");
+const supabase = await startLocalSupabase(54399);
+console.log(`Local Supabase stand-in: ${supabase.url}`);
+const standIn = pathToFileURL(fileURLToPath(new URL("./gemini-stand-in.mjs", import.meta.url))).href;
+const app = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", "-p", port], {
+  stdio: "inherit",
+  env: {
+    ...process.env, NEXT_PUBLIC_SUPABASE_URL: supabase.url, NEXT_PUBLIC_SUPABASE_ANON_KEY: ANON_KEY, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "",
+    SUPABASE_SERVICE_ROLE_KEY: SERVICE_KEY, OWNER_USER_ID: OWNER.id,
+    GEMINI_API_KEY: ai ? "local-stand-in" : "", ...(ai ? { NODE_OPTIONS: `--import ${standIn}` } : {}),
+  },
+});
+app.on("exit", async (code) => { await supabase.stop(); process.exit(code ?? 0); });
+for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => app.kill());

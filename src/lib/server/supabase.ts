@@ -55,6 +55,11 @@ export function creditStore(config: SupabaseConfig): CreditStore {
         estimated_cost_usd: entry.estimatedCostUsd, external_id: entry.externalId,
       });
     },
+    async usedToday(userId, feature) {
+      const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+      const rows = await rest<unknown[]>(config, `ai_usage?select=id&limit=100&user_id=eq.${encodeURIComponent(userId)}&feature=eq.${feature}&created_at=gte.${encodeURIComponent(since)}`);
+      return rows.length;
+    },
   };
 }
 

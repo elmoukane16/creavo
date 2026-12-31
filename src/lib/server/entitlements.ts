@@ -12,6 +12,7 @@ export const FEATURE_PRICES = {
   "image": { credits: 6, perSecond: false },
   "copy": { credits: 2, perSecond: false },
   "product-description": { credits: 2, perSecond: false },
+  "product-analysis": { credits: 0, perSecond: false }, // runs on a free tier; limited per day instead
   "landing-page": { credits: 5, perSecond: false },
   "ugc-script": { credits: 2, perSecond: false },
   "ugc-video": { credits: 4, perSecond: true },
@@ -19,6 +20,20 @@ export const FEATURE_PRICES = {
 } as const;
 
 export type AiFeature = keyof typeof FEATURE_PRICES;
+
+/** Uses per account in 24 hours, for features that cost no credits but share one free quota. The owner is exempt. */
+export const DAILY_LIMITS: Partial<Record<AiFeature, number>> = { "product-analysis": 15 };
+
+/** Thrown by a provider that knows why it failed, so the merchant gets that reason instead of a general one. */
+export class ProviderProblem extends Error {
+  readonly status: 422 | 429 | 502 | 503;
+  readonly code: string;
+  constructor(status: 422 | 429 | 502 | 503, code: string, message: string) {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
+}
 
 const MAX_SECONDS = 180;
 
@@ -50,11 +65,13 @@ export interface CreditStore {
   spend(userId: string, amount: number): Promise<boolean>;
   refund(userId: string, amount: number): Promise<void>;
   record(entry: UsageEntry): Promise<void>;
+  /** How often this account used a feature in the last 24 hours, failed attempts included. */
+  usedToday(userId: string, feature: AiFeature): Promise<number>;
 }
 
 export type AiOutcome<T> =
   | { ok: true; value: T; unlimited: boolean; charged: number }
-  | { ok: false; status: 400 | 401 | 402 | 502; error: string; message: string };
+  | { ok: false; status: 400 | 401 | 402 | 422 | 429 | 502 | 503; error: string; message: string };
 
 export async function runAiFeature<T>(options: {
   session: Session | null;
@@ -80,7 +97,12 @@ export async function runAiFeature<T>(options: {
   const unlimited = isOwner(session.userId, ownerId);
   const charged = unlimited ? 0 : Math.ceil((options.unitCredits ?? FEATURE_PRICES[feature].credits) * units);
 
-  if (!unlimited && !(await store.spend(session.userId, charged))) {
+  const limit = DAILY_LIMITS[feature];
+  if (!unlimited && limit !== undefined && (await store.usedToday(session.userId, feature)) >= limit) {
+    return { ok: false, status: 429, error: "daily_limit", message: `You have used all ${limit} free AI analyses for today. You can fill in the details by hand.` };
+  }
+
+  if (!unlimited && charged > 0 && !(await store.spend(session.userId, charged))) {
     return { ok: false, status: 402, error: "insufficient_credits", message: "You don't have enough credits for this." };
   }
 
@@ -97,9 +119,10 @@ export async function runAiFeature<T>(options: {
   let value: T;
   try {
     value = await run();
-  } catch {
-    if (!unlimited) await store.refund(session.userId, charged);
+  } catch (err) {
+    if (!unlimited && charged > 0) await store.refund(session.userId, charged);
     await record({ status: "failed", creditsCharged: 0, estimatedCostUsd: null, externalId: null });
+    if (err instanceof ProviderProblem) return { ok: false, status: err.status, error: err.code, message: err.message };
     return { ok: false, status: 502, error: "provider_error", message: "The AI provider could not complete this request." };
   }
 

@@ -9,7 +9,8 @@ export interface ProductRepository {
   readonly mode: "local" | "supabase";
   list(): Promise<Product[]>;
   get(id: string): Promise<Product | null>;
-  create(input: ProductInput, ownerId: string): Promise<Product>;
+  /** `id` lets a caller that may retry find out whether an earlier attempt was saved. */
+  create(input: ProductInput, ownerId: string, options?: { id?: string }): Promise<Product>;
   update(id: string, input: ProductInput): Promise<Product>;
   remove(id: string): Promise<void>;
 }

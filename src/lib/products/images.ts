@@ -2,7 +2,7 @@ import type { ProductImage } from "./types";
 
 export const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 export const MAX_FILE_BYTES = 8 * 1024 * 1024;
-export const MAX_IMAGES = 8;
+export { MAX_IMAGES } from "./limits";
 const MAX_DIMENSION = 1600;
 
 export function validateFile(file: File): string | null {

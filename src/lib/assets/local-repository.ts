@@ -13,9 +13,9 @@ export class LocalAssetRepository implements AssetRepository {
     return all.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
 
-  async add(input: AssetInput) {
-    const asset: GeneratedAsset = { ...input, id: `ast_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`, createdAt: new Date().toISOString() };
-    await runOn("assets", "readwrite", (s) => s.add(asset));
+  async add(input: AssetInput, id = `ast_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`) {
+    const asset: GeneratedAsset = { ...input, id, createdAt: new Date().toISOString() };
+    await runOn("assets", "readwrite", (s) => s.put(asset));
     return asset;
   }
 

@@ -13,26 +13,10 @@ import { Select } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useList } from "@/lib/commerce/use-list";
 import { listOrders, listStores } from "@/lib/commerce/repository";
-import { slugify } from "@/lib/products/slug";
-import type { Product } from "@/lib/products/types";
 import { useProducts } from "@/lib/products/use-products";
+import { draftFrom } from "@/lib/storefront/draft";
 import { listPages, savePage } from "@/lib/storefront/repository";
-import { PAGE_SECTIONS, type LandingPage } from "@/lib/storefront/types";
 import { formatCurrency } from "@/lib/utils";
-
-/** A first draft made only from what the merchant already wrote on the product. */
-function draftFrom(product: Product, storeId: string | null): LandingPage {
-  const suffix = crypto.randomUUID().slice(0, 5);
-  return {
-    id: crypto.randomUUID(), productId: product.id, storeId,
-    slug: `${slugify(product.name).slice(0, 60).replace(/-+$/, "")}-${suffix}`,
-    title: product.name.slice(0, 120), headline: "", description: product.description,
-    price: product.price, compareAtPrice: product.compareAtPrice, currency: product.currency,
-    benefits: product.benefits, faq: [], guarantee: "", deliveryNote: "",
-    sections: PAGE_SECTIONS.map((s) => s.id), language: /english/i.test(product.targetLanguage) ? "en" : "fr",
-    status: "draft", publishedAt: null,
-  };
-}
 
 export function PagesView() {
   const router = useRouter();

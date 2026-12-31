@@ -79,6 +79,15 @@ export function ProductHistory({ productId }: { productId: string }) {
                       )}
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-medium">{a.title}</p>
+                        {a.text && (
+                          <details className="text-sm">
+                            <summary className="cursor-pointer text-xs text-muted underline underline-offset-2">Read</summary>
+                            <p className="mt-2 whitespace-pre-line break-words">{a.text}</p>
+                          </details>
+                        )}
+                        {a.url && /^(\/(?!\/)|https?:\/\/)/i.test(a.url) && a.kind !== "image" && (
+                          <a href={a.url} className="text-xs text-muted underline underline-offset-2" {...(a.url.startsWith("/") ? {} : { target: "_blank", rel: "noreferrer" })}>Open</a>
+                        )}
                         <p className="truncate text-xs text-muted">{a.source.replace(/-/g, " ")} · {formatDate(a.createdAt)}{a.creditsUsed ? ` · ${a.creditsUsed} credits` : ""}</p>
                       </div>
                       <Badge tone="outline" className="hidden sm:inline-flex">{assetKinds.find((k) => k.kind === a.kind)?.label}</Badge>
