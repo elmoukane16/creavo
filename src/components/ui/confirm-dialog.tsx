@@ -20,7 +20,7 @@ export function ConfirmDialog({ open, title, description, confirmLabel = "Delete
 
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-[60] grid place-items-center p-4">
+    <div className="fixed inset-0 z-[60] grid place-items-center p-4 max-lg:pb-[max(1rem,var(--badge-space))]">
       <div className="absolute inset-0 bg-ink/40" onClick={busy ? undefined : onCancel} aria-hidden />
       <div role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-desc" className="relative w-full max-w-md rounded-xl border border-line bg-white p-6 shadow-xl">
         <span className="grid size-10 place-items-center rounded-full bg-accent-soft"><TriangleAlert className="size-5 text-accent-ink" /></span>

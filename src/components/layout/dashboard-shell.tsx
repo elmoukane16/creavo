@@ -94,7 +94,7 @@ export function DashboardShell({ children, user }: { children: React.ReactNode; 
 
       <div className="min-w-0 lg:pl-(--sidebar,60px)" inert={open}>
         <Topbar onMenuClick={() => setOpen(true)} />
-        <main id="main" tabIndex={-1} className="outline-none mx-auto w-full min-w-0 max-w-7xl overflow-x-clip px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+        <main id="main" tabIndex={-1} className="outline-none mx-auto w-full min-w-0 max-w-7xl overflow-x-clip px-4 pt-6 pb-[max(1.5rem,var(--badge-space))] sm:px-6 sm:pt-8 sm:pb-[max(2rem,var(--badge-space))] lg:px-8">
           {children}
         </main>
       </div>
