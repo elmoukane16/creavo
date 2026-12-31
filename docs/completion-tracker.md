@@ -10,7 +10,7 @@ Last updated 2027-01-01. Based on the code, not on plans. "Done" means built and
 | `main` (local) | `94305c5` phone tab bar | Committed, not pushed |
 | `worktree-product-launch` | Phase 1 AI Product Launch | Built, not merged |
 | `phase-2-store-builder` | Phase 2 Full Store Builder, migration `0012` | Being built by another session |
-| `storavid-crm` | CRM, migration `0013`, form-submit fix, this tracker | Built and tested locally |
+| `storavid-crm` | CRM with migration `0013`, image ad maker, form-submit fix, this tracker | Built and tested locally |
 
 ## Modules
 
@@ -26,7 +26,7 @@ Last updated 2027-01-01. Based on the code, not on plans. "Done" means built and
 | 8 | UGC video studio | Interface only | No generation provider is connected; the server answers "not configured". Script generation is not connected either |
 | 9 | Male and female AI avatar video | Not possible free today | No avatar video has been generated or tested. See below |
 | 10 | Product video generator | Interface only | Storyboard screen; no rendering |
-| 11 | Image ads | Interface only | No image provider. Template-based ads drawn in the browser (product photo, price, text) are possible for free and not built |
+| 11 | Image ads | Partial, branch | Ads drawn in the browser from product photos: three layouts, three sizes, price, pay-on-delivery line, PNG download. No AI generation or free-form image editing |
 | 12 | Landing page builder | Live | Templates, copy, offer, FAQ, cash-on-delivery form, preview, publishing. Testimonials section not built |
 | 13 | Media library | Missing | Images are managed per product only |
 | 14 | Orders management | Live | One product per order; multi-product is in Phase 2 |
@@ -44,7 +44,7 @@ This stays open until there is revenue or a suitable computer. Check the licence
 2. Merge order: Phase 1, Phase 2, then `storavid-crm`; test the whole journey on a local database.
 3. Product extras: duplication, import/export, offers.
 4. Media library.
-5. Image ads from templates, in the browser.
+5. Image ads: more templates if wanted.
 6. Research workspace (manual entry and scoring, clearly labelled as not live data).
 7. French and English dashboard, last, because it touches every screen.
 
