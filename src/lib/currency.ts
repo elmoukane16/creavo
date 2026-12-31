@@ -3,7 +3,7 @@
  * Codes and countries are checked against ISO 4217 (list of 2026-09-17). Nothing falls back to USD.
  */
 interface Currency { name: string; /** As shoppers there read it. */ symbol: string }
-interface Country { currency: string; /** Other currencies in legal use, for the merchant to choose from. */ alsoUsed?: string[] }
+interface Country { /** What a new product or store starts in. */ currency: string; /** Other currencies in daily use, for the merchant to choose from. */ alsoUsed?: string[] }
 
 export const CURRENCIES: Record<string, Currency> = {
   XOF: { name: "West African CFA franc", symbol: "F\u202fCFA" },
@@ -32,8 +32,9 @@ const COUNTRIES: Record<string, Country> = {
   "Chad": { currency: "XAF" },
   "Zambia": { currency: "ZMW" },
   "Tanzania": { currency: "TZS" },
-  "DR Congo": { currency: "CDF" },
-  "Zimbabwe": { currency: "ZWG", alsoUsed: ["USD"] },
+  "DR Congo": { currency: "CDF", alsoUsed: ["USD"] },
+  // Most selling is in US dollars, so it starts there; a price meant in dollars must not be published in ZiG.
+  "Zimbabwe": { currency: "USD", alsoUsed: ["ZWG"] },
   "Mali": { currency: "XOF" },
   "Guinea": { currency: "GNF" },
   "Cameroon": { currency: "XAF" },
@@ -78,15 +79,14 @@ export function withCountry<T extends { targetCountry: string; currency: string 
 export function currencyNote({ country, currency, saved }: { country: string; currency: string; saved?: { currency: string } }): string {
   if (saved && currency !== saved.currency) return `The price is not converted from ${saved.currency}. Check it before saving.`;
   if (!country) return "Choose the country first.";
-  const { currency: official, alsoUsed = [] } = configOf(country) ?? { currency: "" };
-  if (!official) return "Choose the currency your buyers pay in.";
-  if (alsoUsed.length && [official, ...alsoUsed].includes(currency)) {
-    return `The official currency of ${country} is ${official}, and ${alsoUsed.join(" and ")} is also used. Choose the one your buyers pay in.`;
-  }
-  if (!currency || currency === official) return `The official currency of ${country}.`;
+  const { currency: usual, alsoUsed = [] } = configOf(country) ?? { currency: "" };
+  if (!usual) return "Choose the currency your buyers pay in.";
+  const used = [usual, ...alsoUsed];
+  if (alsoUsed.length && used.includes(currency)) return `${used.join(" and ")} are both used in ${country}. Choose the one your buyers pay in.`;
+  if (!currency || currency === usual) return `The official currency of ${country}.`;
   return saved
-    ? `${country} uses ${official}, but this product is priced in ${currency}. It stays that way unless you choose another currency.`
-    : `${country} uses ${official}, not ${currency}.`;
+    ? `${country} uses ${used.join(" or ")}, but this product is priced in ${currency}. It stays that way unless you choose another currency.`
+    : `${country} uses ${used.join(" or ")}, not ${currency}.`;
 }
 
 /** An amount with the local symbol, or with the code when the symbol could be mistaken for another currency's. */

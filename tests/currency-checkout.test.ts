@@ -67,7 +67,7 @@ test("reports count each currency on its own, and the export names it", () => {
   const orders = MARKETS.map((country, i) => ({ id: String(i), storeId: null, reference: `R${i}`, customerName: "A", customerContact: "", city: "", address: "",
     productName: "", items: 1, total: 1000 * (i + 1), currency: currencyOf(country), payment: "paid", status: "delivered", orderedOn: "2026-12-31" })) as unknown as Order[];
   const revenue = Object.fromEntries(summarizeOrders(orders).revenue.map((r) => [r.currency, r.total]));
-  assert.deepEqual(revenue, { XOF: 3000, XAF: 3000, ZMW: 4000, TZS: 5000, CDF: 6000, ZWG: 7000 });
+  assert.deepEqual(revenue, { XOF: 3000, XAF: 3000, ZMW: 4000, TZS: 5000, CDF: 6000, USD: 7000 });
   const csv = ordersCsv(orders, []);
   for (const country of MARKETS) assert.ok(csv.includes(currencyOf(country)));
 });

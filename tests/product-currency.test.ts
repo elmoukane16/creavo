@@ -6,12 +6,19 @@ import { emptyDraft, stepOfField, validateStep } from "../src/lib/products/valid
 
 test("each country starts in its official currency", () => {
   const official: Record<string, string> = {
-    "Côte d'Ivoire": "XOF", "Senegal": "XOF", "Chad": "XAF", "Zambia": "ZMW", "Tanzania": "TZS", "DR Congo": "CDF", "Zimbabwe": "ZWG",
+    "Côte d'Ivoire": "XOF", "Senegal": "XOF", "Chad": "XAF", "Zambia": "ZMW", "Tanzania": "TZS", "DR Congo": "CDF", "Zimbabwe": "USD",
     "Mali": "XOF", "Guinea": "GNF", "Cameroon": "XAF", "Morocco": "MAD", "Algeria": "DZD", "Tunisia": "TND",
     "Egypt": "EGP", "Nigeria": "NGN", "France": "EUR", "Spain": "EUR", "Germany": "EUR", "United Kingdom": "GBP", "USA": "USD",
     "Canada": "CAD", "Saudi Arabia": "SAR", "United Arab Emirates": "AED",
   };
   for (const country of countryNames.filter((c) => c !== "Other")) assert.equal(currencyOf(country), official[country], country);
+});
+
+test("where two currencies are in daily use, both are offered without a warning", () => {
+  for (const [country, both] of [["Zimbabwe", ["USD", "ZWG"]], ["DR Congo", ["CDF", "USD"]]] as const) {
+    for (const currency of both) assert.equal(currencyNote({ country, currency }), `${both.join(" and ")} are both used in ${country}. Choose the one your buyers pay in.`);
+    assert.equal(currencyNote({ country, currency: "XAF" }), `${country} uses ${both.join(" or ")}, not XAF.`);
+  }
 });
 
 test("every currency a country suggests can be selected", () => {
@@ -20,7 +27,7 @@ test("every currency a country suggests can be selected", () => {
 
 test("without a single known currency the merchant must choose, and USD is never assumed", () => {
   for (const country of ["", "Other", "Atlantis", "constructor"]) assert.equal(currencyOf(country), "");
-  assert.deepEqual(countryNames.filter((c) => currencyOf(c) === "USD"), ["USA"]);
+  assert.deepEqual(countryNames.filter((c) => currencyOf(c) === "USD"), ["Zimbabwe", "USA"]);
   assert.equal(emptyDraft.currency, "");
   assert.ok(validateStep(1, { ...emptyDraft, targetCountry: "Other" }).currency);
   assert.ok(validateStep(1, emptyDraft).targetCountry);
@@ -43,9 +50,7 @@ test("a saved product keeps its currency and price, and the mismatch is pointed 
   assert.equal(currencyNote({ country: "Chad", currency: "XAF", saved }), "The official currency of Chad.");
 });
 
-test("Zimbabwe starts in ZWG and lets the merchant take USD without a warning", () => {
-  for (const currency of ["ZWG", "USD"]) assert.match(currencyNote({ country: "Zimbabwe", currency }), /ZWG, and USD is also used/);
-  assert.match(currencyNote({ country: "Zimbabwe", currency: "XAF" }), /uses ZWG, not XAF/);
+test("a country with one currency still warns about another", () => {
   assert.match(currencyNote({ country: "Zambia", currency: "USD" }), /uses ZMW, not USD/);
 });
 
