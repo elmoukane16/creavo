@@ -17,15 +17,17 @@ export function usePricedCart(slug: string) {
   // Asked again only when a product joins or leaves, not for each change of quantity.
   const ids = lines?.map((l) => l.id).sort().join() ?? null;
 
-  const refresh = React.useCallback(async () => {
-    if (ids === null) return;
+  /** Asks for current prices and returns them, or null when they could not be read. */
+  const refresh = React.useCallback(async (): Promise<ShopCard[] | null> => {
+    if (ids === null) return null;
     setFailed(false);
-    if (!ids) return setProducts([]);
+    if (!ids) { setProducts([]); return []; }
     const { data, error } = await browserClient().rpc("public_shop_cart", { p_slug: slug, p_ids: ids.split(",") });
-    if (error) return setFailed(true);
+    if (error) { setFailed(true); return null; }
     const found = (data as ShopCard[]).map((p) => ({ ...p, price: Number(p.price) }));
     found.forEach((p) => names.current.set(p.id, p.name));
     setProducts(found);
+    return found;
   }, [ids, slug]);
   React.useEffect(() => { void refresh(); }, [refresh]);
 

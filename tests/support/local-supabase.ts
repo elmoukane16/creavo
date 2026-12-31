@@ -58,7 +58,8 @@ function where(params: URLSearchParams, values: unknown[]) {
 }
 
 export async function startLocalSupabase(port = 0) {
-  const db = new PGlite();
+  // Plain dates travel as "2026-12-31", exactly as Supabase sends them.
+  const db = new PGlite({ parsers: { 1082: (value: string) => value } });
   await db.exec(PLATFORM);
   const folder = new URL("../../supabase/migrations/", import.meta.url);
   for (const file of readdirSync(folder).sort()) await db.exec(readFileSync(new URL(file, folder), "utf8"));

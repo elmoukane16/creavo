@@ -50,11 +50,11 @@ export function ShopCheckout({ shop, currency, language, token }: { shop: string
       else if (!("error" in answer)) {
         setDone(answer);
         clear();
-      } else if (answer.error === "price_changed") {
-        await refresh();
-        setError(t.priceChanged);
-      } else if (answer.error === "unavailable") await refresh(); // the notice names what was removed
-      else setError(answer.error === "invalid_cart" ? t.badCart : f.errors[answer.error as keyof typeof f.errors] ?? f.errors.other);
+      } else if (answer.error === "price_changed" || answer.error === "unavailable") {
+        // A removed product is named in a notice; a new price on what is left is said here.
+        const now = await refresh();
+        if (now && priced.items.some((i) => now.some((p) => p.id === i.product.id && p.price !== i.product.price))) setError(t.priceChanged);
+      } else setError(answer.error === "invalid_cart" ? t.badCart : f.errors[answer.error as keyof typeof f.errors] ?? f.errors.other);
     } catch {
       setError(f.errors.other);
     } finally {

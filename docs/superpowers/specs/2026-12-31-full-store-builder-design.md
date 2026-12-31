@@ -1,6 +1,6 @@
 # Full Store Builder (Phase 2): design
 
-Status: proposed on 2026-12-31, waiting for the owner's approval. Nothing is built.
+Status: approved and built on 2026-12-31, tested locally. Not pushed, merged or deployed; migration 0012 is not applied to production.
 Branch: `phase-2-store-builder`, cut from `worktree-product-launch` because it adds approved launches to a store.
 
 ## Intent
@@ -136,7 +136,8 @@ photos a buyer could already see go there; originals stay private. The addresses
 can reuse them. Changing a product's photos makes new copies. Hiding or archiving a product, or
 unpublishing the shop, deletes them, though a cached copy may remain for a while.
 
-Rough estimate, to be measured in stage 2: about 0.6 MB of photos per visit, or some 8,000 visits per 5 GB.
+Measured with 8 ordinary photographs: 10 KB small, 31 KB large on average; detailed product photos will be heavier. Pages load
+195-285 KB of compressed scripts and styles on a first visit, kept by the browser afterwards.
 
 ## What merchants see
 

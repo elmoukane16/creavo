@@ -179,7 +179,7 @@ export function OrderDetails({ order, storeName, otherOrders, mixed, next, focus
             <div><dt>Product</dt><dd>{order.productName || "—"}</dd></div>
             <div><dt>Quantity</dt><dd>{order.items}</dd></div>
           </>}
-          {order.source === "checkout" && <div><dt>Ordered on</dt><dd>{fromShop ? "Online shop" : "Landing page"}</dd></div>}
+          {order.source === "checkout" && <div><dt>Ordered from</dt><dd>{fromShop ? "Online shop" : "Landing page"}</dd></div>}
           <div><dt>Total</dt><dd className="font-semibold tabular-nums">{formatMoney(order.total, order.currency, mixed)}</dd></div>
           <div><dt>Payment</dt><dd className="capitalize">{order.payment}</dd></div>
           <div><dt>Store</dt><dd>{storeName}</dd></div>

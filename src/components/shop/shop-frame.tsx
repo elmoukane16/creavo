@@ -25,7 +25,7 @@ export function ShopFrame({ shop, children }: { shop: PublicShop; children: Reac
           </form>
           <CartLink href={`${base}/cart`} label={t.cart} />
         </div>
-        <nav aria-label={t.menu} className="mx-auto w-full max-w-6xl overflow-x-auto px-1 @3xl:px-5">
+        <nav aria-label={t.menu} className="mx-auto w-full max-w-6xl overflow-x-auto px-1 [scrollbar-width:none] @3xl:px-5">
           <ul className="flex">
             <li><Link href={`${base}/products`} prefetch={false} className={nav}>{t.all}</Link></li>
             {shop.categories.map((c) => <li key={c}><Link href={`${base}/c/${categorySlug(c)}`} prefetch={false} className={nav}>{categoryName(c, shop.language)}</Link></li>)}
