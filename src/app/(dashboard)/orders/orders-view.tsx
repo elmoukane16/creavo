@@ -10,7 +10,8 @@ import { Dialog } from "@/components/ui/dialog";
 import { Input, Label, Select } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { isClosed, nextToCall, OPEN_TABS } from "@/lib/commerce/calling";
-import { currencyOptions, suggestCurrency } from "@/lib/commerce/currency";
+import { suggestCurrency } from "@/lib/commerce/currency";
+import { CURRENCIES, currencyOptions } from "@/lib/currency";
 import { formatMoney } from "@/lib/commerce/money";
 import { deleteOrder, listOrders, listStores, markOrdersSeen, saveOrder } from "@/lib/commerce/repository";
 import { filterOrders, ordersCsv, summarizeOrders, type OrderFilter } from "@/lib/commerce/summary";
@@ -320,7 +321,9 @@ function OrderForm({ order, isNew: startsNew, orders, stores, onSaved }: { order
           {!currency && <option value="" disabled>Choose</option>}
           {currencyOptions(order.currency, currency, ...[...orders, ...stores, ...sales.pages, ...sales.products].map((x) => x.currency)).map((c) => <option key={c}>{c}</option>)}
         </Select></div>
-        {isNew && chosen === null && <p id="currency-reason" className="col-span-2 -mt-1 text-[13px] text-muted">{suggestion.reason}</p>}
+        <p className="col-span-2 -mt-1 text-[13px] text-muted">
+          {CURRENCIES[currency] && `${CURRENCIES[currency].name}. `}{isNew && chosen === null && <span id="currency-reason">{suggestion.reason}</span>}
+        </p>
       </div>
       <div><Label htmlFor="payment">Payment</Label><Select id="payment" name="payment" defaultValue={order.payment}>{PAYMENT_STATUSES.map((s) => <option key={s} value={s}>{capital(s)}</option>)}</Select></div>
       <div><Label htmlFor="status">Status</Label><Select id="status" name="status" defaultValue={order.status}>{ORDER_STATUSES.map((s) => <option key={s} value={s}>{capital(s)}</option>)}</Select></div>

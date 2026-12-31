@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useUser } from "@/components/providers/user-provider";
 import { productRepository } from "@/lib/products";
+import { withCountry } from "@/lib/currency";
 import type { Product, ProductInput } from "@/lib/products/types";
 import { emptyDraft, STEPS, toPrice, validateStep, type FieldErrors, type ProductDraft } from "@/lib/products/validation";
 import { cn } from "@/lib/utils";
@@ -39,11 +40,15 @@ export function ProductWizard({ product }: { product?: Product }) {
   const [errors, setErrors] = React.useState<FieldErrors>({});
   const [saving, setSaving] = React.useState(false);
   const [saveError, setSaveError] = React.useState<string | null>(null);
+  // The currency follows the country until it is picked by hand. A saved product always keeps its own.
+  const keepCurrency = React.useRef(editing);
   const topRef = React.useRef<HTMLDivElement>(null);
 
   const set = React.useCallback(<K extends keyof ProductDraft>(key: K, value: ProductDraft[K]) => {
-    setDraft((d) => ({ ...d, [key]: value }));
-    setErrors((e) => (e[key] ? { ...e, [key]: undefined } : e));
+    if (key === "currency") keepCurrency.current = true;
+    const keep = keepCurrency.current;
+    setDraft((d) => (key === "targetCountry" ? withCountry(d, value as string, keep) : { ...d, [key]: value }));
+    setErrors((e) => (e[key] ? { ...e, [key]: undefined, ...(key === "targetCountry" && { currency: undefined }) } : e));
   }, []);
 
   function goTo(n: number) {
@@ -111,7 +116,7 @@ export function ProductWizard({ product }: { product?: Product }) {
             </p>
           )}
           {step === 0 && <ImagesStep draft={draft} errors={errors} set={set} />}
-          {step === 1 && <InformationStep draft={draft} errors={errors} set={set} />}
+          {step === 1 && <InformationStep draft={draft} errors={errors} set={set} saved={product} />}
           {step === 2 && <MarketStep draft={draft} errors={errors} set={set} />}
           {step === 3 && <ReviewStep draft={draft} set={set} goTo={goTo} />}
           {saveError && <p role="alert" className="mt-6 rounded-lg bg-accent-soft px-3 py-2 text-sm text-accent-ink">{saveError}</p>}

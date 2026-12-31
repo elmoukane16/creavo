@@ -1,3 +1,4 @@
+import { formatAmount } from "../currency.ts";
 import type { PageLanguage } from "./types";
 
 /**
@@ -5,12 +6,10 @@ import type { PageLanguage } from "./types";
  * The merchant's dashboard keeps its own format in lib/utils.
  */
 export function formatPrice(value: number, currency: string, language: PageLanguage) {
-  const digits = { maximumFractionDigits: value % 1 === 0 ? 0 : 2 };
-  if (language !== "fr") return new Intl.NumberFormat("en-US", { style: "currency", currency, ...digits }).format(value);
+  if (language !== "fr") return formatAmount(value, currency, "en-US");
 
-  const text = currency === "XOF" || currency === "XAF"
-    ? `${new Intl.NumberFormat("fr-FR", digits).format(value)} FCFA`
-    : new Intl.NumberFormat("fr-FR", { style: "currency", currency, ...digits }).format(value);
+  // Both CFA francs are written FCFA in the shops.
+  const text = formatAmount(value, currency, "fr-FR").replace("F\u202fCFA", "FCFA");
   // One kind of space, so the server and every browser print the same text and a price never wraps.
   return text.replace(/\s/g, "\u00a0");
 }

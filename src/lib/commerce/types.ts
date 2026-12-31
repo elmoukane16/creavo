@@ -1,6 +1,5 @@
 export const ORDER_STATUSES = ["pending", "confirmed", "processing", "shipped", "delivered", "returned", "cancelled", "refunded"] as const;
 export const PAYMENT_STATUSES = ["unpaid", "paid", "refunded"] as const;
-export const CURRENCIES = ["USD", "EUR", "GBP", "MAD", "XOF", "XAF", "GNF", "TZS"] as const;
 
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];

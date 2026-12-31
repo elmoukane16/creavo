@@ -1,13 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { currencyOptions, suggestCurrency, type CurrencySources } from "../src/lib/commerce/currency.ts";
-import { CURRENCIES } from "../src/lib/commerce/types.ts";
+import { suggestCurrency, type CurrencySources } from "../src/lib/commerce/currency.ts";
+import { CURRENCIES, currencyOptions } from "../src/lib/currency.ts";
 
 const none: CurrencySources = { orders: [], stores: [], pages: [], products: [] };
 const pick = (sources: Partial<CurrencySources>, storeId: string | null = null) => suggestCurrency({ ...none, ...sources }, storeId).currency;
 
 test("a new order follows the latest order, whatever the currency", () => {
-  for (const currency of [...CURRENCIES, "NGN"]) {
+  for (const currency of [...Object.keys(CURRENCIES), "KES"]) {
     assert.equal(pick({ orders: [{ currency, storeId: null }, { currency: "USD", storeId: null }], products: [{ currency: "USD" }] }), currency);
   }
 });
@@ -45,6 +45,6 @@ test("with nothing to go by, no currency is assumed", () => {
 });
 
 test("the form offers an order's own currency even when it is not in the usual list", () => {
-  assert.deepEqual(currencyOptions("XAF", ""), [...CURRENCIES]);
-  assert.deepEqual(currencyOptions("NGN", "NGN"), [...CURRENCIES, "NGN"]);
+  assert.deepEqual(currencyOptions("XAF", ""), Object.keys(CURRENCIES));
+  assert.deepEqual(currencyOptions("KES", "KES"), [...Object.keys(CURRENCIES), "KES"]);
 });

@@ -1,16 +1,14 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
+import { formatAmount } from "./currency.ts";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export function formatCurrency(value: number, currency = "USD") {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency,
-    maximumFractionDigits: value % 1 === 0 ? 0 : 2,
-  }).format(value);
+/** How the merchant reads an amount. The two CFA francs show their code: "F CFA" and "FCFA" are too easy to confuse. */
+export function formatCurrency(value: number, currency: string) {
+  return formatAmount(value, currency, "en-US", { code: currency === "XOF" || currency === "XAF" });
 }
 
 export function formatNumber(value: number) {

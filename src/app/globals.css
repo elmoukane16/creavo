@@ -24,6 +24,12 @@
 @layer base {
   html {
     -webkit-font-smoothing: antialiased;
+    --badge-space: 0px;
+  }
+  /* Netlify's Free plan floats its badge over the bottom right 61px of every page. Sales pages keep that space clear while it is there. */
+  html:has(#nl-badge-frame) {
+    --badge-space: 4.25rem;
+    scroll-padding-bottom: var(--badge-space);
   }
   /* Grid items may shrink below their content width, so wide tables scroll instead of stretching the page on phones. */
   .grid > * {

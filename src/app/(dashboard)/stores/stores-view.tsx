@@ -11,11 +11,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
-import { currencyOptions, suggestCurrency } from "@/lib/commerce/currency";
+import { suggestCurrency } from "@/lib/commerce/currency";
 import { deleteStore, listOrders, listStores, saveStore } from "@/lib/commerce/repository";
 import { summarizeOrders } from "@/lib/commerce/summary";
 import { type Order, type Store, type StoreStatus } from "@/lib/commerce/types";
 import { useList } from "@/lib/commerce/use-list";
+import { countryNames, currencyLabel, currencyNote, currencyOf, currencyOptions } from "@/lib/currency";
 import { productRepository } from "@/lib/products";
 import { formatCurrency } from "@/lib/utils";
 
@@ -94,6 +95,7 @@ function StoreForm({ store, isNew: startsNew, orders, stores, onSaved }: { store
   // Settled when the form opens. A new store follows the currency already in use; an existing one keeps its own.
   const [isNew] = React.useState(startsNew);
   const [chosen, setChosen] = React.useState(isNew ? null : store.currency);
+  const [country, setCountry] = React.useState("");
   const [products, setProducts] = React.useState<{ currency: string }[]>([]);
   const wantsProducts = isNew && orders.length === 0;
   React.useEffect(() => {
@@ -104,7 +106,7 @@ function StoreForm({ store, isNew: startsNew, orders, stores, onSaved }: { store
     return () => { open = false; };
   }, [wantsProducts]);
   const suggestion = suggestCurrency({ orders, stores, products, pages: [] }, null);
-  const currency = chosen ?? suggestion.currency;
+  const currency = chosen ?? (country ? currencyOf(country) : suggestion.currency);
   const [saving, setSaving] = React.useState(false);
   const [error, setError] = React.useState("");
 
@@ -129,12 +131,21 @@ function StoreForm({ store, isNew: startsNew, orders, stores, onSaved }: { store
       <div><Label htmlFor="name">Store name</Label><Input id="name" name="name" required maxLength={80} defaultValue={store.name} /></div>
       <div><Label htmlFor="domain">Domain</Label><Input id="domain" name="domain" maxLength={200} placeholder="Optional" defaultValue={store.domain} /></div>
       <div><Label htmlFor="platform">Platform</Label><Input id="platform" name="platform" maxLength={60} placeholder="YouCan, Shopify…" defaultValue={store.platform} /></div>
+      {isNew && (
+        <div className="sm:col-span-2"><Label htmlFor="country">Country you sell in</Label>
+          <Select id="country" value={country} onChange={(e) => setCountry(e.target.value)} aria-describedby="country-hint">
+            <option value="">Not chosen</option>
+            {countryNames.map((c) => <option key={c}>{c}</option>)}
+          </Select>
+          <p id="country-hint" className="mt-1.5 text-[13px] text-muted">Only used to suggest the currency. It is not saved with the store.</p>
+        </div>
+      )}
       <div><Label htmlFor="currency">Currency</Label>
-        <Select id="currency" name="currency" required value={currency} onChange={(e) => setChosen(e.target.value)} aria-describedby={isNew && chosen === null ? "currency-reason" : undefined}>
+        <Select id="currency" name="currency" required value={currency} onChange={(e) => setChosen(e.target.value)} aria-describedby={isNew && (country || chosen === null) ? "currency-reason" : undefined}>
           {!currency && <option value="" disabled>Choose</option>}
-          {currencyOptions(store.currency, currency, ...[...orders, ...stores, ...products].map((x) => x.currency)).map((c) => <option key={c}>{c}</option>)}
+          {currencyOptions(store.currency, currency, ...[...orders, ...stores, ...products].map((x) => x.currency)).map((c) => <option key={c} value={c}>{currencyLabel(c)}</option>)}
         </Select>
-        {isNew && chosen === null && <p id="currency-reason" className="mt-1.5 text-[13px] text-muted">{suggestion.reason}</p>}
+        {isNew && (country || chosen === null) && <p id="currency-reason" className="mt-1.5 text-[13px] text-muted">{country ? currencyNote({ country, currency }) : suggestion.reason}</p>}
       </div>
       <div><Label htmlFor="status">Status</Label><Select id="status" name="status" defaultValue={store.status}><option value="active">Active</option><option value="inactive">Inactive</option></Select></div>
       {error && <p role="alert" className="text-sm text-accent-ink sm:col-span-2">{error}</p>}

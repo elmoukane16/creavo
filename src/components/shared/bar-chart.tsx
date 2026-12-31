@@ -1,6 +1,6 @@
 import { formatCurrency } from "@/lib/utils";
 
-export function BarChart({ data }: { data: { label: string; value: number }[] }) {
+export function BarChart({ data, currency }: { data: { label: string; value: number }[]; currency: string }) {
   const max = Math.max(...data.map((d) => d.value));
   return (
     <div>
@@ -12,7 +12,7 @@ export function BarChart({ data }: { data: { label: string; value: number }[] })
               style={{ height: `${(d.value / max) * 100}%` }}
             />
             <span className="pointer-events-none absolute -top-7 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-ink px-2 py-1 text-[11px] text-white opacity-0 transition-opacity group-hover:opacity-100">
-              {formatCurrency(d.value)}
+              {formatCurrency(d.value, currency)}
             </span>
           </div>
         ))}

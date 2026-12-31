@@ -72,7 +72,7 @@ export function PageView({ page, images, storeName, children }: { page: PageCont
         </div></section>
       )}
 
-      <section id="order" data-order-target className="border-t border-line py-8"><div className={column}>{children}</div></section>
+      <section id="order" data-order-target className="border-t border-line pt-8 pb-[calc(2rem+var(--badge-space))]"><div className={column}>{children}</div></section>
       <OrderBar price={price} note={t.cod} label={t.orderShort} />
     </article>
     </div>

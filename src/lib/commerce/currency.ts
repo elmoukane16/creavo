@@ -1,5 +1,3 @@
-import { CURRENCIES } from "./types.ts";
-
 interface Used { currency: string }
 interface UsedInStore extends Used { storeId: string | null }
 
@@ -39,6 +37,3 @@ export function suggestCurrency({ orders, stores, pages, products }: CurrencySou
       ?? found(shared(stores), "Same as your stores.")
   ) ?? { currency: "", reason: "Choose the currency the buyer pays in." };
 }
-
-/** Everything the form can offer: the usual list plus any other currency in use, so an existing one is never replaced. */
-export const currencyOptions = (...inUse: string[]) => [...new Set<string>([...CURRENCIES, ...inUse.filter(Boolean)])];

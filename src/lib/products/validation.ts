@@ -19,7 +19,7 @@ export interface ProductDraft {
 export type FieldErrors = Partial<Record<keyof ProductDraft, string>>;
 
 export const emptyDraft: ProductDraft = {
-  images: [], name: "", description: "", category: "", sku: "", price: "", compareAtPrice: "", currency: "USD",
+  images: [], name: "", description: "", category: "", sku: "", price: "", compareAtPrice: "", currency: "",
   features: [], benefits: [], targetCountry: "", targetLanguage: "", targetAudience: "", marketingTone: "Friendly",
   status: "active",
 };
@@ -49,10 +49,10 @@ export function validateStep(step: number, d: ProductDraft): FieldErrors {
       if (Number.isNaN(c) || c <= 0) e.compareAtPrice = "Enter a valid compare-at price.";
       else if (!Number.isNaN(price) && c <= price) e.compareAtPrice = "Compare-at price must be higher than the selling price.";
     }
+    if (!d.targetCountry) e.targetCountry = "Choose a target country.";
     if (!d.currency) e.currency = "Choose a currency.";
   }
   if (step === 2) {
-    if (!d.targetCountry) e.targetCountry = "Choose a target country.";
     if (!d.targetLanguage) e.targetLanguage = "Choose the content language.";
     if (d.targetAudience.trim().length < 3) e.targetAudience = "Describe who this product is for.";
     if (!d.marketingTone) e.marketingTone = "Choose a marketing tone.";
@@ -63,7 +63,7 @@ export function validateStep(step: number, d: ProductDraft): FieldErrors {
 /** Which wizard step a field belongs to, used to jump back from the review step. */
 export function stepOfField(field: keyof ProductDraft): number {
   if (field === "images") return 0;
-  if (["targetCountry", "targetLanguage", "targetAudience", "marketingTone"].includes(field)) return 2;
+  if (["targetLanguage", "targetAudience", "marketingTone"].includes(field)) return 2;
   return 1;
 }
 

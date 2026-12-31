@@ -1,5 +1,5 @@
 import type { Product } from "@/lib/products/types";
-import { formatCurrency } from "@/lib/utils";
+import { formatPrice } from "@/lib/storefront/price";
 import type { ConceptId, Scene } from "./types";
 
 export const sceneId = () => `scn_${crypto.randomUUID().replace(/-/g, "").slice(0, 10)}`;
@@ -17,7 +17,7 @@ export function retime(scenes: Scene[], total: number): Scene[] {
 export function storyboardFor(product: Product, concept: ConceptId, imageIds: string[], total: number): Scene[] {
   const lines =
     concept === "showcase" ? product.features.slice(0, 3)
-    : concept === "offer" ? [formatCurrency(product.price, product.currency)]
+    : concept === "offer" ? [formatPrice(product.price, product.currency, /english/i.test(product.targetLanguage) ? "en" : "fr")]
     : product.benefits.slice(0, 3);
   const captions = [product.name, ...lines];
   if (captions.length === 1) captions.push("");

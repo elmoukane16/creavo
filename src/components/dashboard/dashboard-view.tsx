@@ -13,19 +13,16 @@ import type { Order, OrderStatus } from "@/lib/commerce/types";
 import { useDashboard, type DashboardData } from "@/lib/dashboard/use-dashboard";
 import { ordersInPeriod, RANGES, series, type Range } from "@/lib/dashboard/series";
 import { videoTypes } from "@/lib/ugc/options";
-import { cn, formatCurrency, formatDate, formatNumber } from "@/lib/utils";
+import { formatMoney as money } from "@/lib/commerce/money";
+import { formatAmount } from "@/lib/currency";
+import { cn, formatDate, formatNumber } from "@/lib/utils";
 import { NEW_ORDERS_EVENT } from "@/components/layout/notifications-menu";
 import { BarSeries } from "./bar-series";
 
 const card = "min-w-0 rounded-xl border border-line bg-white shadow-xs";
-/** With several currencies in use, their codes are shown: XOF and XAF would otherwise read "F CFA" and "FCFA". */
-function money(value: number, currency: string, mixed: boolean) {
-  if (!mixed) return formatCurrency(value, currency);
-  return new Intl.NumberFormat("en-US", { style: "currency", currency, currencyDisplay: "code", maximumFractionDigits: value % 1 === 0 ? 0 : 2 }).format(value);
-}
 /** From a billion up the full amount no longer fits a card, so it is shortened; the full one is in the tooltip. */
 const headline = (value: number, currency: string, mixed: boolean) => value < 1e9 ? money(value, currency, mixed)
-  : new Intl.NumberFormat("en-US", { style: "currency", currency, currencyDisplay: mixed ? "code" : "symbol", notation: "compact", maximumFractionDigits: 2 }).format(value);
+  : formatAmount(value, currency, "en-US", { code: true, compact: true });
 const plural = (n: number, one: string, many = `${one}s`) => `${formatNumber(n)} ${n === 1 ? one : many}`;
 
 const actions = [

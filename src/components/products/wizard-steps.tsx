@@ -7,7 +7,8 @@ import { Input, Select, Textarea } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ImageUploader } from "./image-uploader";
 import { TagListInput } from "./tag-list-input";
-import { categories, countries, currencies, languages, tones } from "@/lib/products/options";
+import { countryNames, currencyLabel, currencyNote, currencyOptions } from "@/lib/currency";
+import { categories, languages, tones } from "@/lib/products/options";
 import { toPrice, type FieldErrors, type ProductDraft } from "@/lib/products/validation";
 import { formatCurrency } from "@/lib/utils";
 
@@ -29,7 +30,7 @@ export function ImagesStep({ draft, errors, set }: StepProps) {
   );
 }
 
-export function InformationStep({ draft, errors, set }: StepProps) {
+export function InformationStep({ draft, errors, set, saved }: StepProps & { saved?: { currency: string } }) {
   return (
     <div>
       <h2 className="text-lg font-semibold tracking-tight">Product information</h2>
@@ -41,19 +42,30 @@ export function InformationStep({ draft, errors, set }: StepProps) {
         <FormField id="description" label="Description" hint={`${draft.description.length}/2000`} error={errors.description} className="sm:col-span-2">
           <Textarea id="description" value={draft.description} rows={4} placeholder="What it is, what it is made of, who it is for…" onChange={(e) => set("description", e.target.value)} {...inv(errors.description, "description")} />
         </FormField>
-        <FormField id="category" label="Category" required error={errors.category} className="sm:col-span-2">
+        <FormField id="category" label="Category" required error={errors.category}>
           <Select id="category" value={draft.category} onChange={(e) => set("category", e.target.value)} {...inv(errors.category, "category")}>
             <option value="">Select a category</option>
             {categories.map((c) => <option key={c}>{c}</option>)}
           </Select>
         </FormField>
-        <FormField id="currency" label="Currency" required error={errors.currency}>
-          <Select id="currency" value={draft.currency} onChange={(e) => set("currency", e.target.value)} {...inv(errors.currency, "currency")}>
-            {currencies.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
-          </Select>
-        </FormField>
         <FormField id="sku" label="SKU" hint="Optional">
           <Input id="sku" value={draft.sku} maxLength={60} onChange={(e) => set("sku", e.target.value)} />
+        </FormField>
+        <FormField id="targetCountry" label="Target country" required error={errors.targetCountry}>
+          <Select id="targetCountry" value={draft.targetCountry} onChange={(e) => set("targetCountry", e.target.value)} {...inv(errors.targetCountry, "targetCountry")}>
+            <option value="">Select a country</option>
+            {countryNames.map((c) => <option key={c}>{c}</option>)}
+          </Select>
+        </FormField>
+        <FormField id="currency" label="Currency" required error={errors.currency}>
+          <Select
+            id="currency" value={draft.currency} onChange={(e) => set("currency", e.target.value)}
+            aria-invalid={errors.currency ? true : undefined} aria-describedby={errors.currency ? "currency-error currency-note" : "currency-note"}
+          >
+            {!draft.currency && <option value="" disabled>Select a currency</option>}
+            {currencyOptions(saved?.currency ?? "").map((c) => <option key={c} value={c}>{currencyLabel(c)}</option>)}
+          </Select>
+          <p id="currency-note" className="mt-1.5 text-xs text-muted">{currencyNote({ country: draft.targetCountry, currency: draft.currency, saved })}</p>
         </FormField>
         <FormField id="price" label="Selling price" required error={errors.price}>
           <Input id="price" inputMode="decimal" value={draft.price} placeholder="0.00" onChange={(e) => set("price", e.target.value)} {...inv(errors.price, "price")} />
@@ -78,12 +90,6 @@ export function MarketStep({ draft, errors, set }: StepProps) {
       <h2 className="text-lg font-semibold tracking-tight">Target market</h2>
       <p className="mb-6 mt-1 text-sm text-muted">Scripts, captions and pages will be written for this audience and language.</p>
       <div className="grid gap-5 sm:grid-cols-2">
-        <FormField id="targetCountry" label="Target country" required error={errors.targetCountry}>
-          <Select id="targetCountry" value={draft.targetCountry} onChange={(e) => set("targetCountry", e.target.value)} {...inv(errors.targetCountry, "targetCountry")}>
-            <option value="">Select a country</option>
-            {countries.map((c) => <option key={c}>{c}</option>)}
-          </Select>
-        </FormField>
         <FormField id="targetLanguage" label="Content language" required error={errors.targetLanguage}>
           <Select id="targetLanguage" value={draft.targetLanguage} onChange={(e) => set("targetLanguage", e.target.value)} {...inv(errors.targetLanguage, "targetLanguage")}>
             <option value="">Select a language</option>
@@ -153,6 +159,8 @@ export function ReviewStep({ draft, set, goTo }: Pick<StepProps, "draft" | "set"
             <Row k="Name" v={draft.name} />
             <Row k="Description" v={draft.description} />
             <Row k="Category" v={draft.category} />
+            <Row k="Country" v={draft.targetCountry} />
+            <Row k="Currency" v={currencyLabel(draft.currency)} />
             <Row k="Selling price" v={Number.isNaN(price) ? "" : formatCurrency(price, draft.currency)} />
             <Row k="Compare-at price" v={Number.isNaN(compare) ? "" : formatCurrency(compare, draft.currency)} />
             <Row k="Features" v={<Chips items={draft.features} />} />
@@ -161,7 +169,6 @@ export function ReviewStep({ draft, set, goTo }: Pick<StepProps, "draft" | "set"
         </ReviewBlock>
         <ReviewBlock title="Target market" onEdit={() => goTo(2)}>
           <dl className="divide-y divide-line">
-            <Row k="Country" v={draft.targetCountry} />
             <Row k="Language" v={draft.targetLanguage} />
             <Row k="Audience" v={draft.targetAudience} />
             <Row k="Tone" v={draft.marketingTone} />

@@ -17,11 +17,13 @@ export function OrderBar({ price, note, label }: { price: string; note: string; 
     const onScreen = new Set<Element>();
     const observer = new IntersectionObserver((entries) => {
       for (const e of entries) {
-        if (e.isIntersecting) onScreen.add(e.target);
+        // The form counts as soon as it appears; a button only once all of it can be tapped.
+        if (e.target.matches("a") ? e.intersectionRatio >= 0.99 : e.isIntersecting) onScreen.add(e.target);
         else onScreen.delete(e.target);
       }
       setShown(onScreen.size === 0);
-    });
+      // The lowest strip does not count: Netlify's badge floats there (--badge-space in globals.css).
+    }, { rootMargin: "0px 0px -68px 0px", threshold: [0, 0.99] });
     targets.forEach((el) => observer.observe(el));
     return () => observer.disconnect();
   }, []);
@@ -31,7 +33,7 @@ export function OrderBar({ price, note, label }: { price: string; note: string; 
       <div
         inert={!shown}
         className={cn(
-          "absolute inset-x-0 bottom-0 flex items-center justify-between gap-4 border-t border-line bg-white px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] transition duration-200 motion-reduce:transition-none",
+          "absolute inset-x-0 bottom-0 flex items-center justify-between gap-4 border-t border-line bg-white px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom),var(--badge-space))] transition duration-200 motion-reduce:transition-none",
           shown ? "opacity-100" : "translate-y-2 opacity-0",
         )}
       >
