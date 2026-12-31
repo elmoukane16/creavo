@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { AnimatePresence, domAnimation, LazyMotion, m, useReducedMotion } from "framer-motion";
 import { X } from "lucide-react";
 import { SidebarContent } from "./sidebar";
+import { TabBar } from "./tab-bar";
 import { Topbar } from "./topbar";
 import { Button } from "@/components/ui/button";
 import { headerTitles } from "@/config/nav";
@@ -94,9 +95,10 @@ export function DashboardShell({ children, user }: { children: React.ReactNode; 
 
       <div className="min-w-0 lg:pl-(--sidebar,60px)" inert={open}>
         <Topbar onMenuClick={() => setOpen(true)} />
-        <main id="main" tabIndex={-1} className="outline-none mx-auto w-full min-w-0 max-w-7xl overflow-x-clip px-4 pt-6 pb-[max(1.5rem,var(--badge-space))] sm:px-6 sm:pt-8 sm:pb-[max(2rem,var(--badge-space))] lg:px-8">
+        <main id="main" tabIndex={-1} className="outline-none mx-auto w-full min-w-0 max-w-7xl overflow-x-clip px-4 pt-6 pb-(--tab-space) sm:px-6 sm:pt-8 lg:px-8 lg:pb-[max(2rem,var(--badge-space))]">
           {children}
         </main>
+        <TabBar />
       </div>
     </m.div>
     </LazyMotion>

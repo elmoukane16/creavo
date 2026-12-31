@@ -25,12 +25,21 @@
   html {
     -webkit-font-smoothing: antialiased;
     --badge-space: 0px;
+    --tabs-cover: 0px;
+    /* Keeps a field reached with the keyboard clear of what floats at the bottom. */
+    scroll-padding-bottom: max(var(--badge-space), var(--tabs-cover));
   }
   /* Netlify's Free plan floats its badge over the bottom right 61px of every page.
      Whatever reaches the bottom of the screen adds this space, so no button ends up under it. */
   html:has(#nl-badge-frame) {
     --badge-space: 4.25rem;
-    scroll-padding-bottom: var(--badge-space);
+  }
+  /* The phone tab bar sits above the badge: 52px tall, with 8px between it and the page's last button. */
+  html:has([data-tab-bar]) {
+    --tab-space: calc(max(0.75rem, var(--badge-space)) + 3.75rem);
+    @media (width < 64rem) {
+      --tabs-cover: var(--tab-space);
+    }
   }
   /* Grid items may shrink below their content width, so wide tables scroll instead of stretching the page on phones. */
   .grid > * {

@@ -50,6 +50,10 @@ export const headerTitles: Record<string, string> = {
 
 export const allNavItems = navGroups.flatMap((g) => g.items);
 
+/** The tab bar on phones, in order, with names short enough for the smallest screen. */
+export const phoneTabs = ([["/", "Dashboard"], ["/orders", "Orders"], ["/products", "Products"], ["/ugc-studio", "Studio"], ["/landing-pages", "Storefront"]] as const)
+  .map(([href, tab]) => ({ ...allNavItems.find((i) => i.href === href)!, tab }));
+
 export function findNavItem(pathname: string) {
   return [...allNavItems, ownerItem].find((i) => (i.href === "/" ? pathname === "/" : pathname.startsWith(i.href)));
 }
