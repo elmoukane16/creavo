@@ -18,11 +18,11 @@ test("a new shop starts private with a valid address", () => {
 test("everything buyers need is asked for before publishing", () => {
   const s = newStorefront(store);
   assert.equal(missingToPublish(s, { ...store, status: "inactive" }, 0).length, 5);
-  assert.deepEqual(missingToPublish({ ...s, whatsapp: "+221 77", deliveryNote: "x", returnsNote: "y" }, store, 1), []);
+  assert.deepEqual(missingToPublish({ ...s, whatsapp: "+221 77 000 00 00", deliveryNote: "x", returnsNote: "y" }, store, 1), []);
   assert.equal(missingToPublish({ ...s, phone: " ", deliveryNote: " ", returnsNote: "y" }, store, 1).length, 2);
 });
 test("unreadable colours, bad addresses and numbers are refused", () => {
-  for (const patch of [{ accent: "#ffff00" }, { slug: "a" }, { slug: "Été" }, { phone: "call me" }, { whatsapp: "12" }]) assert.equal(shopErrors({ ...newStorefront(store), ...patch }).length, 1, JSON.stringify(patch));
+  for (const patch of [{ accent: "#ffff00" }, { slug: "a" }, { slug: "Été" }, { phone: "call me" }, { whatsapp: "12" }, { whatsapp: "77 000 00 00" }]) assert.equal(shopErrors({ ...newStorefront(store), ...patch }).length, 1, JSON.stringify(patch));
 });
 test("a hidden product always says why", () => {
   assert.equal(hiddenReason(product(), entry(), "XOF"), "");

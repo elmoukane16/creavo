@@ -2,6 +2,7 @@
 import type { Store } from "../commerce/types";
 import type { Product } from "../products/types";
 import { slugify } from "../products/slug.ts";
+import { whatsappLink } from "../crm/summary.ts";
 import type { PageLanguage } from "../storefront/types";
 import { isReadableAccent } from "./colors.ts";
 import { SHOP_SECTIONS, type ShopLayout, type ShopSection } from "./types.ts";
@@ -40,7 +41,7 @@ export function shopErrors(s: Storefront): string[] {
     ...(!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(s.slug) || s.slug.length < 3 || s.slug.length > 60 ? ["The address needs 3 to 60 characters: small letters, numbers and single hyphens."] : []),
     ...(!isReadableAccent(s.accent) ? ["Choose a darker colour: white text on it would be hard to read."] : []),
     ...(s.phone && !PHONE.test(s.phone) ? ["Check the phone number."] : []),
-    ...(s.whatsapp && !PHONE.test(s.whatsapp) ? ["Check the WhatsApp number."] : []),
+    ...(s.whatsapp && !(PHONE.test(s.whatsapp) && whatsappLink(s.whatsapp)) ? ["Start the WhatsApp number with your country code, for example +221."] : []),
   ];
 }
 

@@ -1,4 +1,4 @@
-/** If the site is deployed before migration 0012 is applied, everything that worked before must keep working. */
+/** If the site is deployed before migrations 0012 and 0013 are applied, everything that worked before must keep working. */
 import "./support/app-modules.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -6,7 +6,7 @@ import { createClient } from "@supabase/supabase-js";
 import { ANON_KEY, LOCAL_PASSWORD, OWNER, startLocalSupabase } from "./support/local-supabase.ts";
 import { useClient } from "./support/test-client.ts";
 
-test("the app works on a database without the online shop tables", async (t) => {
+test("the app works on a database without the online shop and CRM tables", async (t) => {
   const local = await startLocalSupabase(0, "0011");
   t.after(() => local.stop());
   process.env.NEXT_PUBLIC_SUPABASE_URL = local.url;
@@ -26,9 +26,15 @@ test("the app works on a database without the online shop tables", async (t) => 
   assert.deepEqual([order.reference, order.orderedOn, order.channel], ["A1", "2026-12-31", undefined]);
   await commerce.saveOrder({ ...order, note: "changed" });
 
+  await commerce.saveOrder({ ...order, id: crypto.randomUUID(), customerContact: "+221 77 000 00 01" });
+  const crm = await import("../src/lib/crm/repository.ts");
+  const [customer] = await crm.listCrmCustomers();
+  assert.deepEqual([customer.name, customer.tags, customer.followUpOn], ["Awa", [], null]);
+  assert.equal((await crm.getCrmCustomer(customer.id))?.phone, "+221 77 000 00 01");
+
   const input = { images: [], name: "Lamp", description: "", price: 5, compareAtPrice: null, currency: "XOF", features: [], benefits: [], category: "Other", targetCountry: "Senegal", targetLanguage: "French", targetAudience: "All", marketingTone: "Friendly", status: "active" as const };
   const lamp = await products.create(input);
   assert.equal((await products.update(lamp.id, { ...input, price: 6 })).price, 6);
   await commerce.deleteStore(store.id);
-  assert.deepEqual([(await commerce.listStores()).length, (await commerce.listOrders())[0].note], [0, "changed"]);
+  assert.deepEqual([(await commerce.listStores()).length, (await commerce.listOrders()).map((o) => o.note).sort()], [0, ["", "changed"]]);
 });

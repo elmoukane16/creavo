@@ -5,4 +5,3 @@ export const STORE_MEDIA = "store-media";
 export const mediaUrl = (path: string) => (!path || /^(https?:|data:|blob:)/.test(path) ? path : `${supabaseUrl}/storage/v1/object/public/${STORE_MEDIA}/${path.split("/").map(encodeURIComponent).join("/")}`);
 
 export const telLink = (phone: string) => `tel:${phone.replace(/[^0-9+]/g, "")}`;
-export const whatsappLink = (phone: string) => `https://wa.me/${phone.replace(/\D/g, "").replace(/^00/, "")}`;

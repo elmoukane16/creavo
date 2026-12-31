@@ -21,7 +21,7 @@ create table if not exists public.storefronts (
   logo_path text not null default '' check (logo_path = '' or logo_path ~ '^[0-9a-f-]{36}/[A-Za-z0-9/_.-]{1,200}$'),
   cover_path text not null default '' check (cover_path = '' or cover_path ~ '^[0-9a-f-]{36}/[A-Za-z0-9/_.-]{1,200}$'),
   phone text not null default '' check (phone = '' or phone ~ '^[0-9+() .-]{6,30}$'),
-  whatsapp text not null default '' check (whatsapp = '' or whatsapp ~ '^[0-9+() .-]{6,30}$'),
+  whatsapp text not null default '' check (whatsapp = '' or whatsapp ~ '^([+]|00)[0-9() .-]{6,28}$'),
   delivery_note text not null default '' check (char_length(delivery_note) <= 1000),
   returns_note text not null default '' check (char_length(returns_note) <= 1000),
   created_at timestamptz not null default now(),

@@ -1,7 +1,7 @@
 import { browserClient } from "@/lib/supabase/client";
 import { supabaseEnabled } from "@/lib/supabase/env";
 import { fromRow, toRow } from "@/lib/supabase/rows";
-import type { Customer, LandingPage } from "./types";
+import type { LandingPage } from "./types";
 
 /** The merchant's own pages and customers. Row Level Security limits every query to the signed-in user. */
 function db() {
@@ -46,11 +46,4 @@ export async function deletePage(id: string) {
 export async function deleteCustomer(id: string) {
   const { error } = await db().from("customers").delete().eq("id", id);
   if (error) throw new Error("Could not delete the customer.");
-}
-
-export async function listCustomers(): Promise<Customer[]> {
-  if (!supabaseEnabled) return [];
-  const { data, error } = await db().from("customers").select("id,name,phone,city,address,created_at").order("created_at", { ascending: false });
-  if (error) throw new Error("Could not load your customers.");
-  return data.map((row) => fromRow<Customer>(row));
 }

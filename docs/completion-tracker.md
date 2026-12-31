@@ -6,30 +6,27 @@ Last updated 2027-01-01. Based on the code, not on plans. "Done" means built and
 
 | Branch | Holds | State |
 |---|---|---|
-| `origin/main` (live) | Core platform, badge fix (`864a039`) | Live |
-| `main` (local) | `94305c5` phone tab bar | Committed, not pushed |
-| `worktree-product-launch` | Phase 1 AI Product Launch | Built, not merged |
-| `phase-2-store-builder` | Phase 2 Full Store Builder, migration `0012` | Being built by another session |
-| `storavid-crm` | CRM with migration `0013`, image ad maker, form-submit fix, this tracker | Built and tested locally |
+| `origin/main` (live) | Core platform, badge fix, phone tab bar (`94305c5`) | Live |
+| `main` (local) | One release: Phase 1, Phase 2, CRM and image ads | Tested together, not pushed |
 
 ## Modules
 
 | # | Module | Status | What is there, and what is missing |
 |---|---|---|---|
 | 1 | Accounts, owner credits, dashboard, navigation, notifications | Live | Missing: French and English dashboard (only buyer pages are bilingual), a full profile page, usage history for merchants |
-| 2 | AI Product Launch | Branch | Photos to product and draft landing page. Needs a free Gemini key added by the owner. Input by URL or video is not built |
+| 2 | AI Product Launch | Local main | Photos to product, draft landing page and optionally an online shop. Needs a free Gemini key added by the owner; real answers are untested. Links are saved, not read |
 | 3 | Product research | Missing | No free source of live market data has been chosen. A manual research workspace with scoring can be built without one |
 | 4 | Product management | Partial, live | Catalog, images, prices, categories, status, search. Missing: variants, offers, duplication, import/export. Sold-out switch is in Phase 2. Product videos are not stored |
-| 5 | Store builder | In progress | Phase 2 |
-| 6 | Multi-product orders | In progress | Phase 2. Live orders hold one product |
-| 7 | CRM | Branch | Profiles, notes, tags, contact history, order history, statistics, groups, follow-ups, call and WhatsApp, CSV import/export. Missing: saved custom groups, reminders sent as notifications, merging two numbers of one person |
+| 5 | Store builder | Local main | Online shop at `/s/<shop>`: home, catalog, search, categories, cart, checkout, two layouts, publishing. Missing: own domain, delivery fees by area, discount codes |
+| 6 | Multi-product orders | Local main | One order with a line per product, prices checked by the database |
+| 7 | CRM | Local main | Profiles, notes, tags, contact history, order history from both channels, statistics, groups, follow-ups, call and WhatsApp, CSV import/export. Missing: saved custom groups, reminders sent as notifications, merging two numbers of one person |
 | 8 | UGC video studio | Interface only | No generation provider is connected; the server answers "not configured". Script generation is not connected either |
 | 9 | Male and female AI avatar video | Not possible free today | No avatar video has been generated or tested. See below |
 | 10 | Product video generator | Interface only | Storyboard screen; no rendering |
-| 11 | Image ads | Partial, branch | Ads drawn in the browser from product photos: three layouts, three sizes, price, pay-on-delivery line, PNG download. No AI generation or free-form image editing |
+| 11 | Image ads | Partial, local main | Ads drawn in the browser from product photos: three layouts, three sizes, price, pay-on-delivery line, PNG download. No AI generation or free-form image editing |
 | 12 | Landing page builder | Live | Templates, copy, offer, FAQ, cash-on-delivery form, preview, publishing. Testimonials section not built |
 | 13 | Media library | Missing | Images are managed per product only |
-| 14 | Orders management | Live | One product per order; multi-product is in Phase 2 |
+| 14 | Orders management | Live | Several products per order come with this release |
 
 ## Avatar video
 
@@ -40,13 +37,11 @@ This stays open until there is revenue or a suitable computer. Check the licence
 
 ## Order of work left
 
-1. Finish Phase 2 (other session).
-2. Merge order: Phase 1, Phase 2, then `storavid-crm`; test the whole journey on a local database.
-3. Product extras: duplication, import/export, offers.
-4. Media library.
-5. Image ads: more templates if wanted.
-6. Research workspace (manual entry and scoring, clearly labelled as not live data).
-7. French and English dashboard, last, because it touches every screen.
+1. Product extras: duplication, import/export, offers.
+2. Media library.
+3. Image ads: more templates if wanted.
+4. Research workspace (manual entry and scoring, clearly labelled as not live data).
+5. French and English dashboard, last, because it touches every screen.
 
 ## Going live (each needs the owner's approval)
 

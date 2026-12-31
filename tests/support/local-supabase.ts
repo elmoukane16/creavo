@@ -158,7 +158,7 @@ export async function startLocalSupabase(port = 0, upTo = "9999") {
           // Named columns are really asked for, so a missing one fails as it does in Supabase.
           const wanted = url.searchParams.get("select") ?? "*";
           const columns = /^[a-z_]+(,[a-z_]+)*$/.test(wanted) ? wanted.split(",").map(ident).join(", ") : "*";
-          sql = `select ${columns} from ${table}${where(url.searchParams, values)}${order.length ? ` order by ${order.join(", ")}` : ""}${url.searchParams.has("limit") ? ` limit ${Number(url.searchParams.get("limit"))}` : ""}`;
+          sql = `select ${columns} from ${table}${where(url.searchParams, values)}${order.length ? ` order by ${order.join(", ")}` : ""}${url.searchParams.has("limit") ? ` limit ${Number(url.searchParams.get("limit"))}` : ""}${url.searchParams.has("offset") ? ` offset ${Number(url.searchParams.get("offset"))}` : ""}`;
         } else if (req.method === "DELETE") {
           sql = `delete from ${table}${where(url.searchParams, values)} returning *`;
         } else {
@@ -171,7 +171,7 @@ export async function startLocalSupabase(port = 0, upTo = "9999") {
           } else {
             values.push(JSON.stringify(records));
             const key = (url.searchParams.get("on_conflict") ?? "id").split(",").map(ident).join(", ");
-            const merge = prefer.includes("resolution=merge-duplicates") ? ` on conflict (${key}) do update set ${cols.map((c) => `${c} = excluded.${c}`).join(", ")}` : "";
+            const merge = prefer.includes("resolution=ignore-duplicates") ? ` on conflict (${key}) do nothing` : prefer.includes("resolution=merge-duplicates") ? ` on conflict (${key}) do update set ${cols.map((c) => `${c} = excluded.${c}`).join(", ")}` : "";
             sql = `insert into ${table} (${cols.join(", ")}) select ${cols.join(", ")} from json_populate_recordset(null::${table}, $1::json)${merge} returning *`;
           }
         }

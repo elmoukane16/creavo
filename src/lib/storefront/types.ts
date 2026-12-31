@@ -41,12 +41,3 @@ export interface PublicPage extends PageContent {
   storeName: string;
   images: string[];
 }
-
-export interface Customer {
-  id: string;
-  name: string;
-  phone: string;
-  city: string;
-  address: string;
-  createdAt: string;
-}

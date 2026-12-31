@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { Search } from "lucide-react";
 import { categoryName, categorySlug, shopLabels } from "@/lib/shop/labels";
-import { mediaUrl, telLink, whatsappLink } from "@/lib/shop/links";
+import { mediaUrl } from "@/lib/shop/links";
 import type { PublicShop } from "@/lib/shop/types";
 import { CartLink } from "./cart-link";
+import { ContactLinks } from "./contact-links";
 
 /** Header and footer around every shop page. Sizes follow the shop's own width, so the builder's phone preview is true. */
 export function ShopFrame({ shop, children }: { shop: PublicShop; children: React.ReactNode }) {
@@ -40,8 +41,7 @@ export function ShopFrame({ shop, children }: { shop: PublicShop; children: Reac
           <div><p className="font-semibold">{shop.name}</p>{shop.tagline && <p className="mt-1 text-muted">{shop.tagline}</p>}</div>
           <div>
             <p className="font-semibold">{t.contact}</p>
-            {shop.phone && <a href={telLink(shop.phone)} className="flex min-h-11 items-center underline underline-offset-4">{t.phone}: {shop.phone}</a>}
-            {shop.whatsapp && <a href={whatsappLink(shop.whatsapp)} target="_blank" rel="noreferrer" className="flex min-h-11 items-center underline underline-offset-4">WhatsApp: {shop.whatsapp}</a>}
+            <ContactLinks shop={shop} />
           </div>
           <div>
             <p className="font-semibold">{t.cod}</p>

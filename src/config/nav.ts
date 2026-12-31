@@ -33,7 +33,7 @@ export const navGroups: NavGroup[] = [
       { label: "Image Studio", href: "/image-studio", icon: ImageIcon, description: "Generate product and ad imagery" },
       { label: "Copywriter", href: "/copywriter", icon: PenLine, description: "Write ads, product pages and emails" },
       { label: "Product descriptions", href: "/product-description", icon: FileText, description: "Generate descriptions from a saved product" },
-      { label: "My stores", href: "/stores", icon: Globe, description: "Connected storefronts and domains" },
+      { label: "My stores", href: "/stores", icon: Globe, description: "Your stores and their online shops" },
       { label: "Customers", href: "/customers", icon: Users, description: "People who ordered from you" },
       { label: "Billing", href: "/billing", icon: CreditCard, description: "Plan, credits and invoices" },
     ],

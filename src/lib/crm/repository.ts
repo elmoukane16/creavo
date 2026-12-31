@@ -10,7 +10,17 @@ function db() {
   return browserClient();
 }
 
-const CUSTOMER_COLUMNS = "id,name,phone,email,city,address,tags,follow_up_on,follow_up_note,created_at";
+const OLD_COLUMNS = "id,name,phone,city,address,created_at";
+const CUSTOMER_COLUMNS = `${OLD_COLUMNS},email,tags,follow_up_on,follow_up_note`;
+
+type Read = PromiseLike<{ data: object[] | null; error: { code?: string } | null }>;
+/** The CRM columns arrive with migration 0013. Until it is applied, customers must still load, without them. */
+async function readCustomers(query: (columns: string) => Read) {
+  const first = await query(CUSTOMER_COLUMNS);
+  if (first.error?.code !== "42703") return first;
+  const { data, error } = await query(OLD_COLUMNS);
+  return { data: data?.map((row) => ({ email: "", tags: [], follow_up_on: null, follow_up_note: "", ...row })) ?? null, error };
+}
 const PAGE = 1000; // the most one request returns
 
 async function all<T>(read: (from: number, to: number) => PromiseLike<{ data: object[] | null; error: unknown }>, message: string) {
@@ -25,7 +35,7 @@ async function all<T>(read: (from: number, to: number) => PromiseLike<{ data: ob
 
 export async function listCrmCustomers(): Promise<CrmCustomer[]> {
   if (!supabaseEnabled) return [];
-  return all<CrmCustomer>((from, to) => db().from("customers").select(CUSTOMER_COLUMNS).order("created_at", { ascending: false }).order("id").range(from, to), "Could not load your customers.");
+  return all<CrmCustomer>((from, to) => readCustomers((columns) => db().from("customers").select(columns).order("created_at", { ascending: false }).order("id").range(from, to).returns<object[]>()), "Could not load your customers.");
 }
 
 /** Every order, so that totals stay right past the first thousand. */
@@ -38,9 +48,9 @@ export async function listCrmOrders(): Promise<Order[]> {
 }
 
 export async function getCrmCustomer(id: string): Promise<CrmCustomer | null> {
-  const { data, error } = await db().from("customers").select(CUSTOMER_COLUMNS).eq("id", id).maybeSingle();
+  const { data, error } = await readCustomers((columns) => db().from("customers").select(columns).eq("id", id).limit(1).returns<object[]>());
   if (error) throw new Error("Could not load this customer.");
-  return data ? fromRow<CrmCustomer>(data) : null;
+  return data?.length ? fromRow<CrmCustomer>(data[0]) : null;
 }
 
 const CHECK = "Check the name, phone number and text lengths, then save again.";
