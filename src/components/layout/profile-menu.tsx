@@ -1,12 +1,12 @@
 "use client";
 
-import { disablePush } from "@/lib/push/client";
 import Link from "next/link";
 import { ChevronDown, CreditCard, LogIn, LogOut, Settings } from "lucide-react";
 import { Dropdown } from "@/components/ui/dropdown";
 import { Avatar } from "@/components/shared/avatar";
 import { useUser } from "@/components/providers/user-provider";
 import { useAccount } from "@/components/providers/account-provider";
+import { signOut } from "./sign-out";
 
 const itemClass = "flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm transition-colors hover:bg-cream/60";
 
@@ -16,12 +16,6 @@ export function ProfileMenu() {
   const name = user.fullName;
   const email = user.email;
 
-  async function signOut() {
-    // A signed-out device must stop receiving this account's orders.
-    await disablePush().catch(() => {});
-    await fetch("/api/auth/sign-out", { method: "POST" });
-    window.location.assign("/sign-in");
-  }
   return (
     <Dropdown label="Account menu" triggerClassName="flex min-h-11 min-w-11 items-center justify-center gap-2.5 rounded-lg px-1 text-left transition-colors hover:bg-cream lg:pr-2" panelClassName="w-64"
       trigger={<>

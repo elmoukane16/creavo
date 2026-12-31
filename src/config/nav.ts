@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, Package, Clapperboard, Film, Globe, ImageIcon, PenLine,
-  LayoutTemplate, FileText, ShieldCheck, Store, ShoppingBag, Users, CreditCard, Settings, type LucideIcon,
+  FileText, ShieldCheck, Store, ShoppingBag, Users, CreditCard, Settings, type LucideIcon,
 } from "lucide-react";
 
 export interface NavItem {
@@ -9,15 +9,9 @@ export interface NavItem {
   icon: LucideIcon;
   description: string;
 }
-/** Announced in the menu, but there is no page to open yet. */
-export interface PlannedItem {
-  label: string;
-  icon: LucideIcon;
-  planned: true;
-}
 export interface NavGroup {
   label?: string;
-  items: (NavItem | PlannedItem)[];
+  items: NavItem[];
 }
 
 export const navGroups: NavGroup[] = [
@@ -28,7 +22,6 @@ export const navGroups: NavGroup[] = [
       { label: "Video Editor", href: "/video-studio", icon: Film, description: "Turn products into cinematic videos" },
       { label: "Products", href: "/products", icon: Package, description: "Manage your catalog and AI assets" },
       { label: "Orders", href: "/orders", icon: ShoppingBag, description: "Track and fulfil customer orders" },
-      { label: "Templates", icon: LayoutTemplate, planned: true },
       { label: "Storefront", href: "/landing-pages", icon: Store, description: "Landing pages your buyers order from" },
       { label: "Settings", href: "/settings", icon: Settings, description: "Profile, brand kit and integrations" },
     ],
@@ -55,7 +48,7 @@ export const headerTitles: Record<string, string> = {
   "/orders": "Call and confirm",
 };
 
-export const allNavItems = navGroups.flatMap((g) => g.items).filter((i): i is NavItem => "href" in i);
+export const allNavItems = navGroups.flatMap((g) => g.items);
 
 export function findNavItem(pathname: string) {
   return [...allNavItems, ownerItem].find((i) => (i.href === "/" ? pathname === "/" : pathname.startsWith(i.href)));
