@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { AlertTriangle, CheckCircle2, LayoutTemplate, Loader2, Package, RefreshCw } from "lucide-react";
+import { AlertTriangle, CheckCircle2, LayoutTemplate, Loader2, Package, RefreshCw, Store as StoreIcon } from "lucide-react";
 import { useUser } from "@/components/providers/user-provider";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -18,6 +18,8 @@ import {
 import { findDuplicates, type Duplicate } from "@/lib/launch/duplicates";
 import { newProgress, saveLaunch, type LaunchPlan } from "@/lib/launch/save";
 import { productRepository } from "@/lib/products";
+import { addToShop } from "@/lib/shop/media";
+import { listStorefronts } from "@/lib/shop/repository";
 import { savePage } from "@/lib/storefront/repository";
 import { ReviewStep } from "./review-step";
 import { StartStep, type SetDraft } from "./start-step";
@@ -34,6 +36,8 @@ export function LaunchFlow() {
 function Launch({ onRestart }: { onRestart: () => void }) {
   const user = useUser();
   const { items: stores } = useList(listStores);
+  const { items: shops } = useList(listStorefronts);
+  const [inShop, setInShop] = React.useState(false);
   const [step, setStep] = React.useState<Step>("start");
   const [draft, setDraft] = React.useState<LaunchDraft>(emptyLaunch);
   const [errors, setErrors] = React.useState<LaunchErrors>({});
@@ -57,6 +61,9 @@ function Launch({ onRestart }: { onRestart: () => void }) {
   const currencyChosen = React.useRef(false);
   const top = React.useRef<HTMLDivElement>(null);
   const storeId = store ?? (stores?.length === 1 ? stores[0].id : "");
+
+  const front = shops?.find((s) => s.storeId === storeId);
+  const shop = front ? { published: front.status === "published", currency: stores?.find((s) => s.id === storeId)?.currency ?? "" } : null;
 
   React.useEffect(() => {
     analysisAvailable().then(setAvailable, () => setAvailable(false));
@@ -120,7 +127,7 @@ function Launch({ onRestart }: { onRestart: () => void }) {
   }
 
   async function run(current: LaunchPlan) {
-    setProblems(await saveLaunch(current, progress, { products: productRepository, assets: assetRepository, savePage, ownerId: user.id }));
+    setProblems(await saveLaunch(current, progress, { products: productRepository, assets: assetRepository, savePage, ownerId: user.id, addToShop }));
   }
 
   async function save() {
@@ -144,6 +151,7 @@ function Launch({ onRestart }: { onRestart: () => void }) {
       plan.current = {
         input: toProductInput(draft), updateId: updateId ?? null, storeId: storeId || null,
         page: { headline: draft.headline.trim(), faq: cleanFaq(draft.faq) }, assets: toAssets(draft, fromAi),
+        shopStoreId: shop && inShop ? storeId : null,
       };
       await run(plan.current);
       show("done");
@@ -180,7 +188,7 @@ function Launch({ onRestart }: { onRestart: () => void }) {
       {step === "review" && (
         <ReviewStep
           draft={draft} errors={errors} set={set} pending={pending} onConfirm={confirm} onConfirmAll={() => setPending(new Set())}
-          duplicates={duplicates} updateId={updateId} onUpdateId={setUpdateId} stores={stores ?? []} storeId={storeId} onStoreId={setStore}
+          duplicates={duplicates} updateId={updateId} onUpdateId={setUpdateId} stores={stores ?? []} storeId={storeId} onStoreId={setStore} shop={shop} inShop={inShop} onInShop={setInShop}
           saving={saving} saveError={saveError} onBack={() => show("start")} onSave={() => void save()}
         />
       )}
@@ -191,7 +199,7 @@ function Launch({ onRestart }: { onRestart: () => void }) {
               {problems.length ? <AlertTriangle className="size-5 text-accent-ink" /> : <CheckCircle2 className="size-5 text-success" />}
               {problems.length ? "Product saved, but something is missing" : "Product saved"}
             </h2>
-            <p className="mt-2 text-sm">“{product.name}” is in your product library{page ? ", with a draft landing page. Buyers cannot see the page until you publish it." : "."}</p>
+            <p className="mt-2 text-sm">“{product.name}” is in your product library{page ? ", with a draft landing page. Buyers cannot see the page until you publish it." : "."}{progress.inShop && " It was also added to your online shop."}</p>
             {problems.length > 0 && (
               <div role="alert" className="mt-4 rounded-lg bg-accent-soft p-4 text-sm text-accent-ink">
                 <p>These parts were not saved. Trying again will not create anything twice.</p>
@@ -201,6 +209,7 @@ function Launch({ onRestart }: { onRestart: () => void }) {
             )}
             <div className="mt-6 flex flex-col gap-3 sm:flex-row">
               {page && <Button asChild><Link href={`/landing-pages/${page.id}`}><LayoutTemplate /> Review landing page</Link></Button>}
+              {progress.inShop && plan.current?.shopStoreId && <Button asChild variant="outline"><Link href={`/stores/${plan.current.shopStoreId}/shop`}><StoreIcon /> Open shop</Link></Button>}
               <Button asChild variant="outline"><Link href={`/products/${product.id}`}><Package /> Open product</Link></Button>
               <Button type="button" variant="ghost" onClick={onRestart} disabled={saving}>Launch another</Button>
             </div>

@@ -164,7 +164,7 @@ export function OrdersView() {
       ) : orders.length === 0 ? (
         <section className={card}>
           <Message title="No orders yet" text="Publish a sales page and share its link. Each order will arrive here, ready for you to call the buyer.">
-            <Button asChild variant="outline"><Link href="/landing-pages">Open Storefront</Link></Button>
+            <Button asChild variant="outline"><Link href="/landing-pages">Open Landing Pages</Link></Button>
           </Message>
         </section>
       ) : (
@@ -314,7 +314,7 @@ function OrderForm({ order, isNew: startsNew, orders, stores, onSaved }: { order
       <div className="sm:col-span-2"><Label htmlFor="note">Note</Label><Input id="note" name="note" maxLength={500} defaultValue={order.note} /></div>
       <div><Label htmlFor="reference">Order number</Label><Input id="reference" name="reference" maxLength={60} placeholder="Optional" defaultValue={order.reference} /></div>
       <div><Label htmlFor="orderedOn">Date</Label><Input id="orderedOn" name="orderedOn" type="date" required defaultValue={order.orderedOn} /></div>
-      <div><Label htmlFor="items">Items</Label><Input id="items" name="items" type="number" min={1} step={1} required defaultValue={order.items} /></div>
+      <div><Label htmlFor="items">Items</Label><Input id="items" name="items" type="number" min={1} step={1} required readOnly={order.channel === "store"} defaultValue={order.items} />{order.channel === "store" && <p className="mt-1 text-xs text-muted">Fixed by what the buyer ordered.</p>}</div>
       <div className="grid grid-cols-[1fr_112px] gap-2">
         <div><Label htmlFor="total">Total</Label><Input id="total" name="total" type="number" min={0} max={9999999999} step="0.01" required defaultValue={order.total || ""} /></div>
         <div><Label htmlFor="currency">Currency</Label><Select id="currency" name="currency" required value={currency} onChange={(e) => setChosen(e.target.value)} aria-describedby={isNew && chosen === null ? "currency-reason" : undefined}>

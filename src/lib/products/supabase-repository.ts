@@ -1,4 +1,6 @@
 import { browserClient } from "@/lib/supabase/client";
+import { listEntries } from "@/lib/shop/repository";
+import { mediaPaths, removePublic, syncProduct } from "@/lib/shop/media";
 import { deleteByIndex, openDb, type StoreName } from "@/lib/db/local-db";
 import type { ProductRepository } from "./repository";
 import { uniqueSlug } from "./slug";
@@ -132,15 +134,20 @@ export class SupabaseProductRepository implements ProductRepository {
     const kept = new Set(images.map((i) => i.path));
     const dropped = (current.images as StoredImage[]).flatMap((i) => (i.path && !kept.has(i.path) ? [i.path] : []));
     if (dropped.length) await db.storage.from(BUCKET).remove(dropped);
-    return (await toProducts(db, [data as Row]))[0];
+    const product = (await toProducts(db, [data as Row]))[0];
+    // The product is saved either way. The shop builder shows when a shop's photos are out of date.
+    await syncProduct(product).catch(() => undefined);
+    return product;
   }
 
   async remove(id: string) {
     const db = browserClient();
+    const shown = await listEntries({ productId: id }).catch(() => []);
     const { data, error } = await db.from("products").delete().eq("id", id).select("images").maybeSingle();
     if (error || !data) throw new Error("Could not delete the product.");
     const paths = (data.images as StoredImage[]).flatMap((i) => (i.path ? [i.path] : []));
     if (paths.length) await db.storage.from(BUCKET).remove(paths);
+    await removePublic(shown.flatMap((e) => mediaPaths(e.media))).catch(() => undefined);
 
     // Studio work for this product still lives in the browser.
     const local = await openDb();

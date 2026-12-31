@@ -7,8 +7,8 @@ import { Input, Label, Select } from "@/components/ui/input";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { dialable, NEXT_STEP, paymentEffect } from "@/lib/commerce/calling";
 import { formatMoney } from "@/lib/commerce/money";
-import { addOrderEvent, listOrderEvents, setOrderStatus } from "@/lib/commerce/repository";
-import { ORDER_FLAGS, ORDER_STATUSES, type Order, type OrderEvent, type OrderStatus } from "@/lib/commerce/types";
+import { addOrderEvent, listOrderEvents, listOrderItems, setOrderStatus } from "@/lib/commerce/repository";
+import { ORDER_FLAGS, ORDER_STATUSES, type Order, type OrderEvent, type OrderItem, type OrderStatus } from "@/lib/commerce/types";
 import { cn, formatDate } from "@/lib/utils";
 
 const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
@@ -50,6 +50,17 @@ export function OrderDetails({ order, storeName, otherOrders, mixed, next, focus
     try { setEvents(await listOrderEvents(order.id)); } catch (e) { setError(e instanceof Error ? e.message : "Could not load."); }
   }, [order.id]);
   React.useEffect(() => { void load(); }, [load]);
+
+  const fromShop = order.channel === "store";
+  const [lines, setLines] = React.useState<OrderItem[] | null>(null);
+  const [linesError, setLinesError] = React.useState("");
+  const loadLines = React.useCallback(async () => {
+    if (!fromShop) return;
+    setLinesError("");
+    try { setLines(await listOrderItems(order.id)); } catch (e) { setLinesError(e instanceof Error ? e.message : "Could not load."); }
+  }, [fromShop, order.id]);
+  React.useEffect(() => { void loadLines(); }, [loadLines]);
+  const linesTotal = lines?.reduce((sum, l) => sum + Math.round(l.unitPrice * 100) * l.quantity, 0);
 
   /** One action at a time: a second tap while the first is being saved does nothing. */
   async function run(action: () => Promise<unknown>, message: string) {
@@ -154,8 +165,21 @@ export function OrderDetails({ order, storeName, otherOrders, mixed, next, focus
         <dl className="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-line pt-4 [&_dd]:break-words [&_dt]:text-[13px] [&_dt]:text-muted">
           <div className="col-span-2"><dt>Deliver to</dt><dd>{[order.address, order.city].filter(Boolean).join(", ") || "No address"}</dd></div>
           {order.note && <div className="col-span-2"><dt>Customer&rsquo;s note</dt><dd>{order.note}</dd></div>}
-          <div><dt>Product</dt><dd>{order.productName || "—"}</dd></div>
-          <div><dt>Quantity</dt><dd>{order.items}</dd></div>
+          {fromShop ? (
+            <div className="col-span-2">
+              <dt>Products ({order.items})</dt>
+              <dd>
+                {linesError ? <span role="alert" className="flex flex-wrap items-center gap-2 text-accent-ink">{linesError} <Button size="sm" variant="outline" onClick={() => void loadLines()}>Try again</Button></span>
+                  : !lines ? "Loading…"
+                  : <ul className="mt-1 space-y-1.5">{lines.map((l) => <li key={l.id} className="flex justify-between gap-4"><span className="min-w-0"><strong>{l.quantity} ×</strong> {l.name}</span><span className="shrink-0 tabular-nums">{formatMoney(l.unitPrice * l.quantity, order.currency, mixed)}</span></li>)}</ul>}
+                {linesTotal !== undefined && linesTotal !== Math.round(order.total * 100) && <p className="mt-1.5 text-[13px] text-muted">Products add up to {formatMoney(linesTotal / 100, order.currency, mixed)}. You changed the total.</p>}
+              </dd>
+            </div>
+          ) : <>
+            <div><dt>Product</dt><dd>{order.productName || "—"}</dd></div>
+            <div><dt>Quantity</dt><dd>{order.items}</dd></div>
+          </>}
+          {order.source === "checkout" && <div><dt>Ordered on</dt><dd>{fromShop ? "Online shop" : "Landing page"}</dd></div>}
           <div><dt>Total</dt><dd className="font-semibold tabular-nums">{formatMoney(order.total, order.currency, mixed)}</dd></div>
           <div><dt>Payment</dt><dd className="capitalize">{order.payment}</dd></div>
           <div><dt>Store</dt><dd>{storeName}</dd></div>

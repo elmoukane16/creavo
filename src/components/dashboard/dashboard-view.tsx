@@ -176,8 +176,8 @@ function Performance({ orders, mixed, published }: { orders: Order[]; mixed: boo
           <h3 className="px-5 pt-5 text-sm font-semibold">Orders</h3>
           {current.length === 0 ? (
             orders.length > 0 ? <Empty title="No orders in this period" text="Choose a longer range to see earlier orders." />
-              : published ? <Empty title="No orders yet" text="Your sales page is live. Share its link, and each order will show here on the day it arrives."><Button asChild variant="outline"><Link href="/landing-pages">Open Storefront</Link></Button></Empty>
-                : <Empty title="No orders yet" text="Publish a sales page and share its link. Each order will show here on the day it arrives."><Button asChild variant="outline"><Link href="/landing-pages">Open Storefront</Link></Button></Empty>
+              : published ? <Empty title="No orders yet" text="Your sales page is live. Share its link, and each order will show here on the day it arrives."><Button asChild variant="outline"><Link href="/landing-pages">Open Landing Pages</Link></Button></Empty>
+                : <Empty title="No orders yet" text="Publish a sales page and share its link. Each order will show here on the day it arrives."><Button asChild variant="outline"><Link href="/landing-pages">Open Landing Pages</Link></Button></Empty>
           ) : (
             <div className="px-5 pb-4">
               <p className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">{formatNumber(current.length)}</p>

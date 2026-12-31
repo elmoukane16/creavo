@@ -78,6 +78,21 @@ test("product launch, from save to order, on the real database rules", async (t)
     assert.equal((await deps.products.get(progress.productId))!.price, 6000);
   });
 
+  await t.test("an approved product joins the shop once, keeping the settings it has there", async () => {
+    const { addToShop } = await import("../src/lib/shop/media.ts");
+    assert.equal((await owner.from("storefronts").insert({ store_id: STORE, slug: "test-shop" })).error, null);
+    const start = () => ({ ...launch.newProgress(), productId: progress.productId });
+    const inShop = plan({ updateId: progress.productId, shopStoreId: STORE });
+    assert.deepEqual(await launch.saveLaunch(inShop, start(), { ...deps, addToShop: async () => { throw new Error("offline"); } }), ["Online shop: offline"]);
+    const again = start();
+    assert.deepEqual(await launch.saveLaunch(inShop, again, { ...deps, addToShop }), []);
+    assert.equal(again.inShop, true);
+    await owner.from("store_products").update({ featured: true }).eq("store_id", STORE);
+    await launch.saveLaunch(inShop, start(), { ...deps, addToShop });
+    const { data } = await owner.from("store_products").select("*");
+    assert.deepEqual(data!.map((e) => [e.product_id, e.featured, e.media]), [[progress.productId, true, []]]);
+  });
+
   await t.test("another merchant sees none of it and cannot overwrite it", async () => {
     for (const table of ["products", "landing_pages", "generated_assets", "stores"]) assert.equal(await count(merchant, table), 0, table);
     useClient(merchant);

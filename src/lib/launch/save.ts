@@ -17,6 +17,8 @@ export interface LaunchPlan {
   storeId: string | null;
   page: { headline: string; faq: Faq[] };
   assets: Omit<AssetInput, "productId">[];
+  /** The online shop to add the product to, if the merchant ticked it. */
+  shopStoreId?: string | null;
 }
 
 export interface LaunchProgress {
@@ -26,6 +28,7 @@ export interface LaunchProgress {
   product: Product | null;
   page: LandingPage | null;
   savedAssets: Set<string>;
+  inShop?: boolean;
 }
 
 export const newProgress = (id: () => string = () => crypto.randomUUID()): LaunchProgress => ({
@@ -37,6 +40,8 @@ export interface LaunchDeps {
   assets: Pick<AssetRepository, "add">;
   savePage: (page: LandingPage) => Promise<void>;
   ownerId: string;
+  /** Adding a product that is already in the shop changes nothing. */
+  addToShop?: (storeId: string, product: Product) => Promise<void>;
 }
 
 /** Everything already on the product stays; new photos are added while there is room. */
@@ -80,6 +85,15 @@ export async function saveLaunch(plan: LaunchPlan, progress: LaunchProgress, dep
       progress.page = page;
     } catch (e) {
       problems.push(`Landing page: ${reason(e)}`);
+    }
+  }
+
+  if (plan.shopStoreId && deps.addToShop && !progress.inShop) {
+    try {
+      await deps.addToShop(plan.shopStoreId, product);
+      progress.inShop = true;
+    } catch (e) {
+      problems.push(`Online shop: ${reason(e)}`);
     }
   }
 

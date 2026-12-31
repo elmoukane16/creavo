@@ -23,7 +23,7 @@ export const navGroups: NavGroup[] = [
       { label: "Video Editor", href: "/video-studio", icon: Film, description: "Turn products into cinematic videos" },
       { label: "Products", href: "/products", icon: Package, description: "Manage your catalog and AI assets" },
       { label: "Orders", href: "/orders", icon: ShoppingBag, description: "Track and fulfil customer orders" },
-      { label: "Storefront", href: "/landing-pages", icon: Store, description: "Landing pages your buyers order from" },
+      { label: "Landing Pages", href: "/landing-pages", icon: Store, description: "One-product pages your buyers order from" },
       { label: "Settings", href: "/settings", icon: Settings, description: "Profile, brand kit and integrations" },
     ],
   },

@@ -28,7 +28,7 @@ export function OrderList({ orders, selectedId, mixed, onOpen }: { orders: Order
                 <span className="block truncate text-[13px] text-muted">{[o.city, formatDate(`${o.orderedOn}T12:00:00`)].filter(Boolean).join(", ")}</span>
               </span>
               <span className="col-start-1 row-start-2 min-w-0 text-[13px] text-muted sm:col-start-auto sm:row-start-auto sm:text-sm sm:text-ink">
-                <span className="block truncate">{o.productName || "No product name"}{o.items > 1 && ` × ${o.items}`}</span>
+                <span className="block truncate">{o.productName || "No product name"}{o.items > 1 && (o.channel === "store" ? ` (${o.items} items)` : ` × ${o.items}`)}</span>
                 <span className="hidden truncate text-[13px] text-muted sm:block">{o.reference || "No order number"}</span>
               </span>
               <span className="text-right tabular-nums">

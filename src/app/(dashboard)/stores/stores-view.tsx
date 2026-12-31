@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { AlertTriangle, ExternalLink, Globe, Plus, Store as StoreIcon, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -18,6 +19,7 @@ import { type Order, type Store, type StoreStatus } from "@/lib/commerce/types";
 import { useList } from "@/lib/commerce/use-list";
 import { countryNames, currencyLabel, currencyNote, currencyOf, currencyOptions } from "@/lib/currency";
 import { productRepository } from "@/lib/products";
+import { listStorefronts } from "@/lib/shop/repository";
 import { formatCurrency } from "@/lib/utils";
 
 const blank = (): Store => ({ id: crypto.randomUUID(), name: "", domain: "", platform: "", currency: "", status: "active" });
@@ -25,6 +27,7 @@ const blank = (): Store => ({ id: crypto.randomUUID(), name: "", domain: "", pla
 export function StoresView() {
   const { items: stores, error, refresh } = useList(listStores);
   const { items: orders } = useList(listOrders);
+  const { items: shops } = useList(listStorefronts);
   const [editing, setEditing] = React.useState<Store | null>(null);
   const [toDelete, setToDelete] = React.useState<Store | null>(null);
   const [busy, setBusy] = React.useState(false);
@@ -46,7 +49,7 @@ export function StoresView() {
 
   return (
     <>
-      <PageHeader title="My Stores" description="The stores you sell through. Automatic syncing is not available yet." actions={<Button onClick={() => setEditing(blank())}><Plus /> Add store</Button>} />
+      <PageHeader title="My Stores" description="The stores you sell through. Build an online shop for any of them." actions={<Button onClick={() => setEditing(blank())}><Plus /> Add store</Button>} />
       {error ? (
         <Card><EmptyState icon={AlertTriangle} title="Could not load your stores" description={error}><Button variant="outline" onClick={() => void refresh()}>Try again</Button></EmptyState></Card>
       ) : stores === null ? (
@@ -70,7 +73,17 @@ export function StoresView() {
                   <div><dt className="text-xs text-muted">Orders</dt><dd className="mt-0.5 font-semibold">{orders ? summary.count : "…"}</dd></div>
                   <div><dt className="text-xs text-muted">Paid revenue</dt><dd className="mt-0.5 font-semibold">{summary.revenue.length ? summary.revenue.map((r) => formatCurrency(r.total, r.currency)).join(" · ") : "—"}</dd></div>
                 </dl>
-                <div className="mt-5 flex gap-2">
+                {(() => {
+                  const shop = shops?.find((x) => x.storeId === s.id);
+                  const open = shop?.status === "published" && s.status === "active";
+                  return (
+                    <div className="mt-5 flex gap-2">
+                      <Button asChild size="sm" className="flex-1"><Link href={`/stores/${s.id}/shop`}><StoreIcon /> {shop ? "Edit shop" : "Build shop"}</Link></Button>
+                      {open && <Button asChild variant="outline" size="sm"><a href={`/s/${shop.slug}`} target="_blank" rel="noreferrer" aria-label={`Open the online shop of ${s.name}`}><ExternalLink /> Open</a></Button>}
+                    </div>
+                  );
+                })()}
+                <div className="mt-2 flex gap-2">
                   <Button variant="outline" size="sm" className="flex-1" onClick={() => setEditing(s)}>Edit</Button>
                   {link && <Button asChild variant="ghost" size="sm"><a href={link} target="_blank" rel="noopener noreferrer" aria-label={`Visit ${s.name}`}><ExternalLink /></a></Button>}
                   <Button variant="ghost" size="sm" aria-label={`Delete ${s.name}`} onClick={() => { setDeleteError(null); setToDelete(s); }}><Trash2 /></Button>
@@ -84,7 +97,7 @@ export function StoresView() {
         {editing && <StoreForm key={editing.id} store={editing} isNew={!stores?.some((s) => s.id === editing.id)} orders={orders ?? []} stores={stores ?? []} onSaved={async () => { close(); await refresh(); }} />}
       </Dialog>
       <ConfirmDialog
-        open={toDelete !== null} title="Delete this store?" description={`${toDelete?.name} will be removed. Its orders are kept, without a store. Pages published under it are taken offline until you choose another.`}
+        open={toDelete !== null} title="Delete this store?" description={`${toDelete?.name} will be removed. Its orders are kept, without a store. Its online shop closes, and pages published under it are taken offline until you choose another.`}
         busy={busy} error={deleteError} onConfirm={() => void confirmDelete()} onCancel={() => setToDelete(null)}
       />
     </>

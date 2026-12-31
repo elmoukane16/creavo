@@ -1,7 +1,9 @@
 import { browserClient } from "@/lib/supabase/client";
 import { supabaseEnabled } from "@/lib/supabase/env";
 import { fromRow, toRow } from "@/lib/supabase/rows";
-import type { NewOrder, Order, OrderEvent, OrderStatus, Store } from "./types";
+import { mediaPaths, removePublic } from "@/lib/shop/media";
+import { getStorefront, listEntries } from "@/lib/shop/repository";
+import type { NewOrder, Order, OrderEvent, OrderItem, OrderStatus, Store } from "./types";
 
 /**
  * Stores and orders live only in the database: there is no browser fallback to fill with stand-ins.
@@ -30,17 +32,19 @@ export async function saveStore(store: Store) {
   if (error) throw new Error("Could not save the store.");
 }
 
-/** Its orders are kept, without a store. */
+/** Its orders are kept, without a store. Its shop closes and the shop's public photos are deleted. */
 export async function deleteStore(id: string) {
+  const [shop, entries] = await Promise.all([getStorefront(id).catch(() => null), listEntries({ storeId: id }).catch(() => [])]);
   const { error } = await db().from("stores").delete().eq("id", id);
   if (error) throw new Error("Could not delete the store.");
+  await removePublic([shop?.logoPath ?? "", shop?.coverPath ?? "", ...entries.flatMap((e) => mediaPaths(e.media))]).catch(() => undefined);
 }
 
 export async function listOrders(): Promise<Order[]> {
   if (!supabaseEnabled) return [];
   const { data, error } = await db()
     .from("orders")
-    .select("id,store_id,reference,customer_name,customer_contact,items,total,currency,status,payment,ordered_on,city,address,note,product_name,page_id,source,flags,seen_at")
+    .select("id,store_id,reference,customer_name,customer_contact,items,total,currency,status,payment,ordered_on,city,address,note,product_name,page_id,source,channel,flags,seen_at")
     .order("ordered_on", { ascending: false })
     .order("created_at", { ascending: false });
   if (error) throw new Error("Could not load your orders.");
@@ -78,6 +82,12 @@ export async function setOrderStatus(id: string, status: OrderStatus) {
   const patch = { status, ...(status === "delivered" ? { payment: "paid" } : status === "refunded" ? { payment: "refunded" } : {}) };
   const { error } = await db().from("orders").update(patch).eq("id", id);
   if (error) throw new Error("Could not update the order.");
+}
+
+export async function listOrderItems(orderId: string): Promise<OrderItem[]> {
+  const { data, error } = await db().from("order_items").select("id,product_id,name,unit_price,quantity").eq("order_id", orderId).order("position");
+  if (error) throw new Error("Could not load the products of this order.");
+  return data.map((row) => { const item = fromRow<OrderItem>(row); return { ...item, unitPrice: Number(item.unitPrice) }; });
 }
 
 export async function listOrderEvents(orderId: string): Promise<OrderEvent[]> {

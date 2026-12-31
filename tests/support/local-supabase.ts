@@ -102,6 +102,10 @@ export async function startLocalSupabase(port = 0) {
           const file = files.get([third, ...more].join("/"));
           return file ? res.writeHead(200, { "Content-Type": file.type, ...cors }).end(file.body) : send(404, {});
         }
+        if (kind === "object" && second === "public") {
+          const file = files.get([third, ...more].join("/"));
+          return file ? res.writeHead(200, { "Content-Type": file.type, "Cache-Control": "max-age=31536000", ...cors }).end(file.body) : send(404, {});
+        }
         if (kind === "object" && second === "sign") {
           const visible = new Set((await asCaller((tx) => tx.query<{ name: string }>("select name from storage.objects where bucket_id = $1", [third]))).rows.map((r) => r.name));
           return send(200, (json().paths as string[]).map((path) => (visible.has(path) ? { path, error: null, signedURL: `/object/sign/${third}/${path}?token=local` } : { path, error: "Not found", signedURL: null })));

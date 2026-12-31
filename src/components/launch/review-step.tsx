@@ -61,11 +61,13 @@ function Questions({ draft, set }: { draft: LaunchDraft; set: SetDraft }) {
   );
 }
 
-export function ReviewStep({ draft, errors, set, pending, onConfirm, onConfirmAll, duplicates, updateId, onUpdateId, stores, storeId, onStoreId, saving, saveError, onBack, onSave }: {
+export function ReviewStep({ draft, errors, set, pending, onConfirm, onConfirmAll, duplicates, updateId, onUpdateId, stores, storeId, onStoreId, shop, inShop, onInShop, saving, saveError, onBack, onSave }: {
   draft: LaunchDraft; errors: LaunchErrors; set: SetDraft;
   pending: ReadonlySet<ReviewField>; onConfirm: (f: ReviewField) => void; onConfirmAll: () => void;
   duplicates: Duplicate[]; updateId: string | null | undefined; onUpdateId: (id: string | null) => void;
   stores: Store[]; storeId: string; onStoreId: (id: string) => void;
+  /** The chosen store's online shop, if it has one. */
+  shop: { published: boolean; currency: string } | null; inShop: boolean; onInShop: (v: boolean) => void;
   saving: boolean; saveError: string; onBack: () => void; onSave: () => void;
 }) {
   const mark = { pending, onConfirm };
@@ -176,6 +178,12 @@ export function ReviewStep({ draft, errors, set, pending, onConfirm, onConfirmAl
                   {stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                 </Select>
               </FormField>
+            )}
+            {shop && (
+              <div className="rounded-lg border border-line p-4">
+                <label className="flex items-start gap-3 text-sm font-medium"><input type="checkbox" checked={inShop} onChange={(e) => onInShop(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-accent-ink" /> Also add it to this store&apos;s online shop</label>
+                {inShop && <p className="mt-2 pl-8 text-sm text-muted">{shop.currency !== draft.currency ? `Buyers will not see it: it is priced in ${draft.currency}, and this store sells in ${shop.currency}.` : shop.published ? "The shop is open, so buyers can order it as soon as you approve." : "The shop is still a draft, so buyers do not see it yet."}</p>}
+              </div>
             )}
           </div>
         </CardContent>

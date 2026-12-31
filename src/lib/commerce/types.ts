@@ -34,11 +34,16 @@ export interface Order {
   productName?: string;
   pageId?: string | null;
   source?: "manual" | "checkout";
+  /** "store" for an order from an online shop, whose products are listed in order_items. */
+  channel?: "" | "store";
   /** Reasons to check an order by phone before shipping. */
   flags?: string[];
   /** When the merchant first opened a checkout order; null while it is unread. */
   seenAt?: string | null;
 }
+
+/** One product of an online shop order, with the name and price it had when it was ordered. */
+export interface OrderItem { id: string; productId: string | null; name: string; unitPrice: number; quantity: number }
 
 /** One line of an order's history: written by the database, or a note or call added by the merchant. */
 export interface OrderEvent {
