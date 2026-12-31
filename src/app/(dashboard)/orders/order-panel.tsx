@@ -33,7 +33,7 @@ export function OrderPanel({ wide, openId, covered, onClose, children }: {
 
   if (wide) {
     return (
-      <aside ref={aside} aria-label="Order details" className="sticky top-[84px] max-h-[calc(100dvh-104px)] min-w-0 overflow-y-auto rounded-xl border border-line bg-white shadow-xs [scrollbar-width:thin]">
+      <aside ref={aside} aria-label="Order details" className="sticky top-[84px] max-h-[calc(100dvh-84px-max(20px,var(--badge-space)))] min-w-0 overflow-y-auto rounded-xl border border-line bg-white shadow-xs [scrollbar-width:thin]">
         {children}
       </aside>
     );

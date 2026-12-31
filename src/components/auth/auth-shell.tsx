@@ -3,7 +3,7 @@ import { Logo } from "@/components/layout/logo";
 
 export function AuthShell({ title, intro, children }: { title: string; intro: string; children: React.ReactNode }) {
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center bg-cream px-4 py-10">
+    <main className="flex min-h-dvh flex-col items-center justify-center bg-cream px-4 pt-10 pb-[max(2.5rem,var(--badge-space))]">
       <div className="w-full max-w-sm">
         <div className="rounded-2xl border border-line bg-white p-6 sm:p-8">
           <Logo />

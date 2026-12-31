@@ -81,7 +81,7 @@ export function SidebarContent({ collapsed = false, onNavigate }: { collapsed?: 
         ))}
       </nav>
 
-      <div className="shrink-0 space-y-0.5 border-t border-white/10 px-2 py-2">
+      <div className="shrink-0 space-y-0.5 border-t border-white/10 px-2 pt-2 pb-2 max-sm:pb-[max(0.5rem,var(--badge-space))]">
         <Link href="/billing" onClick={onNavigate} title={collapsed ? `Credits: ${credits}` : undefined} className={cn(row, idle)}>
           <Coins aria-hidden />
           <span className={label}>Credits</span>

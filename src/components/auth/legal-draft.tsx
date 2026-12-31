@@ -4,7 +4,7 @@ import { Logo } from "@/components/layout/logo";
 /** Plain layout for the legal pages while their final text is unwritten. */
 export function LegalDraft({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <main className="mx-auto min-h-dvh max-w-2xl px-4 py-10">
+    <main className="mx-auto min-h-dvh max-w-2xl px-4 pt-10 pb-[max(2.5rem,var(--badge-space))]">
       <Logo />
       <h1 className="mt-10 text-2xl font-semibold tracking-tight">{title}</h1>
       <p className="mt-4 rounded-lg bg-accent-soft p-3 text-sm text-accent-ink">Draft. The final {title} has not been published yet.</p>
