@@ -15,7 +15,7 @@ Last updated 2027-01-01. Based on the code, not on plans. "Done" means built and
 |---|---|---|---|
 | 1 | Accounts, owner credits, dashboard, navigation, notifications | Live | Missing: French and English dashboard (only buyer pages are bilingual), a full profile page, usage history for merchants |
 | 2 | AI Product Launch | Local main | Photos to product, draft landing page and optionally an online shop. Needs a free Gemini key added by the owner; real answers are untested. Links are saved, not read |
-| 3 | Product research | Missing | No free source of live market data has been chosen. A manual research workspace with scoring can be built without one |
+| 3 | Product research | Built, branch `module/product-research` | Research per product and country for seven countries: problem, buyers, costs, profit, a score out of 100 with its rules shown, and sources with links. Demand and competition count only with a source. Country facts come from the World Bank (free, no key). Saves to Products as a draft. Ad libraries, marketplaces and Google Trends open as links: they block automatic reading, so STORAVID does not search them itself. Needs migration `0014` |
 | 4 | Product management | Partial, live | Catalog, images, prices, categories, status, search. Missing: variants, offers, duplication, import/export. Sold-out switch is in Phase 2. Product videos are not stored |
 | 5 | Store builder | Local main | Online shop at `/s/<shop>`: home, catalog, search, categories, cart, checkout, two layouts, publishing. Missing: own domain, delivery fees by area, discount codes |
 | 6 | Multi-product orders | Local main | One order with a line per product, prices checked by the database |
@@ -40,13 +40,13 @@ This stays open until there is revenue or a suitable computer. Check the licence
 1. Product extras: duplication, import/export, offers.
 2. Media library.
 3. Image ads: more templates if wanted.
-4. Research workspace (manual entry and scoring, clearly labelled as not live data).
+4. ~~Research workspace~~ Built.
 5. French and English dashboard, last, because it touches every screen.
 
 ## Going live (each needs the owner's approval)
 
 1. Back up the production database.
-2. Apply migrations in number order: `0012` (Phase 2), then `0013`. Apply before deploying: the new Customers page
+2. Apply migrations in number order: `0012` (Phase 2), `0013` (CRM), then `0014` (research). Apply before deploying: the new Customers page
    needs the new columns.
 3. Merge and push `main`; Netlify deploys automatically (15 credits per production deploy).
 4. Check on the live site: sign in, customers, one test order on a landing page and in a shop.

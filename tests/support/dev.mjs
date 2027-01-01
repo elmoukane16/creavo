@@ -1,5 +1,5 @@
 /**
- * TEST ONLY. Runs STORAVID against the local stand-ins: node tests/support/dev.mjs [--no-ai] [--port 3210] [--built]
+ * TEST ONLY. Runs STORAVID against the local stand-ins: node tests/support/dev.mjs [--no-ai] [--port 3210] [--db-port 54399] [--built]
  * --built runs the last production build instead; build it with NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54399 and
  * NEXT_PUBLIC_SUPABASE_ANON_KEY=local-anon-key, because those two are fixed at build time.
  * Nothing here can reach the production database: every Supabase setting is replaced before the app starts.
@@ -9,9 +9,10 @@ import { spawn } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { ANON_KEY, OWNER, SERVICE_KEY, startLocalSupabase } from "./local-supabase.ts";
 
-const port = process.argv.includes("--port") ? process.argv[process.argv.indexOf("--port") + 1] : "3210";
+const option = (name, other) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : other);
+const port = option("--port", "3210");
 const ai = !process.argv.includes("--no-ai");
-const supabase = await startLocalSupabase(54399);
+const supabase = await startLocalSupabase(Number(option("--db-port", 54399)));
 console.log(`Local Supabase stand-in: ${supabase.url}`);
 const standIn = pathToFileURL(fileURLToPath(new URL("./gemini-stand-in.mjs", import.meta.url))).href;
 const app = spawn(process.execPath, ["node_modules/next/dist/bin/next", process.argv.includes("--built") ? "start" : "dev", "-p", port], {
