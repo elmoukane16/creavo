@@ -89,7 +89,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
         {error && <Notice tone="danger">{tr(error)}</Notice>}
         <Button type="submit" variant="accent" size="lg" className="w-full" disabled={busy || !hydrated}>
           {busy && <Loader2 className="animate-spin" />}
-          {submitLabel[mode]}
+          {tr(submitLabel[mode])}
         </Button>
       </form>
       <p className={cn("flex flex-wrap gap-x-4 gap-y-2 text-sm", mode === "sign-in" ? "justify-between" : "justify-center")}>

@@ -8,7 +8,7 @@ export const metadata = { title: "Sign in", appleWebApp: homeScreen };
 
 export default function SignInPage() {
   return (
-    <AppBoundary><script dangerouslySetInnerHTML={{ __html: WATCH }} /><AuthShell title="Welcome to STORAVID" intro="Your all-in-one AI-powered commerce platform.">
+    <AppBoundary><script dangerouslySetInnerHTML={{ __html: WATCH }} /><AuthShell title="Welcome to STORAVID" intro="Your products, orders and customers in one place.">
       <AuthForm mode="sign-in" />
     </AuthShell><AppReady /></AppBoundary>
   );

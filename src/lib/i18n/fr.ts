@@ -1652,7 +1652,7 @@ export const fr: Record<string, string> = {
   "You have no products yet.": "Vous n’avez pas encore de produits.",
   "You may already have this product": "Vous avez peut-être déjà ce produit",
   "YouCan, Shopify…": "YouCan, Shopify…",
-  "Your all-in-one AI-powered commerce platform.": "Votre plateforme de commerce tout-en-un, assistée par IA.",
+  "Your products, orders and customers in one place.": "Produits, commandes et clients au même endroit.",
   "Your brand": "Votre marque",
   "Your copy will appear here": "Votre texte apparaîtra ici",
   "Your credit balance, credit history and usage.": "Votre solde de crédits, leur historique et leur utilisation.",
