@@ -17,6 +17,8 @@ import { productRepository } from "@/lib/products";
 import { useProducts } from "@/lib/products/use-products";
 import type { Product, ProductStatus } from "@/lib/products/types";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
+import { supabaseEnabled } from "@/lib/supabase/env";
+import { CsvTools } from "./csv-tools";
 import { ProductActions } from "./product-actions";
 import { ProductCard } from "./product-card";
 import { ProductImage } from "./product-image";
@@ -85,13 +87,14 @@ export function ProductsView() {
   const banner = <ImportLocalBanner onDone={() => void refresh()} />;
 
   const all = products ?? [];
+  const tools = supabaseEnabled && <CsvTools products={all} onImported={refresh} />;
   if (all.length === 0) {
     return (
       <>
       {banner}
       <Card>
         <EmptyState icon={Package} title="Create your first product" description="STORAVID works product-first: save a product once, then generate videos, images, copy and landing pages from it.">
-          <Button asChild variant="accent"><Link href="/products/new"><Plus /> Add product</Link></Button>
+          <div className="flex flex-wrap justify-center gap-2"><Button asChild variant="accent"><Link href="/products/new"><Plus /> Add product</Link></Button>{tools}</div>
         </EmptyState>
       </Card>
       </>
@@ -104,6 +107,7 @@ export function ProductsView() {
   return (
     <>
       {banner}
+      {tools && <div className="mb-4 flex flex-wrap gap-2">{tools}</div>}
       {notice && (
         <p role="status" className="mb-4 flex items-center gap-2 rounded-lg bg-success-soft px-3 py-2 text-sm text-success"><CheckCircle2 className="size-4" /> {notice}</p>
       )}
