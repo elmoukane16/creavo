@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { AlertTriangle, ExternalLink, Globe, Plus, Store as StoreIcon, Trash2 } from "lucide-react";
+import { AlertTriangle, ExternalLink, FileSpreadsheet, Globe, Plus, Store as StoreIcon, Trash2 } from "lucide-react";
 import { useT } from "@/lib/i18n/use-t";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -21,6 +21,7 @@ import { useList } from "@/lib/commerce/use-list";
 import { countryNames, currencyLabel, currencyNote, currencyOf, currencyOptions } from "@/lib/currency";
 import { productRepository } from "@/lib/products";
 import { listStorefronts } from "@/lib/shop/repository";
+import { listConnections } from "@/lib/sheets/client";
 import { formatCurrency } from "@/lib/utils";
 
 const blank = (): Store => ({ id: crypto.randomUUID(), name: "", domain: "", platform: "", currency: "", status: "active" });
@@ -30,6 +31,7 @@ export function StoresView() {
   const { items: stores, error, refresh } = useList(listStores);
   const { items: orders } = useList(listOrders);
   const { items: shops } = useList(listStorefronts);
+  const { items: sheets } = useList(listConnections);
   const [editing, setEditing] = React.useState<Store | null>(null);
   const [toDelete, setToDelete] = React.useState<Store | null>(null);
   const [busy, setBusy] = React.useState(false);
@@ -85,6 +87,7 @@ export function StoresView() {
                     </div>
                   );
                 })()}
+                <Button asChild variant="outline" size="sm" className="mt-2"><Link href={`/integrations/google-sheets?store=${s.id}`}><FileSpreadsheet /> {sheets?.some((c) => c.storeId === s.id) ? tr("See its Google Sheet") : tr("Connect a Google Sheet")}</Link></Button>
                 <div className="mt-2 flex gap-2">
                   <Button variant="outline" size="sm" className="flex-1" onClick={() => setEditing(s)}>{tr("Edit")}</Button>
                   {link && <Button asChild variant="ghost" size="sm"><a href={link} target="_blank" rel="noopener noreferrer" aria-label={tr("Visit {name}", { name: s.name })}><ExternalLink /></a></Button>}

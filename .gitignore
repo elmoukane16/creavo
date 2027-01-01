@@ -14,3 +14,7 @@ next-env.d.ts
 
 # Local Netlify folder
 .netlify
+
+# The Google key: never in Git
+/secrets/
+*service-account*.json

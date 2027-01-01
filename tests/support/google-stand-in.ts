@@ -106,3 +106,14 @@ export async function startGoogle(port = 0) {
     stop: () => new Promise<void>((done) => { server.closeAllConnections(); server.close(() => done()); }),
   };
 }
+
+/** Does what pg_net does online: carries what the database asks for to the app, after the order is saved. */
+export async function carryCalls(db: { exec: (sql: string) => Promise<unknown>; query: (sql: string) => Promise<{ rows: unknown[] }> }, app: () => string) {
+  await db.exec(`create schema net; create table net.calls (url text, body jsonb, secret text);
+    create function net.http_post(url text, body jsonb, headers jsonb, timeout_milliseconds integer) returns bigint language sql security definer as $$ insert into net.calls values (url, body, headers->>'x-hook-secret'); select 1::bigint $$;
+    grant usage on schema net to public;`);
+  setInterval(async () => {
+    const { rows } = await db.query("delete from net.calls returning *").catch(() => ({ rows: [] }));
+    for (const c of rows as { url: string; body: object; secret: string }[]) void fetch(app() + new URL(c.url).pathname, { method: "POST", headers: { "content-type": "application/json", "x-hook-secret": c.secret }, body: JSON.stringify(c.body) }).catch(() => {});
+  }, 500).unref();
+}

@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, Package, Clapperboard, Film, Globe, ImageIcon, PenLine,
-  FileText, ShieldCheck, Store, ShoppingBag, Users, CreditCard, Settings, Rocket, Telescope, Images, BarChart3, type LucideIcon,
+  FileText, ShieldCheck, Store, ShoppingBag, Users, CreditCard, Settings, Rocket, Telescope, Images, BarChart3, Plug, type LucideIcon,
 } from "lucide-react";
 import { isHidden } from "./hidden.ts";
 
@@ -39,6 +39,7 @@ const everyGroup: NavGroup[] = [
       { label: "Product descriptions", href: "/product-description", icon: FileText, description: "Generate descriptions from a saved product" },
       { label: "My stores", href: "/stores", icon: Globe, description: "Your stores and their online shops" },
       { label: "Customers", href: "/customers", icon: Users, description: "People who ordered from you" },
+      { label: "Integrations", href: "/integrations/google-sheets", icon: Plug, description: "Send your orders to Google Sheets" },
       { label: "Billing", href: "/billing", icon: CreditCard, description: "Plan, credits and invoices" },
     ],
   },

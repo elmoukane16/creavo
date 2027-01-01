@@ -5,14 +5,17 @@ Mise en ligne une seule fois, quand le message est « PUBLIE LE LOT ». Avant : 
 Exception : un bug grave en ligne. Prévenir, ne pas publier seul.
 
 ## Tâches
-- [ ] 1. Intégrations > Google Sheets (en cours)
+- [x] 1. Intégrations > Google Sheets : construit et testé en local avec un faux Google (323 tests, 26 étapes dans Edge)
+  - [ ] Essai avec le vrai Google : attend la clé du compte de service, dans `D:\storavid-secrets\google.json` (hors Git)
 - [ ] Thèmes (demande à venir)
 - [ ] E-mails (demande à venir)
 - [ ] Texte de partage du site : il parle encore d'IA et de vidéos, outils cachés (proposé, à confirmer)
 
 ## À faire au lancement du lot
-1. Base en ligne : lancer `supabase/migrations/0017_google_sheets.sql` (après sauvegarde).
+1. Base en ligne : lancer `supabase/migrations/0017_google_sheets.sql` (après sauvegarde, avec l'accord du propriétaire). Vérifier que `pg_cron` est actif : il relance les envois toutes les 5 minutes.
 2. Netlify : ajouter `GOOGLE_SERVICE_ACCOUNT_JSON` (la clé, saisie par le propriétaire).
 3. Annoncer crédits restants et coût, puis publier une seule fois.
 
 ## Journal
+- 2027-01-01 : étape 1, base de données, connexion à Google et envoi à sens unique.
+- 2027-01-01 : étape 2, page, raccourci dans chaque boutique, français et anglais, test à deux comptes. Captures : `D:\storavid\google-sheets`.

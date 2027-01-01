@@ -185,6 +185,7 @@ create or replace function public.sheet_start(p_owner uuid, p_sheet text) return
 language plpgsql set search_path = public as $$
 declare proof public.sheet_proofs;
 begin
+  if exists (select 1 from public.sheet_claims where spreadsheet_id = p_sheet and owner_id = p_owner) then return '{"owned": true}'; end if;
   insert into public.sheet_proofs (owner_id, spreadsheet_id, code)
   values (p_owner, p_sheet, 'STORAVID-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 12)))
   on conflict (owner_id, spreadsheet_id) do update

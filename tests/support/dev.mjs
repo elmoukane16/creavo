@@ -7,6 +7,7 @@
  */
 import { spawn } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { carryCalls, startGoogle } from "./google-stand-in.ts";
 import { ANON_KEY, OWNER, SERVICE_KEY, startLocalSupabase } from "./local-supabase.ts";
 
 const option = (name, other) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : other);
@@ -14,13 +15,18 @@ const port = option("--port", "3210");
 const ai = !process.argv.includes("--no-ai");
 const supabase = await startLocalSupabase(Number(option("--db-port", 54399)));
 console.log(`Local Supabase stand-in: ${supabase.url}`);
+// A stand-in for Google Sheets too. What the database sends with pg_net online is carried to the app here.
+const google = await startGoogle(Number(option("--google-port", 54398)));
+await carryCalls(supabase.db, () => `http://localhost:${port}`);
+const googleFetch = pathToFileURL(fileURLToPath(new URL("./google-fetch.mjs", import.meta.url))).href;
 const standIn = pathToFileURL(fileURLToPath(new URL("./gemini-stand-in.mjs", import.meta.url))).href;
 const app = spawn(process.execPath, ["node_modules/next/dist/bin/next", process.argv.includes("--built") ? "start" : "dev", "-p", port], {
   stdio: "inherit",
   env: {
     ...process.env, NEXT_PUBLIC_SUPABASE_URL: supabase.url, NEXT_PUBLIC_SUPABASE_ANON_KEY: ANON_KEY, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "",
     SUPABASE_SERVICE_ROLE_KEY: SERVICE_KEY, OWNER_USER_ID: OWNER.id,
-    GEMINI_API_KEY: ai ? "local-stand-in" : "", ...(ai ? { NODE_OPTIONS: `--import ${standIn}` } : {}),
+    GEMINI_API_KEY: ai ? "local-stand-in" : "", NODE_OPTIONS: `--import ${googleFetch}${ai ? ` --import ${standIn}` : ""}`,
+    GOOGLE_STAND_IN: google.url, GOOGLE_SERVICE_ACCOUNT_JSON: google.key,
   },
 });
 app.on("exit", async (code) => { await supabase.stop(); process.exit(code ?? 0); });

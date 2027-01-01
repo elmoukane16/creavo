@@ -9,6 +9,7 @@ import { ANON_KEY, MERCHANT, OWNER, SERVICE_KEY, startLocalSupabase, tokenFor } 
 const google = await startGoogle();
 process.env.GOOGLE_STAND_IN = google.url;
 process.env.GOOGLE_SERVICE_ACCOUNT_JSON = google.key;
+// @ts-expect-error a plain script: it only changes fetch
 await import("./support/google-fetch.mjs");
 const { changeSheet, connectSheet, ownConnection, proveSheet, startProof, syncSheet, testSheet } = await import("../src/lib/server/sheets.ts");
 const { googleEmail } = await import("../src/lib/server/google.ts");
