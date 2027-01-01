@@ -6,9 +6,7 @@
   --color-paper: var(--paper);
   --color-canvas: var(--paper);
   --color-menu: var(--menu);
-  --color-logo-tile: var(--logo-tile);
   --color-logo-ink: var(--logo-ink);
-  --color-logo-dot: var(--logo-dot);
   --color-surface: var(--surface);
   --color-raised: var(--raised);
   --color-field: var(--field);
@@ -64,10 +62,9 @@
   --danger-soft: #48435b;
   --scrim: rgb(8 11 20 / 0.72);
   --chart-second: #b9c1d6;
-  /* The mark keeps its own colours, whatever the theme. */
-  --logo-tile: #ffffff;
-  --logo-ink: #161316;
-  --logo-dot: #ff6d29;
+  /* The mark. Its icons are drawn as images, with the same colours from lib/app-icon. */
+  --logo-tile: linear-gradient(135deg, #ddbb7c, #c89f5b 55%, #b68a48);
+  --logo-ink: #141b2d;
   --primary: linear-gradient(95deg, #ddbb7c, #c89f5b 55%, #b68a48);
   --corner-light: rgb(200 159 91 / 0.08);
   /* Sign-in and account pages only: two lights that melt into the night, and a see-through card. */

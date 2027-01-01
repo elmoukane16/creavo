@@ -35,10 +35,10 @@ export function SidebarContent({ collapsed = false, onNavigate }: { collapsed?: 
   return (
     <div className="flex h-full min-h-0 flex-col border-r border-line bg-menu text-mist">
       <Link href="/" onClick={onNavigate} aria-label={tr("STORAVID home")} className="flex h-16 shrink-0 items-center gap-3 overflow-hidden whitespace-nowrap px-3.5 text-ink">
-        <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-lg bg-logo-tile text-sm font-bold text-logo-ink">
-          <span>S<span className="text-logo-dot">.</span></span>
+        <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-lg bg-(image:--logo-tile) text-sm font-bold text-logo-ink">
+          <span>S.</span>
         </span>
-        <span className={cn("text-[15px] font-bold tracking-[0.16em]", label)}>{tr("STORAVID")}</span>
+        <span className={cn("text-[15px] font-bold tracking-[0.16em] text-ink", label)}>{tr("STORAVID")}</span>
       </Link>
 
       <nav className={cn("min-h-0 flex-1 space-y-3 overflow-y-auto overflow-x-hidden overscroll-contain px-2 py-2 [scrollbar-color:var(--line)_transparent]", collapsed ? "[scrollbar-width:none]" : "[scrollbar-width:thin]")} aria-label={tr("Main")}>
