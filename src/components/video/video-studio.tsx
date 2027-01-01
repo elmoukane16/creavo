@@ -250,7 +250,7 @@ function Studio() {
                 </ul>
               )}
               <p role="status" className="mt-2 text-xs text-muted">{draft.projectId ? autosaved || tr("Changes to this project save automatically.") : ""}</p>
-              <div className="mt-5 flex gap-2">
+              <div className="mt-5 flex flex-wrap gap-2">
                 <Button variant="outline" size="lg" onClick={() => void act("save")} disabled={!ready || busy !== null}>{busy === "save" ? <Loader2 className="animate-spin" /> : <Save />} {tr("Save draft")}</Button>
                 <Button variant="accent" size="lg" className="flex-1" onClick={() => void act("generate")} disabled={!ready || issues.length > 0 || busy !== null}>
                   {busy === "generate" ? <Loader2 className="animate-spin" /> : <Sparkles />} {tr("Generate video")}

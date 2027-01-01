@@ -53,7 +53,7 @@ export function DashboardView() {
           <Link
             key={a.href} href={a.href}
             className={cn(
-              "inline-flex min-h-12 items-center justify-center gap-1.5 rounded-field border px-1.5 text-xs font-medium whitespace-nowrap min-[360px]:gap-2 min-[360px]:px-2 min-[360px]:text-[13px] transition-colors sm:min-h-[42px] sm:px-4 sm:text-sm",
+              "inline-flex min-h-12 items-center justify-center gap-1.5 rounded-field border px-1.5 text-xs text-center font-medium leading-tight sm:whitespace-nowrap min-[360px]:gap-2 min-[360px]:px-2 min-[360px]:text-[13px] transition-colors sm:min-h-[42px] sm:px-4 sm:text-sm",
               i === 0 ? "col-span-2 border-accent bg-accent text-on-accent hover:bg-accent-hover" : "border-line bg-surface hover:border-field-line",
             )}
           >

@@ -456,7 +456,7 @@ export const fr: Record<string, string> = {
   "Create account": "Créer un compte",
   "Create creator-style UGC videos": "Créez des vidéos UGC façon créateur",
   "Create creator-style videos from a saved product: choose a creator, write the script, and generate when a provider is connected.": "Créez des vidéos façon créateur à partir d’un produit\u00a0: choisissez un créateur, écrivez le script, puis générez quand un fournisseur est connecté.",
-  "Create image ad": "Créer une publicité image",
+  "Create image ad": "Créer une publicité",
   "Create product": "Créer le produit",
   "Create UGC video": "Créer une vidéo UGC",
   "Create video": "Créer une vidéo",
