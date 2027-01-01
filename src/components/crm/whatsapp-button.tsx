@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { FormField } from "@/components/ui/form-field";
 import { Select } from "@/components/ui/input";
-import { PHONE_COUNTRIES, toInternational } from "@/lib/crm/phone";
+import { phoneCountries, toInternational } from "@/lib/crm/phone";
 import { whatsappLink } from "@/lib/crm/summary";
 import { useCrm } from "./use-crm";
 
@@ -15,7 +15,7 @@ const remembered = () => { try { return localStorage.getItem(KEY) ?? ""; } catch
 
 /** Opens the chat directly when the number has its country code; otherwise asks for the country first, and shows the result. */
 export function WhatsAppButton({ phone, className }: { phone: string; className?: string }) {
-  const { t } = useCrm();
+  const { t, language } = useCrm();
   const [asking, setAsking] = React.useState(false);
   const [country, setCountry] = React.useState("");
   const close = React.useCallback(() => setAsking(false), []);
@@ -31,7 +31,7 @@ export function WhatsAppButton({ phone, className }: { phone: string; className?
         <FormField id="wa-country" label={t.whatsapp.country}>
           <Select id="wa-country" value={country} onChange={(e) => { setCountry(e.target.value); try { localStorage.setItem(KEY, e.target.value); } catch {} }}>
             <option value="">{t.whatsapp.select}</option>
-            {PHONE_COUNTRIES.map((c) => <option key={c}>{c}</option>)}
+            {phoneCountries(language === "fr" ? "fr-FR" : "en-US").map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </Select>
         </FormField>
         {country && <p role="status" className="mt-3 text-sm font-medium">{full ? t.whatsapp.will(full) : t.whatsapp.bad}</p>}

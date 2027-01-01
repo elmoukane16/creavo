@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { customersCsv, parseCsv, readCustomerCsv } from "../src/lib/crm/csv.ts";
 import { crmLabels } from "../src/lib/crm/labels.ts";
-import { PHONE_COUNTRIES, toInternational } from "../src/lib/crm/phone.ts";
+import { PHONE_COUNTRIES, phoneCountries, toInternational } from "../src/lib/crm/phone.ts";
 import { customerStatus, customerTotals, filterCustomers, inSegment, joinCustomers, parseTags, SEGMENTS, sortCustomers, SORTS, whatsappLink } from "../src/lib/crm/summary.ts";
 import { countryNames } from "../src/lib/currency.ts";
 import type { Order } from "../src/lib/commerce/types.ts";
@@ -118,6 +118,7 @@ test("local numbers become correct international ones", () => {
     ["+33 6 12 34 56 78", "Senegal", "+33612345678"], ["00221771234567", "Mali", "+221771234567"], ["123", "Senegal", null], ["77 123 45 67", "Other", null],
   ];
   for (const [phone, country, expected] of cases) assert.equal(toInternational(phone, country), expected, `${phone} ${country}`);
+  assert.equal(phoneCountries("fr-FR").find((c) => c.id === "Senegal")?.name, "Sénégal");
   assert.deepEqual([...PHONE_COUNTRIES].sort(), countryNames.filter((c) => c !== "Other").sort());
 });
 

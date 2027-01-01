@@ -9,7 +9,7 @@ import { today, useCrm } from "./use-crm";
 export function StatusPill({ stats }: { stats: CustomerStats }) {
   const { t } = useCrm();
   const status = customerStatus(stats);
-  return <Badge tone={status === "returning" ? "success" : status === "new" ? "accent" : "neutral"}>{t.status[status]}</Badge>;
+  return <Badge tone={status === "returning" ? "success" : status === "new" ? "accent" : "neutral"} className="shrink-0 whitespace-nowrap">{t.status[status]}</Badge>;
 }
 
 /** One customer on a phone: the card opens the profile, the button calls. */

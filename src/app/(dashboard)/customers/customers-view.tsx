@@ -9,7 +9,6 @@ import { FilterSheet, NO_FILTER, type CustomerFilter } from "@/components/crm/fi
 import { LanguageToggle } from "@/components/crm/language-toggle";
 import { today, useCrm, useIsPhone } from "@/components/crm/use-crm";
 import { EmptyState } from "@/components/shared/empty-state";
-import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -106,7 +105,10 @@ export function CustomersView() {
 
   return (
     <div lang={language}>
-      <PageHeader title={t.title} description={t.intro} actions={<LanguageToggle />} />
+      <header className="mb-5 sm:mb-8">
+        <div className="flex items-center justify-between gap-3"><h1 className="text-2xl font-semibold tracking-tight sm:text-[28px]">{t.title}</h1><LanguageToggle /></div>
+        <p className="mt-1.5 max-w-2xl text-sm text-muted">{t.intro}</p>
+      </header>
       <input ref={file} type="file" accept=".csv,text/csv" className="sr-only" tabIndex={-1} aria-label={t.importFile} onChange={(e) => void importFile(e.target.files?.[0])} />
       <div className="mb-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
         <Button className="max-sm:col-span-2 max-sm:h-12" onClick={() => setAdding(true)}><Plus /> {t.add}</Button>
@@ -118,21 +120,21 @@ export function CustomersView() {
       {failed ? (
         <Card><EmptyState icon={AlertTriangle} title={t.loadFailed} description={crmError(failed, language)}><Button variant="outline" onClick={() => { void refresh(); void refreshOrders(); }}>{t.retry}</Button></EmptyState></Card>
       ) : !rows || !totals || !tiles ? (
-        <div role="status" aria-label={t.loading} className="space-y-3"><div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">{[0, 1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-20" />)}</div>{[0, 1, 2].map((i) => <Skeleton key={i} className="h-24" />)}</div>
+        <div role="status" aria-label={t.loading} className="space-y-3"><div className="grid grid-cols-3 gap-2 sm:gap-3 xl:grid-cols-6">{[0, 1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-20" />)}</div>{[0, 1, 2].map((i) => <Skeleton key={i} className="h-24" />)}</div>
       ) : totals.total === 0 ? (
         <Card><EmptyState icon={Users} title={t.empty} description={t.emptyText}><Button onClick={() => setAdding(true)}><Plus /> {t.add}</Button></EmptyState></Card>
       ) : (
         <>
           <section aria-label={t.overview} className="mb-4">
-            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+            <ul className="grid grid-cols-3 gap-2 sm:gap-3 xl:grid-cols-6">
               {tiles.map(([key, segment]) => (
                 <li key={key}>
-                  <button type="button" aria-pressed={filter.segment === segment} onClick={() => showGroup(segment)} className={cn("size-full rounded-xl border bg-white p-4 text-left shadow-xs transition-colors hover:border-ink", filter.segment === segment && segment !== "all" ? "border-ink" : "border-line")}>
-                    <span className="block text-xs text-muted">{t.totals[key]}</span><span className="mt-1 block text-2xl font-semibold tabular-nums">{totals[key]}</span>
+                  <button type="button" aria-pressed={filter.segment === segment} onClick={() => showGroup(segment)} className={cn("flex size-full flex-col justify-between rounded-xl border bg-white p-3 text-left shadow-xs transition-colors hover:border-ink sm:p-4", filter.segment === segment && segment !== "all" ? "border-ink" : "border-line")}>
+                    <span className="block text-xs text-muted">{t.totals[key]}</span><span className="mt-1 block text-xl font-semibold tabular-nums sm:text-2xl">{totals[key]}</span>
                   </button>
                 </li>
               ))}
-              <li><Card className="size-full p-4"><span className="block text-xs text-muted">{t.totals.orders}</span><span className="mt-1 block text-2xl font-semibold tabular-nums">{totals.orders}</span></Card></li>
+              <li><Card className="flex size-full flex-col justify-between p-3 sm:p-4"><span className="block text-xs text-muted">{t.totals.orders}</span><span className="mt-1 block text-xl font-semibold tabular-nums sm:text-2xl">{totals.orders}</span></Card></li>
             </ul>
             <p className="mt-2 text-xs text-muted">{t.totalsHint}</p>
           </section>
@@ -170,7 +172,7 @@ export function CustomersView() {
                   <tbody>
                     {rows.map(({ customer: c, stats }) => (
                       <tr key={c.id} className="hover:bg-cream/40">
-                        <Td label={t.columns.customer}><span className="flex items-center gap-2"><Link href={`/customers/${c.id}`} className="font-medium underline">{c.name}</Link><StatusPill stats={stats} /></span><p className="text-xs text-muted">{c.phone}</p></Td>
+                        <Td label={t.columns.customer}><span className="flex items-center gap-2"><Link href={`/customers/${c.id}`} title={c.name} className="max-w-48 truncate font-medium underline xl:max-w-64">{c.name}</Link><StatusPill stats={stats} /></span><p className="text-xs text-muted">{c.phone}</p></Td>
                         <Td label={t.columns.city}>{c.city || "—"}</Td>
                         <Td label={t.columns.tags} className="max-w-48 text-muted">{c.tags.join(", ") || "—"}</Td>
                         <Td label={t.columns.orders}>{stats.orders.length}</Td>
