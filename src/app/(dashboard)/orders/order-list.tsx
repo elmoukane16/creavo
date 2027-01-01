@@ -8,6 +8,7 @@ import { formatMoney } from "@/lib/commerce/money";
 import { needsCheck } from "@/lib/commerce/summary";
 import type { Order } from "@/lib/commerce/types";
 import { cn, formatDate } from "@/lib/utils";
+import { orderItems } from "@/lib/i18n/order-items";
 
 export function OrderList({ orders, selectedId, mixed, onOpen }: { orders: Order[]; selectedId: string | null; mixed: boolean; onOpen: (order: Order) => void }) {
   const tr = useT();
@@ -32,7 +33,7 @@ export function OrderList({ orders, selectedId, mixed, onOpen }: { orders: Order
                 <span className="block truncate text-[13px] text-muted">{[o.city, formatDate(`${o.orderedOn}T12:00:00`)].filter(Boolean).join(", ")}</span>
               </span>
               <span className="col-start-1 row-start-2 min-w-0 text-[13px] text-muted sm:col-start-auto sm:row-start-auto sm:text-sm sm:text-ink">
-                <span className="block truncate">{o.productName || tr("No product name")}{o.items > 1 && (o.channel === "store" ? tr(" ({items} items)", { items: o.items }) : ` × ${o.items}`)}</span>
+                <span className="block truncate">{orderItems(tr, o.productName ?? "") || tr("No product name")}{o.items > 1 && (o.channel === "store" ? tr(" ({items} items)", { items: o.items }) : ` × ${o.items}`)}</span>
                 <span className="hidden truncate text-[13px] text-muted sm:block">{o.reference || tr("No order number")}</span>
               </span>
               <span className="text-right tabular-nums">

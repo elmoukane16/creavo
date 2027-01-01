@@ -10,6 +10,7 @@ import { listNewOrders, markOrdersSeen } from "@/lib/commerce/repository";
 import type { NewOrder } from "@/lib/commerce/types";
 import { setUnreadOrders } from "@/lib/commerce/unread";
 import { formatCurrency } from "@/lib/utils";
+import { orderItems } from "@/lib/i18n/order-items";
 
 /** Fired when unread orders go up, so an open order list can reload itself. */
 export const NEW_ORDERS_EVENT = "storavid:new-orders";
@@ -81,7 +82,7 @@ export function NotificationsMenu() {
                 <li key={o.id}>
                   <Link href={`/orders?order=${encodeURIComponent(o.reference)}`} onClick={() => { close(); read(o.id); }} className="block px-4 py-3 text-sm hover:bg-cream">
                     <span className="block font-medium">{tr("New order {reference}", { reference: o.reference })}</span>
-                    <span className="block text-muted">{[o.customerName, o.productName, formatCurrency(Number(o.total), o.currency)].filter(Boolean).join(" · ")}</span>
+                    <span className="block text-muted">{[o.customerName, orderItems(tr, o.productName), formatCurrency(Number(o.total), o.currency)].filter(Boolean).join(" · ")}</span>
                   </Link>
                 </li>
               ))}

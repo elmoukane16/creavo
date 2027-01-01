@@ -85,7 +85,7 @@ export function StartStep({ draft, errors, set, available, analyzing, aiError, o
                   <p className="mt-2 text-sm"><a href={GOOGLE_TERMS_URL} target="_blank" rel="noreferrer" className="font-medium underline underline-offset-2">{tr("Read Google's terms")}</a></p>
                   <label className="mt-4 flex items-start gap-3 text-sm font-medium">
                     <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-accent-ink" />
-                    {CONSENT_LABEL}
+                    {tr(CONSENT_LABEL)}
                   </label>
                 </div>
                 {aiError && <p role="alert" className="rounded-field bg-danger-soft px-3 py-2 text-sm text-danger">{tr(aiError)}</p>}

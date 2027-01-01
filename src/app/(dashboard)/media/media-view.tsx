@@ -61,7 +61,7 @@ function Details({ item, folders, products, onClose, onSaved, onDelete }: {
     } catch (e) { setProblem(text(e, "Could not download the file.")); }
   }
 
-  const facts = [ORIGINS.find((o) => o.id === item.origin)!.label, sizeText(item.sizeBytes), item.width && `${item.width} × ${item.height}`, item.seconds !== null && `${item.seconds} seconds`, `added ${formatDate(item.createdAt)}`].filter(Boolean);
+  const facts = [tr(ORIGINS.find((o) => o.id === item.origin)!.label), sizeText(item.sizeBytes), item.width && `${item.width} × ${item.height}`, item.seconds !== null && tr("{n} seconds", { n: item.seconds }), tr("added {date}", { date: formatDate(item.createdAt) })].filter(Boolean);
   return (
     <Dialog open title={item.name} onClose={onClose}>
       <div className="grid max-h-[45dvh] min-h-40 place-items-center overflow-hidden rounded-field bg-cream">

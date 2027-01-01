@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { LayoutGrid, Package, Search, ShoppingBag, type LucideIcon } from "lucide-react";
-import { useT } from "@/lib/i18n/use-t";
+import { useT, type Translate } from "@/lib/i18n/use-t";
 import { Input } from "@/components/ui/input";
 import { allNavItems } from "@/config/nav";
 import { listOrders } from "@/lib/commerce/repository";
@@ -14,10 +14,10 @@ import { cn } from "@/lib/utils";
 
 interface Result { id: string; group: "Pages" | "Products" | "Orders"; label: string; hint: string; href: string; icon: LucideIcon }
 
-function search(q: string, products: Product[], orders: Order[]): Result[] {
+function search(q: string, products: Product[], orders: Order[], tr: Translate): Result[] {
   const has = (...v: string[]) => v.join(" ").toLowerCase().includes(q);
-  const pages = allNavItems.filter((n) => has(n.label, n.description)).slice(0, 4)
-    .map((n): Result => ({ id: `page-${n.href}`, group: "Pages", label: n.label, hint: n.description, href: n.href, icon: LayoutGrid }));
+  const pages = allNavItems.filter((n) => has(tr(n.label), tr(n.description), n.label)).slice(0, 4)
+    .map((n): Result => ({ id: `page-${n.href}`, group: "Pages", label: tr(n.label), hint: tr(n.description), href: n.href, icon: LayoutGrid }));
   const found = products.filter((p) => has(p.name, p.category)).slice(0, 4)
     .map((p): Result => ({ id: p.id, group: "Products", label: p.name, hint: p.category, href: `/products/${p.id}`, icon: Package }));
   const sales = orders.filter((o) => has(o.reference, o.customerName, o.customerContact)).slice(0, 4)
@@ -36,7 +36,7 @@ export function GlobalSearch({ autoFocus, onNavigate }: { autoFocus?: boolean; o
   const [products, setProducts] = React.useState<Product[]>([]);
   const [orders, setOrders] = React.useState<Order[]>([]);
   const q = text.trim().toLowerCase();
-  const results = q ? search(q, products, orders) : [];
+  const results = q ? search(q, products, orders, tr) : [];
   const show = open && q.length > 0;
 
   function load() {
@@ -72,7 +72,7 @@ export function GlobalSearch({ autoFocus, onNavigate }: { autoFocus?: boolean; o
           {results.map((r, i) => (
             <React.Fragment key={r.id}>
               {results[i - 1]?.group !== r.group && (
-                <p className="flex items-center gap-2 px-4 pb-1 pt-3 text-[11px] font-medium uppercase tracking-wider text-muted">{r.group}</p>
+                <p className="flex items-center gap-2 px-4 pb-1 pt-3 text-[11px] font-medium uppercase tracking-wider text-muted">{tr(r.group)}</p>
               )}
               <button
                 type="button" role="option" aria-selected={i === active} onMouseDown={(e) => e.preventDefault()} onMouseEnter={() => setActive(i)} onClick={() => go(r)}

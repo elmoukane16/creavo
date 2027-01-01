@@ -82,7 +82,7 @@ export function VideoProjectLibrary({ ownerId, projects, jobs, assets, products,
                   <p className="truncate text-sm font-semibold">{p.title}</p>
                   <p className="mt-0.5 truncate text-xs text-muted">{product?.name ?? tr("Deleted product")} · {tr("Updated {date}", { date: formatDate(p.updatedAt) })}</p>
                   <div className="mt-3 flex flex-wrap gap-1.5">
-                    <Badge tone="outline">{concepts.find((c) => c.id === p.concept)?.label}</Badge>
+                    <Badge tone="outline">{tr(concepts.find((c) => c.id === p.concept)?.label)}</Badge>
                     <Badge tone="outline">{p.durationSec}s · {p.aspectRatio}</Badge>
                     <Badge tone="outline">{tr("{length} scenes", { length: p.scenes.length })}</Badge>
                   </div>

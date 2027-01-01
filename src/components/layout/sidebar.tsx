@@ -25,7 +25,7 @@ export function SidebarContent({ collapsed = false, onNavigate }: { collapsed?: 
   const user = useUser();
   const unread = useUnreadOrders();
   const groups = account?.isOwner ? [...navGroups, owner] : navGroups;
-  const credits = account?.isOwner ? "Unlimited" : account ? formatNumber(account.balance ?? 0) : "—";
+  const credits = account?.isOwner ? tr("Unlimited") : account ? formatNumber(account.balance ?? 0) : "—";
   const count = unread > 99 ? "99+" : unread;
   // Hidden from sight only: screen readers still read the labels of a collapsed menu.
   const label = cn(fade, collapsed && "opacity-0");

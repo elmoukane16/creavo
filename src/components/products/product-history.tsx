@@ -92,7 +92,7 @@ export function ProductHistory({ productId }: { productId: string }) {
                         )}
                         <p className="truncate text-xs text-muted">{a.source.replace(/-/g, " ")} · {formatDate(a.createdAt)}{a.creditsUsed ? tr(" · {creditsUsed} credits", { creditsUsed: a.creditsUsed }) : ""}</p>
                       </div>
-                      <Badge tone="outline" className="hidden sm:inline-flex">{assetKinds.find((k) => k.kind === a.kind)?.label}</Badge>
+                      <Badge tone="outline" className="hidden sm:inline-flex">{tr(assetKinds.find((k) => k.kind === a.kind)?.label)}</Badge>
                       <StatusBadge status={a.status === "completed" ? "Completed" : a.status} />
                       <Button variant="ghost" size="sm" onClick={() => void remove(a.id)} aria-label={tr("Remove {title}", { title: a.title })}><Trash2 /></Button>
                     </li>

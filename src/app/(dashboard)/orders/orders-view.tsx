@@ -28,7 +28,8 @@ import { OrderPanel, useWide } from "./order-panel";
 
 const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
 const card = "min-w-0 rounded-card border border-line bg-surface shadow-xs";
-const action = "min-h-12 sm:min-h-[42px]";
+/** Two short lines on a phone when the words are long, as in French. */
+const action = "h-auto min-h-12 px-3 py-1 leading-tight pointer-coarse:h-auto whitespace-normal sm:min-h-[42px] sm:px-5 sm:whitespace-nowrap";
 const accent = "bg-accent text-on-accent hover:bg-accent-hover";
 
 const blank = (): Order => ({
@@ -327,7 +328,7 @@ function OrderForm({ order, isNew: startsNew, orders, stores, onSaved }: { order
           {currencyOptions(order.currency, currency, ...[...orders, ...stores, ...sales.pages, ...sales.products].map((x) => x.currency)).map((c) => <option key={c} value={c}>{tr(c)}</option>)}
         </Select></div>
         <p className="col-span-2 -mt-1 text-[13px] text-muted">
-          {CURRENCIES[currency] && `${CURRENCIES[currency].name}. `}{isNew && chosen === null && <span id="currency-reason">{tr(suggestion.reason)}</span>}
+          {CURRENCIES[currency] && `${tr(CURRENCIES[currency].name)}. `}{isNew && chosen === null && <span id="currency-reason">{tr(suggestion.reason)}</span>}
         </p>
       </div>
       <div><Label htmlFor="payment">{tr("Payment")}</Label><Select id="payment" name="payment" defaultValue={order.payment}>{PAYMENT_STATUSES.map((s) => <option key={s} value={s}>{tr(capital(s))}</option>)}</Select></div>

@@ -128,7 +128,7 @@ export function ScriptEditor({ product, ownerId, draft, onChange }: { product: P
           {dirty && <span className="ml-2 text-accent-ink">{tr("Unsaved changes")}</span>}
         </p>
         <div className="flex gap-2">
-          <Button type="button" variant="outline" size="sm" onClick={copy} disabled={!text}>{copied ? <Check /> : <Copy />}{copied ? tr("Copied") : tr("Copy")}</Button>
+          <Button type="button" variant="outline" size="sm" onClick={copy} disabled={!text}>{copied ? <Check /> : <Copy />}{copied ? tr("Copied") : tr("Copy text")}</Button>
           <Button type="button" size="sm" onClick={save} disabled={!text || busy !== null || !dirty}>{busy === "save" ? <Loader2 className="animate-spin" /> : <Save />} {tr("Save version")}</Button>
         </div>
       </div>

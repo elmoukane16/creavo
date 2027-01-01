@@ -47,7 +47,7 @@ export function ProductsTab({ products, entries, pages, currency, busy, onAdd, o
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {p.images[0]?.url ? <img src={p.images[0].url} alt="" className="size-14 shrink-0 rounded-field object-cover" /> : <span className="size-14 shrink-0 rounded-field bg-cream" />}
                   <div className="min-w-0 flex-1">
-                    <Link href={`/products/${p.id}`} className="line-clamp-2 font-medium hover:underline">{p.name}</Link>
+                    <Link href={`/products/${p.id}`} className="line-clamp-2 font-medium wrap-anywhere hover:underline">{p.name}</Link>
                     <p className="text-sm text-muted">{formatCurrency(p.price, p.currency)}</p>
                     <Badge tone={why ? "accent" : "success"} className="mt-1">{tr(why) || (e.soldOut ? tr("On show, sold out") : tr("On sale"))}</Badge>
                   </div>

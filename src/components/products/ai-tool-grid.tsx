@@ -21,7 +21,7 @@ export function AiToolGrid({ productId }: { productId: string }) {
               <ArrowUpRight className="size-4 text-muted transition-colors group-hover:text-ink" />
             </div>
             <div className="flex-1"><p className="text-sm font-semibold">{tr(t.label)}</p><p className="mt-1 text-sm text-muted">{tr(t.description)}</p></div>
-            <Badge tone="outline" className="self-start">{t.output}</Badge>
+            <Badge tone="outline" className="self-start">{tr(t.output)}</Badge>
           </Link>
         ))}
       </div>

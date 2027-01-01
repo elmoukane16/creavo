@@ -225,7 +225,7 @@ const stages: OrderStatus[] = ["pending", "confirmed", "processing", "shipped", 
 function OrderStages({ orders }: { orders: Order[] }) {
   const tr = useT();
   const n = (s: OrderStatus) => orders.filter((o) => o.status === s).length;
-  const ended = (["returned", "cancelled", "refunded"] as const).filter((s) => n(s) > 0).map((s) => `${formatNumber(n(s))} ${s}`).join(", ");
+  const ended = (["returned", "cancelled", "refunded"] as const).filter((s) => n(s) > 0).map((s) => tr(`{n} ${s}`, { n: formatNumber(n(s)) })).join(", ");
   return (
     <section aria-labelledby="stages" className={cn(card, "px-3 py-4 min-[360px]:px-4 sm:px-5 sm:py-[18px]")}>
       <div className="flex flex-wrap justify-between gap-x-4 gap-y-1">

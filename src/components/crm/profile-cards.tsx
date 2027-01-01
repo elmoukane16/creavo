@@ -15,6 +15,8 @@ import { parseTags } from "@/lib/crm/summary";
 import type { CrmCustomer, CustomerNote, NoteKind } from "@/lib/crm/types";
 import { cn } from "@/lib/utils";
 import { today, useCrm } from "./use-crm";
+import { orderItems } from "@/lib/i18n/order-items";
+import { useT } from "@/lib/i18n/use-t";
 
 /** Saves something and returns true when it worked; problems are shown by the page. */
 export type Save = (action: () => Promise<void>, done: string) => Promise<boolean>;
@@ -174,11 +176,12 @@ export function DetailsCard({ customer: c, busy, onSave }: { customer: CrmCustom
 /** Every order from every channel, newest first. Each opens in Orders. */
 export function OrdersCard({ orders }: { orders: Order[] }) {
   const { t, date, money } = useCrm();
+  const tr = useT();
   const from = (o: Order) => t.orderHistory.from[o.channel === "store" ? "store" : o.source === "checkout" ? "landing" : "manual"];
   const body = (o: Order) => (
     <>
       <span className="min-w-0 flex-1">
-        <span className="line-clamp-2 font-medium">{o.productName || o.reference || t.orderHistory.order}</span>
+        <span className="line-clamp-2 font-medium">{orderItems(tr, o.productName ?? "") || o.reference || t.orderHistory.order}</span>
         <span className="mt-0.5 block text-muted">{[o.productName && o.reference, t.orderHistory.items(o.items)].filter(Boolean).join(" · ")}</span>
         <span className="mt-0.5 block text-muted">{date(o.orderedOn)} · {from(o)}</span>
       </span>

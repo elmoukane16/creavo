@@ -70,7 +70,7 @@ export function StoresView() {
                   <StatusBadge status={s.status === "active" ? "Active" : "Inactive"} />
                 </div>
                 <h2 className="mt-4 text-lg font-semibold tracking-tight">{s.name}</h2>
-                <p className="mt-1 flex items-center gap-1.5 text-sm text-muted"><Globe className="size-3.5" />{[s.domain || "No domain", s.platform].filter(Boolean).join(" · ")}</p>
+                <p className="mt-1 flex items-center gap-1.5 text-sm text-muted"><Globe className="size-3.5" />{[s.domain || tr("No domain"), s.platform].filter(Boolean).join(" · ")}</p>
                 <dl className="mt-5 grid grid-cols-2 gap-3 border-t border-line pt-4 text-sm">
                   <div><dt className="text-xs text-muted">{tr("Orders")}</dt><dd className="mt-0.5 font-semibold">{orders ? summary.count : "…"}</dd></div>
                   <div><dt className="text-xs text-muted">{tr("Paid revenue")}</dt><dd className="mt-0.5 font-semibold">{summary.revenue.length ? summary.revenue.map((r) => formatCurrency(r.total, r.currency)).join(" · ") : "—"}</dd></div>
