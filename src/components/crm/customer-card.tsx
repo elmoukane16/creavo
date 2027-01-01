@@ -21,9 +21,9 @@ export function CustomerCard({ row: { customer: c, stats } }: { row: CustomerRow
       <Link href={`/customers/${c.id}`} className="flex min-w-0 flex-1 gap-3 py-4 pl-4 active:bg-cream">
         <Avatar name={c.name} className="size-10 shrink-0" />
         <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-2"><span className="truncate font-semibold">{c.name}</span><StatusPill stats={stats} /></span>
+          <span className="line-clamp-2 break-words font-semibold">{c.name}</span>
           <span className="mt-0.5 block truncate text-sm text-muted">{c.phone}</span>
-          <span className="mt-1 block text-sm"><span className="font-medium">{t.orders(stats.orders.length)}</span><span className="text-muted"> · {money(stats.paid) || t.noPaid}</span></span>
+          <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm"><StatusPill stats={stats} /><span><span className="font-medium">{t.orders(stats.orders.length)}</span><span className="text-muted"> · {money(stats.paid) || t.noPaid}</span></span></span>
           {(c.tags.length > 0 || due) && (
             <span className="mt-2 flex flex-wrap gap-1.5">
               {due && <Badge tone="accent"><CalendarClock className="size-3" /> {t.followUpOn(date(c.followUpOn!))}</Badge>}
