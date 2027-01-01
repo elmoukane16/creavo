@@ -50,16 +50,16 @@ export function PreviewPanel({ product, creators, draft, script, capabilities, i
 
       <div className="mt-4 flex justify-center rounded-xl bg-cream/50 p-4">
         {real ? (
-          <video src={videoUrl!} controls className={cn("w-full rounded-lg bg-ink", frame[draft.aspectRatio])} />
+          <video src={videoUrl!} controls className={cn("w-full rounded-lg bg-black", frame[draft.aspectRatio])} />
         ) : (
-          <div className={cn("relative w-full overflow-hidden rounded-lg border border-line bg-white", frame[draft.aspectRatio])} aria-label="Demo composition preview">
+          <div className={cn("relative w-full overflow-hidden rounded-lg border border-line bg-surface", frame[draft.aspectRatio])} aria-label="Demo composition preview">
             {product && <ProductImage product={product} className="absolute inset-0 size-full opacity-25" />}
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-3 text-center">
-              {creator ? <CreatorAvatar creator={creator} className="size-20 rounded-full border-2 border-white shadow-sm" /> : <div className="size-20 rounded-full border border-dashed border-line bg-white/80" />}
+              {creator ? <CreatorAvatar creator={creator} className="size-20 rounded-full border-2 border-white shadow-sm" /> : <div className="size-20 rounded-full border border-dashed border-line bg-surface/80" />}
               <p className="text-xs font-medium">{creator ? creator.name : "No creator yet"}</p>
-              {draft.subtitles && <span className="rounded bg-ink/85 px-2 py-0.5 text-[10px] text-white">Subtitles on</span>}
+              {draft.subtitles && <span className="rounded bg-ink/85 px-2 py-0.5 text-[10px] text-paper">Subtitles on</span>}
             </div>
-            <span className="absolute bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-white/95 px-2.5 py-1 text-[10px] text-muted shadow-sm">Layout preview — not a real video</span>
+            <span className="absolute bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-surface/95 px-2.5 py-1 text-[10px] text-muted shadow-sm">Layout preview — not a real video</span>
           </div>
         )}
       </div>

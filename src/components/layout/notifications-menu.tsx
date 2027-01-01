@@ -61,7 +61,7 @@ export function NotificationsMenu() {
       panelClassName="w-[min(22rem,calc(100vw-5rem))]"
       trigger={<>
         <Bell className="size-[18px]" />
-        {count > 0 && <span className="absolute right-0.5 top-0.5 min-w-4 rounded-full bg-accent-ink px-1 text-[10px] font-semibold leading-4 text-white">{count > 99 ? "99+" : count}</span>}
+        {count > 0 && <span className="absolute right-0.5 top-0.5 min-w-4 rounded-full bg-accent px-1 text-[10px] font-semibold leading-4 text-on-accent">{count > 99 ? "99+" : count}</span>}
       </>}
     >
       {(close) => (
@@ -70,7 +70,7 @@ export function NotificationsMenu() {
             <p className="text-sm font-semibold">Notifications</p>
             {count > 0 && <button type="button" className="text-xs font-medium underline" onClick={() => read()}>Mark all as read</button>}
           </div>
-          {failed && <p role="alert" className="px-4 py-3 text-sm text-accent-ink">Could not check for new orders.</p>}
+          {failed && <p role="alert" className="px-4 py-3 text-sm text-danger">Could not check for new orders.</p>}
           {orders.length === 0 ? (
             <p className="px-4 py-8 text-center text-sm text-muted">No new orders.</p>
           ) : (

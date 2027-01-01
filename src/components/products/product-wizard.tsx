@@ -97,7 +97,7 @@ export function ProductWizard({ product }: { product?: Product }) {
               >
                 <span className={cn("h-1 rounded-full transition-colors", i <= step ? "bg-accent" : "bg-line")} />
                 <span className="flex items-center gap-2 text-xs font-medium sm:text-sm">
-                  <span className={cn("grid size-5 shrink-0 place-items-center rounded-full text-[11px]", done ? "bg-ink text-white" : i === step ? "bg-accent text-white" : "bg-cream text-muted")}>
+                  <span className={cn("grid size-5 shrink-0 place-items-center rounded-full text-[11px]", done ? "bg-ink text-paper" : i === step ? "bg-accent text-on-accent" : "bg-cream text-muted")}>
                     {done ? <Check className="size-3" /> : i + 1}
                   </span>
                   <span className={cn("truncate", i > step && "text-muted")}>{label}</span>

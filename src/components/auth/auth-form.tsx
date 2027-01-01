@@ -18,7 +18,7 @@ const submitLabel: Record<AuthMode, string> = {
   "forgot-password": "Send reset link",
   "reset-password": "Save new password",
 };
-const link = "font-medium text-ink underline underline-offset-4";
+const link = "font-medium text-ink underline decoration-accent underline-offset-4 transition-colors hover:text-accent-ink";
 
 /** Where to go after signing in. */
 function wantedPath() {
@@ -38,7 +38,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   if (!supabaseEnabled) {
     return (
       <div className="space-y-4">
-        <p role="status" className="rounded-lg bg-accent-soft p-3 text-sm text-accent-ink">Accounts are not open yet. You can explore STORAVID without signing in.</p>
+        <p role="status" className="rounded-field bg-accent-soft p-3.5 text-sm text-accent-ink">Accounts are not open yet. You can explore STORAVID without signing in.</p>
         <Button asChild variant="accent" size="lg" className="w-full"><Link href="/">Explore STORAVID</Link></Button>
       </div>
     );
@@ -65,7 +65,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
     if (e) setError("Google sign-in is not available right now.");
   }
 
-  if (sent) return <p role="status" className="rounded-lg bg-accent-soft p-3 text-sm text-accent-ink">{sent} <Link href="/sign-in" className={link}>Back to sign in</Link></p>;
+  if (sent) return <p role="status" className="rounded-field bg-accent-soft p-3.5 text-sm text-accent-ink">{sent} <Link href="/sign-in" className={link}>Back to sign in</Link></p>;
 
   const needsPassword = mode !== "forgot-password";
   return (
@@ -74,15 +74,15 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
         <Button type="button" variant="outline" size="lg" className="w-full" onClick={google}>Continue with Google</Button>
       )}
       <form method="post" onSubmit={onSubmit} className="space-y-4">
-        {mode === "sign-up" && <label className="block space-y-1.5 text-sm font-medium">Name<Input name="name" autoComplete="name" maxLength={100} /></label>}
-        {mode !== "reset-password" && <label className="block space-y-1.5 text-sm font-medium">Email<Input name="email" type="email" autoComplete="username" required /></label>}
+        {mode === "sign-up" && <label className="block text-sm font-medium">Name<Input className="mt-2 h-12" name="name" autoComplete="name" maxLength={100} /></label>}
+        {mode !== "reset-password" && <label className="block text-sm font-medium">Email<Input className="mt-2 h-12" name="email" type="email" autoComplete="username" required /></label>}
         {needsPassword && (
-          <label className="block space-y-1.5 text-sm font-medium">
+          <label className="block text-sm font-medium">
             {mode === "reset-password" ? "New password" : "Password"}
-            <Input name="password" type="password" required minLength={mode === "sign-in" ? undefined : 8} autoComplete={mode === "sign-in" ? "current-password" : "new-password"} />
+            <Input className="mt-2 h-12" name="password" type="password" required minLength={mode === "sign-in" ? undefined : 8} autoComplete={mode === "sign-in" ? "current-password" : "new-password"} />
           </label>
         )}
-        {error && <p role="alert" className="rounded-lg bg-accent-soft p-3 text-sm text-accent-ink">{error}</p>}
+        {error && <p role="alert" className="rounded-field bg-danger-soft p-3.5 text-sm text-danger">{error}</p>}
         <Button type="submit" variant="accent" size="lg" className="w-full" disabled={busy || !hydrated}>
           {busy && <Loader2 className="animate-spin" />}
           {submitLabel[mode]}

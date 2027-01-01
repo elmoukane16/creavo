@@ -41,8 +41,8 @@ export function CreatorPicker({ creators, source, value, language, onChange }: {
                 >
                   <div className="relative">
                     <CreatorAvatar creator={c} className={cn("aspect-[4/5] w-full", !supports && "opacity-40")} />
-                    {c.isPlaceholder && <Badge tone="outline" className="absolute bottom-2 left-2 bg-white/95 text-[10px]">Demo placeholder</Badge>}
-                    {selected && <span className="absolute right-2 top-2 grid size-6 place-items-center rounded-full bg-ink text-white" aria-label="Selected"><Check className="size-3.5" /></span>}
+                    {c.isPlaceholder && <Badge tone="outline" className="absolute bottom-2 left-2 bg-surface/95 text-[10px]">Demo placeholder</Badge>}
+                    {selected && <span className="absolute right-2 top-2 grid size-6 place-items-center rounded-full bg-ink text-paper" aria-label="Selected"><Check className="size-3.5" /></span>}
                   </div>
                   <div className="flex flex-1 flex-col gap-1.5 p-3">
                     <p className="text-sm font-medium">{c.name} <span className="font-normal text-muted">· {c.ageRange}</span></p>

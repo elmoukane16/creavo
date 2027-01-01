@@ -32,7 +32,7 @@ export function TagListInput({ id, values, onChange, placeholder, max = 12 }: {
           {values.map((v) => (
             <li key={v} className="flex items-center gap-1.5 rounded-full bg-cream py-1 pl-3 pr-1.5 text-sm">
               {v}
-              <button type="button" onClick={() => onChange(values.filter((x) => x !== v))} aria-label={`Remove ${v}`} className="grid size-5 place-items-center rounded-full hover:bg-white"><X className="size-3" /></button>
+              <button type="button" onClick={() => onChange(values.filter((x) => x !== v))} aria-label={`Remove ${v}`} className="grid size-5 place-items-center rounded-full hover:bg-surface"><X className="size-3" /></button>
             </li>
           ))}
         </ul>

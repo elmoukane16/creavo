@@ -1,24 +1,140 @@
 @import "tailwindcss";
 
+/* Every colour has one name here and two sets of values below:
+   the dark STORAVID platform (default), and customers' shops and product pages, which stay light. */
 @theme inline {
-  --color-ink: #171717;
-  --color-paper: #ffffff;
-  --color-cream: #f5f3ef;
-  --color-accent: #f07842;
-  --color-accent-soft: #fdeee6;
-  --color-accent-ink: #b8470f;
-  --color-line: #e8e5df;
-  --color-muted: #6b6862;
-  --color-success: #2d794c;
-  --color-success-soft: #e8f3ec;
-  --color-canvas: #f6f6f5;
-  --color-charcoal: #23211f;
-  --color-charcoal-soft: #312e2b;
-  --color-charcoal-line: #3d3935;
-  --color-mist: #b3ada6;
-  --color-chart-orders: #d9622b;
-  --color-chart-revenue: #45403c;
+  --color-paper: var(--paper);
+  --color-canvas: var(--paper);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-field: var(--field);
+  --color-field-line: var(--field-line);
+  --color-field-focus: var(--field-focus);
+  --color-cream: var(--subtle);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-mist: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-ink: var(--accent-text);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-scrim: var(--scrim);
+  --color-chart-orders: var(--accent);
+  --color-chart-revenue: var(--chart-second);
+  --radius-field: var(--field-radius);
+  --radius-card: 1.25rem;
+  --radius-panel: 1.5rem;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: dark;
+  --paper: #161316;
+  --surface: #2b201e; /* #453027 at 45% over the page */
+  --raised: #33261f;
+  --field: #1f1919;
+  --field-line: #9c7663; /* 3:1 or more, so an empty field is visible */
+  --field-focus: #ff6d29;
+  --field-radius: 0.875rem;
+  --field-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23bababa' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --subtle: #3c2a24;
+  --line: #453027;
+  --ink: #ffffff;
+  --muted: #bababa;
+  --accent: #ff6d29;
+  --accent-hover: #ff8f5a;
+  --accent-text: #ff8f5a; /* the accent, light enough for small text on brown */
+  --accent-soft: #4d2c20;
+  --on-accent: #161316;
+  --success: #7dd6a0;
+  --success-soft: #22362a;
+  --danger: #ff9c9c;
+  --danger-soft: #46232a;
+  --scrim: rgb(10 8 10 / 0.72);
+  --chart-second: #bababa;
+  /* Glass and glow: login, account pages and headers only. */
+  --glass: rgb(42 30 27 / 0.72);
+  --glass-line: rgb(255 181 145 / 0.28);
+  --glow-strong: rgb(255 109 41 / 0.5);
+  --glow-soft: rgb(255 109 41 / 0.2);
+  --title-from: #ffd9c6;
+}
+
+/* Customers' shops and product pages, and their previews inside the builders. */
+[data-theme="storefront"],
+html:has([data-storefront-page]) {
+  color-scheme: light;
+  --paper: #ffffff;
+  --surface: #ffffff;
+  --raised: #ffffff;
+  --field: #ffffff;
+  --field-line: #e8e5df;
+  --field-focus: #171717;
+  --field-radius: 0.5rem;
+  --field-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b6862' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --subtle: #f5f3ef;
+  --line: #e8e5df;
+  --ink: #171717;
+  --muted: #6b6862;
+  --accent: #f07842;
+  --accent-hover: #f07842;
+  --accent-text: #b8470f;
+  --accent-soft: #fdeee6;
+  --on-accent: #ffffff;
+  --success: #2d794c;
+  --success-soft: #e8f3ec;
+  --danger: #b8470f;
+  --danger-soft: #fdeee6;
+}
+
+[data-theme="storefront"] {
+  color: var(--ink);
+}
+
+/* Brown glass over a glow. */
+@utility glass {
+  background: var(--glass);
+  border: 1px solid var(--glass-line);
+  backdrop-filter: blur(14px);
+  @media (prefers-reduced-transparency: reduce) {
+    background: var(--surface);
+    backdrop-filter: none;
+  }
+}
+
+/* Orange light behind a page. Painted as gradients, which cost a phone far less than blurred shapes. */
+@utility halo {
+  background:
+    radial-gradient(60rem 34rem at 8% 108%, var(--glow-strong), transparent 68%),
+    radial-gradient(44rem 30rem at 104% -8%, var(--glow-soft), transparent 70%),
+    var(--paper);
+}
+
+/* The one key word of a large title. */
+@utility text-glow {
+  background: linear-gradient(95deg, var(--title-from), var(--accent) 72%);
+  background-clip: text;
+  color: transparent;
+  @media (forced-colors: active) {
+    color: CanvasText;
+  }
+}
+
+/* A round icon holder with a soft glow. */
+@utility orb {
+  display: grid;
+  place-items: center;
+  border-radius: 9999px;
+  border: 1px solid var(--accent);
+  color: var(--accent-text);
+  background: var(--accent-soft);
+  box-shadow: 0 0 1.5rem -0.25rem var(--glow-strong);
 }
 
 @layer base {
@@ -49,6 +165,14 @@
     background: var(--color-paper);
     color: var(--color-ink);
     font-family: var(--font-sans);
+  }
+  /* Movement stops for people who ask for less of it; customers' shops keep their own rules. */
+  @media (prefers-reduced-motion: reduce) {
+    html:not(:has([data-storefront-page])) :is(*, *::before, *::after) {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
   }
   *:focus-visible {
     outline: 2px solid var(--color-accent);

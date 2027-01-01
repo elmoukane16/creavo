@@ -11,7 +11,7 @@ export function AiToolGrid({ productId }: { productId: string }) {
       <p className="mb-5 mt-1 text-sm text-muted">Each tool opens with this product already selected.</p>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {aiTools.map((t) => (
-          <Link key={t.id} href={toolHref(t, productId)} className="group flex flex-col gap-4 rounded-xl border border-line bg-white p-5 transition-colors hover:border-ink">
+          <Link key={t.id} href={toolHref(t, productId)} className="group flex flex-col gap-4 rounded-xl border border-line bg-surface p-5 transition-colors hover:border-ink">
             <div className="flex items-center justify-between">
               <span className="grid size-10 place-items-center rounded-lg bg-cream"><t.icon className="size-5 text-accent" /></span>
               <ArrowUpRight className="size-4 text-muted transition-colors group-hover:text-ink" />

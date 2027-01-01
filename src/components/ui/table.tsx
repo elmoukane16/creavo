@@ -9,7 +9,7 @@ export function Table({ className, ...props }: React.TableHTMLAttributes<HTMLTab
   );
 }
 export function Th({ className, ...props }: React.ThHTMLAttributes<HTMLTableCellElement>) {
-  return <th className={cn("whitespace-nowrap border-b border-line px-5 py-3 text-xs font-medium uppercase tracking-wide text-muted", className)} {...props} />;
+  return <th className={cn("whitespace-nowrap border-b border-line px-5 py-3 text-xs font-medium text-muted", className)} {...props} />;
 }
 /** `label` names the value on a phone, where each row is shown as a card without column headings. */
 export function Td({ className, label, children, ...props }: React.TdHTMLAttributes<HTMLTableCellElement> & { label?: string }) {

@@ -26,10 +26,10 @@ export function Dialog({ open, title, onClose, children, sheet, closeLabel = "Cl
   if (!open) return null;
   return (
     <div className={cn("fixed inset-0 z-[60] grid place-items-center p-4 max-lg:pb-[max(1rem,var(--badge-space))]", sheet && "max-sm:place-items-end max-sm:p-0")}>
-      <div className="absolute inset-0 bg-ink/50" onClick={onClose} aria-hidden />
-      <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className={cn("outline-none relative max-h-[90dvh] max-lg:max-h-[min(90dvh,calc(100dvh-1rem-max(1rem,var(--badge-space))))] w-full max-w-2xl overflow-y-auto rounded-xl border border-line bg-white p-5 shadow-xl sm:p-6", sheet && "max-sm:max-h-[88dvh] max-sm:max-w-none max-sm:rounded-b-none max-sm:rounded-t-2xl max-sm:border-x-0 max-sm:border-b-0 max-sm:pb-[max(1.25rem,env(safe-area-inset-bottom),var(--badge-space))]")}>
+      <div className="absolute inset-0 bg-scrim" onClick={onClose} aria-hidden />
+      <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className={cn("outline-none relative max-h-[90dvh] max-lg:max-h-[min(90dvh,calc(100dvh-1rem-max(1rem,var(--badge-space))))] w-full max-w-2xl overflow-y-auto rounded-panel border border-line bg-surface p-5 shadow-xl sm:p-6", sheet && "max-sm:max-h-[88dvh] max-sm:max-w-none max-sm:rounded-b-none max-sm:rounded-t-panel max-sm:border-x-0 max-sm:border-b-0 max-sm:pb-[max(1.25rem,env(safe-area-inset-bottom),var(--badge-space))]")}>
         <div className="mb-4 flex items-start justify-between gap-4">
-          <h2 className="text-base font-semibold">{title}</h2>
+          <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
           <Button variant="ghost" size="icon" onClick={onClose} aria-label={closeLabel} className="-mr-2 -mt-2"><X className="size-4" /></Button>
         </div>
         {children}

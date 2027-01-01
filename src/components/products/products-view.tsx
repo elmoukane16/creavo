@@ -122,7 +122,7 @@ export function ProductsView() {
           </div>
           <div className="inline-flex rounded-lg border border-line p-0.5" role="group" aria-label="View">
             {([["grid", LayoutGrid, "Grid view"], ["list", List, "List view"]] as const).map(([v, Icon, label]) => (
-              <button key={v} onClick={() => changeView(v)} aria-label={label} aria-pressed={view === v} className={cn("grid size-9 place-items-center rounded-md transition-colors", view === v ? "bg-ink text-white" : "text-muted hover:text-ink")}>
+              <button key={v} onClick={() => changeView(v)} aria-label={label} aria-pressed={view === v} className={cn("grid size-9 place-items-center rounded-md transition-colors", view === v ? "bg-ink text-paper" : "text-muted hover:text-ink")}>
                 <Icon className="size-4" />
               </button>
             ))}

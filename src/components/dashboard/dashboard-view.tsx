@@ -19,7 +19,7 @@ import { cn, formatDate, formatNumber } from "@/lib/utils";
 import { NEW_ORDERS_EVENT } from "@/components/layout/notifications-menu";
 import { BarSeries } from "./bar-series";
 
-const card = "min-w-0 rounded-xl border border-line bg-white shadow-xs";
+const card = "min-w-0 rounded-xl border border-line bg-surface shadow-xs";
 /** From a billion up the full amount no longer fits a card, so it is shortened; the full one is in the tooltip. */
 const headline = (value: number, currency: string, mixed: boolean) => value < 1e9 ? money(value, currency, mixed)
   : formatAmount(value, currency, "en-US", { code: true, compact: true });
@@ -51,7 +51,7 @@ export function DashboardView() {
             key={a.href} href={a.href}
             className={cn(
               "inline-flex min-h-12 items-center justify-center gap-1.5 rounded-lg border px-1.5 text-xs font-medium whitespace-nowrap min-[360px]:gap-2 min-[360px]:px-2 min-[360px]:text-[13px] transition-colors sm:min-h-[42px] sm:px-4 sm:text-sm",
-              i === 0 ? "col-span-2 border-accent-ink bg-accent-ink text-white hover:brightness-90" : "border-line bg-white hover:border-ink",
+              i === 0 ? "col-span-2 border-accent bg-accent text-on-accent hover:brightness-90" : "border-line bg-surface hover:border-ink",
             )}
           >
             <a.icon className={cn("size-[18px] shrink-0", i > 0 && "text-accent-ink")} /> {a.label}
@@ -129,7 +129,7 @@ function Overview({ stats }: { stats: Stat[] }) {
   return (
     <section aria-label="Overview" className={cn("grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line shadow-xs", stats.length === 4 ? "lg:grid-cols-4" : "sm:grid-cols-3")}>
       {stats.map((s, i) => (
-        <Link key={s.label} href={s.href} className={cn("min-w-0 bg-white px-4 py-3.5 transition-colors hover:bg-canvas sm:px-5 sm:py-5", stats.length === 3 && i === 2 && "col-span-2 sm:col-span-1")}>
+        <Link key={s.label} href={s.href} className={cn("min-w-0 bg-surface px-4 py-3.5 transition-colors hover:bg-canvas sm:px-5 sm:py-5", stats.length === 3 && i === 2 && "col-span-2 sm:col-span-1")}>
           <span className="flex items-center justify-between text-sm font-medium text-muted">{s.label}<s.icon className="hidden size-[18px] sm:block" /></span>
           <span title={s.full} className="mt-1 block truncate text-[clamp(1.0625rem,5.4vw,1.5rem)] leading-tight font-semibold tracking-tight tabular-nums sm:mt-2 sm:text-[28px]">{s.value}</span>
           <span className={cn("mt-0.5 block text-[13px]", s.urgent ? "font-semibold text-accent-ink" : "text-muted")}>{s.hint}</span>
@@ -165,7 +165,7 @@ function Performance({ orders, mixed, published }: { orders: Order[]; mixed: boo
           {RANGES.map((r) => (
             <button
               key={r} type="button" aria-pressed={r === range} onClick={() => setRange(r)}
-              className={cn("min-h-8 rounded-md px-1.5 text-[13px] font-medium whitespace-nowrap transition-colors pointer-coarse:min-h-11 min-[360px]:px-3 min-[360px]:text-sm sm:px-3.5", r === range ? "bg-white text-ink shadow-xs" : "text-muted hover:text-ink")}
+              className={cn("min-h-8 rounded-md px-1.5 text-[13px] font-medium whitespace-nowrap transition-colors pointer-coarse:min-h-11 min-[360px]:px-3 min-[360px]:text-sm sm:px-3.5", r === range ? "bg-surface text-ink shadow-xs" : "text-muted hover:text-ink")}
             >{r} days</button>
           ))}
         </div>
@@ -192,7 +192,7 @@ function Performance({ orders, mixed, published }: { orders: Order[]; mixed: boo
             <div className="flex items-center justify-between gap-3 px-5 pt-5">
               <h3 className="text-sm font-semibold">Revenue from paid orders</h3>
               {currencies.length > 1 && (
-                <select aria-label="Currency" value={currency} onChange={(e) => setPicked(e.target.value)} className="-my-1 rounded-md border border-line bg-white px-2 py-1 text-[13px] pointer-coarse:min-h-11">
+                <select aria-label="Currency" value={currency} onChange={(e) => setPicked(e.target.value)} className="-my-1 rounded-md border border-line bg-surface px-2 py-1 text-[13px] pointer-coarse:min-h-11">
                   {currencies.map((c) => <option key={c}>{c}</option>)}
                 </select>
               )}
@@ -235,7 +235,7 @@ function OrderStages({ orders }: { orders: Order[] }) {
           return (
             <li key={status} className="relative pt-5">
               {i < stages.length - 1 && <span aria-hidden className="absolute inset-x-0 top-[5px] h-0.5 bg-line" />}
-              <span aria-hidden className={cn("absolute top-0 left-0 size-3 rounded-full border-2", call ? "border-accent-ink bg-accent-ink ring-4 ring-accent-soft" : total ? "border-ink bg-ink" : "border-mist bg-white")} />
+              <span aria-hidden className={cn("absolute top-0 left-0 size-3 rounded-full border-2", call ? "border-accent bg-accent ring-4 ring-accent-soft" : total ? "border-ink bg-ink" : "border-mist bg-surface")} />
               <span className="block text-lg leading-tight font-semibold tracking-tight tabular-nums sm:text-xl">{formatNumber(total)}</span>
               <span className={cn("block text-[10px] capitalize min-[360px]:text-[11px] sm:text-[13px]", call ? "font-semibold text-accent-ink" : "text-muted")}>{status}</span>
             </li>

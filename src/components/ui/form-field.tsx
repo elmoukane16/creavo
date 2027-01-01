@@ -16,7 +16,7 @@ export function FormField({ id, label, required, hint, error, className, childre
       </div>
       {children}
       {error && (
-        <p id={`${id}-error`} role="alert" className={cn("mt-1.5 flex items-start gap-1.5 text-xs text-accent-ink")}>
+        <p id={`${id}-error`} role="alert" className={cn("mt-1.5 flex items-start gap-1.5 text-xs text-danger")}>
           <AlertCircle className="mt-px size-3.5 shrink-0" /> {error}
         </p>
       )}

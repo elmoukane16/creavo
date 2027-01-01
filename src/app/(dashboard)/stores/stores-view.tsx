@@ -64,7 +64,7 @@ export function StoresView() {
             return (
               <Card key={s.id} className="flex flex-col p-5">
                 <div className="flex items-start justify-between">
-                  <span className="grid size-11 place-items-center rounded-xl bg-ink text-base font-semibold text-white">{s.name[0].toUpperCase()}</span>
+                  <span className="grid size-11 place-items-center rounded-xl bg-ink text-base font-semibold text-paper">{s.name[0].toUpperCase()}</span>
                   <StatusBadge status={s.status === "active" ? "Active" : "Inactive"} />
                 </div>
                 <h2 className="mt-4 text-lg font-semibold tracking-tight">{s.name}</h2>

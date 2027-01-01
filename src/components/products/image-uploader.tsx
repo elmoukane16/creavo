@@ -62,10 +62,10 @@ export function ImageUploader({ value, onChange, error }: { value: ProductImage[
         className={cn(
           "flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-12 text-center transition-colors",
           dragging ? "border-accent bg-accent-soft" : "border-line bg-cream/40 hover:border-ink",
-          error && "border-accent-ink",
+          error && "border-accent",
         )}
       >
-        <span className="grid size-12 place-items-center rounded-full bg-white shadow-sm"><ImagePlus className="size-5 text-accent" /></span>
+        <span className="grid size-12 place-items-center rounded-full bg-surface shadow-sm"><ImagePlus className="size-5 text-accent" /></span>
         <p className="mt-4 text-sm font-medium">Drag and drop images here, or <span className="underline underline-offset-2">browse</span></p>
         <p id="upload-help" className="mt-1 text-xs text-muted">JPG, PNG or WEBP · up to 8 MB each · max {MAX_IMAGES} images</p>
         <input
@@ -88,12 +88,12 @@ export function ImageUploader({ value, onChange, error }: { value: ProductImage[
             <li key={img.id} className="group relative overflow-hidden rounded-lg border border-line bg-cream">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={img.url} alt={img.name} className="aspect-square w-full object-cover" />
-              {i === 0 && <span className="absolute left-2 top-2 rounded-full bg-ink px-2 py-0.5 text-[10px] font-medium text-white">Main</span>}
+              {i === 0 && <span className="absolute left-2 top-2 rounded-full bg-ink px-2 py-0.5 text-[10px] font-medium text-paper">Main</span>}
               <div className="absolute right-2 top-2 flex gap-1">
                 {i !== 0 && (
-                  <button type="button" onClick={() => makeMain(img.id)} aria-label={`Set ${img.name} as main image`} className="grid size-7 place-items-center rounded-full bg-white/95 shadow-sm hover:bg-white"><Star className="size-3.5" /></button>
+                  <button type="button" onClick={() => makeMain(img.id)} aria-label={`Set ${img.name} as main image`} className="grid size-7 place-items-center rounded-full bg-surface/95 shadow-sm hover:bg-surface"><Star className="size-3.5" /></button>
                 )}
-                <button type="button" onClick={() => onChange(value.filter((x) => x.id !== img.id))} aria-label={`Remove ${img.name}`} className="grid size-7 place-items-center rounded-full bg-white/95 shadow-sm hover:bg-white"><X className="size-3.5" /></button>
+                <button type="button" onClick={() => onChange(value.filter((x) => x.id !== img.id))} aria-label={`Remove ${img.name}`} className="grid size-7 place-items-center rounded-full bg-surface/95 shadow-sm hover:bg-surface"><X className="size-3.5" /></button>
               </div>
               <p className="truncate px-2 py-1.5 text-[11px] text-muted">{img.name}</p>
             </li>

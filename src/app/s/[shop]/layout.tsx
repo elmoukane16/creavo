@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { CartProvider } from "@/components/shop/cart-provider";
 import { ShopFrame } from "@/components/shop/shop-frame";
@@ -7,6 +7,7 @@ import { loadShop } from "@/lib/shop/load";
 
 // Always current: publishing, hiding and price changes take effect at once.
 export const dynamic = "force-dynamic";
+export const viewport: Viewport = { themeColor: "#FFFFFF" };
 type Props = { params: Promise<{ shop: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -22,5 +23,5 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ShopLayout({ params, children }: Props & { children: React.ReactNode }) {
   const shop = await loadShop((await params).shop);
   if (!shop) notFound();
-  return <CartProvider slug={shop.slug}><div className="flex min-h-dvh flex-col [&>*]:flex-1"><ShopFrame shop={shop}>{children}</ShopFrame></div></CartProvider>;
+  return <CartProvider slug={shop.slug}><div data-storefront-page className="flex min-h-dvh flex-col [&>*]:flex-1"><ShopFrame shop={shop}>{children}</ShopFrame></div></CartProvider>;
 }

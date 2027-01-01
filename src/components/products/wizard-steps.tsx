@@ -149,7 +149,7 @@ export function ReviewStep({ draft, set, goTo }: Pick<StepProps, "draft" | "set"
               <li key={img.id} className="relative overflow-hidden rounded-lg border border-line">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={img.url} alt={img.name} className="aspect-square w-full object-cover" />
-                {i === 0 && <span className="absolute left-1 top-1 rounded-full bg-ink px-1.5 py-0.5 text-[9px] text-white">Main</span>}
+                {i === 0 && <span className="absolute left-1 top-1 rounded-full bg-ink px-1.5 py-0.5 text-[9px] text-paper">Main</span>}
               </li>
             ))}
           </ul>

@@ -67,10 +67,10 @@ export function BarSeries({ data, title, color, format, axis }: {
       )}
       {shown && hover !== null && (
         <div
-          className="pointer-events-none absolute -translate-x-1/2 -translate-y-full rounded-md bg-charcoal px-2.5 py-1.5 text-xs whitespace-nowrap text-mist"
+          className="pointer-events-none absolute -translate-x-1/2 -translate-y-full rounded-md border border-line bg-raised px-2.5 py-1.5 text-xs whitespace-nowrap text-mist"
           style={{ left: Math.min(width - 60, Math.max(60, left + (hover + 0.5) * slot)), top: Math.max(46, y(shown.value) - 6) }}
         >
-          <span className="block text-[13px] font-semibold text-white">{format(shown.value)}</span>{period(shown)}
+          <span className="block text-[13px] font-semibold text-ink">{format(shown.value)}</span>{period(shown)}
         </div>
       )}
       <table className="sr-only">

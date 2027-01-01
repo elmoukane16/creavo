@@ -145,7 +145,7 @@ export function VideoLibrary({ onCreate, onOpen }: { onCreate: () => void; onOpe
 
       <Dialog open={preview !== null} title={preview?.project.title ?? "Preview"} onClose={() => setPreview(null)}>
         {preview?.asset?.url ? (
-          <video src={preview.asset.url} controls className="w-full rounded-lg bg-ink" />
+          <video src={preview.asset.url} controls className="w-full rounded-lg bg-black" />
         ) : (
           <div className="rounded-lg bg-cream/60 p-5 text-sm">
             <p className="font-medium">No video file exists for this project.</p>

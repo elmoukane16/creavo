@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { createClient } from "@supabase/supabase-js";
@@ -9,6 +9,7 @@ import { supabaseEnabled, supabaseKey, supabaseUrl } from "@/lib/supabase/env";
 
 // Always current: publishing, unpublishing and price changes take effect at once.
 export const dynamic = "force-dynamic";
+export const viewport: Viewport = { themeColor: "#FFFFFF" };
 
 /** Read as an anonymous visitor, even when the merchant is signed in. */
 const load = cache(async (slug: string) => {
@@ -40,7 +41,7 @@ export default async function PublicProductPage({ params }: { params: Promise<{ 
   if (!found) notFound();
   const { page, images, token } = found;
   return (
-    <main className="min-h-dvh bg-cream">
+    <main data-storefront-page className="min-h-dvh bg-cream">
       <PageView page={page} images={images} storeName={page.storeName}>
         <CheckoutForm slug={page.slug} price={Number(page.price)} currency={page.currency} language={page.language} token={token} />
       </PageView>

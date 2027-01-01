@@ -17,7 +17,7 @@ const describe = (e: OrderEvent) =>
   e.kind === "created" ? "Order received" : e.kind === "status" ? `Status changed to ${capital(e.detail)}` : e.kind === "call" ? `Phone call: ${e.detail}` : e.detail;
 
 const big = "min-h-12 w-full";
-const primary = "bg-accent-ink text-white hover:bg-accent-ink hover:brightness-90";
+const primary = "bg-accent text-on-accent hover:bg-accent hover:brightness-90";
 const quiet = "min-h-11 text-[13px] text-muted underline underline-offset-4 hover:text-ink";
 
 export function OrderDetails({ order, storeName, otherOrders, mixed, next, focusTitle, onChanged, onTried, onNext, onClose, onEdit, onDelete }: {
@@ -106,11 +106,11 @@ export function OrderDetails({ order, storeName, otherOrders, mixed, next, focus
   const callLink = (className: string) => phone && (
     <Button asChild variant="outline" className={cn(big, "text-[15px] tabular-nums", className)}><a href={`tel:${phone}`}><Phone /> Call {order.customerContact}</a></Button>
   );
-  const nextButton = next && <Button variant="outline" className={cn(big, "whitespace-normal", called && cn("border-accent-ink", primary))} disabled={busy} onClick={onNext}><Phone /> Next to call: {next.customerName}</Button>;
+  const nextButton = next && <Button variant="outline" className={cn(big, "whitespace-normal", called && cn("border-accent", primary))} disabled={busy} onClick={onNext}><Phone /> Next to call: {next.customerName}</Button>;
 
   return (
     <div className="text-sm">
-      <header className="sticky top-0 z-10 flex items-start gap-3 border-b border-line bg-white py-4 pr-3 pl-[18px]">
+      <header className="sticky top-0 z-10 flex items-start gap-3 border-b border-line bg-surface py-4 pr-3 pl-[18px]">
         <div className="min-w-0 flex-1">
           <h2 ref={title} tabIndex={-1} className="text-[17px] leading-snug font-semibold tracking-tight break-words outline-none">{order.customerName}</h2>
           <p className="text-[13px] break-words text-muted">{[order.reference, formatDate(`${order.orderedOn}T12:00:00`)].filter(Boolean).join(", ")}</p>
@@ -127,7 +127,7 @@ export function OrderDetails({ order, storeName, otherOrders, mixed, next, focus
 
         {status === "pending" ? (
           <section aria-label="Confirm by phone" className="space-y-2">
-            {callLink(cn("border-accent-ink", primary)) || <p className="rounded-lg bg-canvas px-3 py-2.5">{order.customerContact ? `No phone number to dial: ${order.customerContact}` : "No phone number was given."}</p>}
+            {callLink(cn("border-accent", primary)) || <p className="rounded-lg bg-canvas px-3 py-2.5">{order.customerContact ? `No phone number to dial: ${order.customerContact}` : "No phone number was given."}</p>}
             {cancelling ? (
               <div className="rounded-lg border border-line p-3">
                 <p className="font-medium">Cancel this order?</p>
@@ -154,7 +154,7 @@ export function OrderDetails({ order, storeName, otherOrders, mixed, next, focus
             {called && !next && <p className="text-muted">Nobody else is waiting for a call.</p>}
             {step && (
               <div>
-                <Button variant="outline" className={cn(big, !(called && next) && cn("border-accent-ink", primary))} disabled={busy} onClick={() => change(step.status)}>{step.label}</Button>
+                <Button variant="outline" className={cn(big, !(called && next) && cn("border-accent", primary))} disabled={busy} onClick={() => change(step.status)}>{step.label}</Button>
                 {paymentEffect(step.status) && <p className="mt-1 text-center text-[13px] text-muted">{paymentEffect(step.status)}</p>}
               </div>
             )}

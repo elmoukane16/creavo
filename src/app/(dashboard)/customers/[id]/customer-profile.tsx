@@ -130,7 +130,7 @@ export function CustomerProfile({ id }: { id: string }) {
       </div>
       {/* Stays in sight on phones, wherever in the page the change was made. */}
       <div className="sticky top-18 z-20">
-        {message && <p role={message.bad ? "alert" : "status"} className={cn("mb-4 rounded-lg px-4 py-3 text-sm font-medium shadow-sm", message.bad ? "bg-accent-soft text-accent-ink" : "bg-ink text-white")}>{message.text}</p>}
+        {message && <p role={message.bad ? "alert" : "status"} className={cn("mb-4 rounded-lg px-4 py-3 text-sm font-medium shadow-sm", message.bad ? "bg-accent-soft text-accent-ink" : "bg-ink text-paper")}>{message.text}</p>}
       </div>
 
       <dl className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">

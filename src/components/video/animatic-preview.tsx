@@ -49,8 +49,8 @@ export function AnimaticPreview({ scenes, images, ratio, motion, captions }: {
             <img key={scene?.id} src={image.url} alt="" className="absolute inset-0 size-full object-cover"
               style={{ transform: playing && moved ? motionTo[motion] : motionFrom[motion], transition: playing && moved ? `transform ${scene?.seconds ?? 2}s linear` : "none" }} />
           ) : <Thumb className="absolute inset-0 size-full rounded-none" label="No image for this scene" />}
-          {captions && scene?.caption && <p className="absolute inset-x-3 bottom-9 rounded-md bg-ink/80 px-2 py-1 text-center text-xs font-medium text-white">{scene.caption}</p>}
-          <span className="absolute bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-white/95 px-2.5 py-1 text-[10px] text-muted shadow-sm">Preview — not a rendered video</span>
+          {captions && scene?.caption && <p className="absolute inset-x-3 bottom-9 rounded-md bg-ink/80 px-2 py-1 text-center text-xs font-medium text-paper">{scene.caption}</p>}
+          <span className="absolute bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-surface/95 px-2.5 py-1 text-[10px] text-muted shadow-sm">Preview — not a rendered video</span>
         </div>
       </div>
       <div className="mt-3 flex items-center gap-2">

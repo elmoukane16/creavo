@@ -11,11 +11,11 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
   title: { default: "STORAVID — Create. Market. Sell.", template: "%s · STORAVID" },
   applicationName: "Storavid",
-  appleWebApp: { capable: true, title: "Storavid", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "Storavid", statusBarStyle: "black" },
   description: "AI-powered ecommerce platform: UGC videos, product videos, ad creatives, copy and landing pages.",
 };
 
-export const viewport: Viewport = { themeColor: "#FFFFFF" };
+export const viewport: Viewport = { themeColor: "#161316" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

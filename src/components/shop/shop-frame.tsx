@@ -12,7 +12,7 @@ export function ShopFrame({ shop, children }: { shop: PublicShop; children: Reac
   const base = `/s/${shop.slug}`;
   const nav = "flex min-h-11 items-center whitespace-nowrap px-3 text-sm font-medium hover:underline";
   return (
-    <div lang={shop.language} style={{ "--shop": shop.accent } as React.CSSProperties} className="@container flex min-h-full flex-col bg-white text-ink">
+    <div data-theme="storefront" lang={shop.language} style={{ "--shop": shop.accent } as React.CSSProperties} className="@container flex min-h-full flex-col bg-white text-ink">
       <header className="border-b border-line bg-white">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 @3xl:flex-nowrap @3xl:px-8">
           <Link href={base} prefetch={false} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 @3xl:flex-none">

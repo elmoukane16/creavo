@@ -100,7 +100,7 @@ export function CustomersView() {
   }
 
   const failed = error ?? ordersError;
-  const select = "h-11 rounded-lg border border-line bg-white px-3 text-sm sm:h-10 pointer-coarse:h-11";
+  const select = "h-11 rounded-lg border border-line bg-surface px-3 text-sm sm:h-10 pointer-coarse:h-11";
   const tiles = totals && ([["total", "all"], ["new", "new"], ["returning", "returning"], ["multiple", "multiple"], ["due", "due"]] as const);
 
   return (
@@ -129,7 +129,7 @@ export function CustomersView() {
             <ul className="grid grid-cols-3 gap-2 sm:gap-3 xl:grid-cols-6">
               {tiles.map(([key, segment]) => (
                 <li key={key}>
-                  <button type="button" aria-pressed={filter.segment === segment} onClick={() => showGroup(segment)} className={cn("flex size-full flex-col justify-between rounded-xl border bg-white p-3 text-left shadow-xs transition-colors hover:border-ink sm:p-4", filter.segment === segment && segment !== "all" ? "border-ink" : "border-line")}>
+                  <button type="button" aria-pressed={filter.segment === segment} onClick={() => showGroup(segment)} className={cn("flex size-full flex-col justify-between rounded-xl border bg-surface p-3 text-left shadow-xs transition-colors hover:border-ink sm:p-4", filter.segment === segment && segment !== "all" ? "border-ink" : "border-line")}>
                     <span className="block text-xs text-muted">{t.totals[key]}</span><span className="mt-1 block text-xl font-semibold tabular-nums sm:text-2xl">{totals[key]}</span>
                   </button>
                 </li>
@@ -148,7 +148,7 @@ export function CustomersView() {
                 </div>
                 {phone ? (
                   <Button variant="outline" className="relative h-11 shrink-0 px-3.5" aria-label={active ? `${t.filters} (${active})` : t.filters} onClick={() => setFiltering(true)}>
-                    <SlidersHorizontal />{active > 0 && <span aria-hidden className="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-accent-ink text-[11px] font-semibold text-white">{active}</span>}
+                    <SlidersHorizontal />{active > 0 && <span aria-hidden className="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-accent text-[11px] font-semibold text-on-accent">{active}</span>}
                   </Button>
                 ) : (
                   <>

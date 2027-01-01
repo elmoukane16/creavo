@@ -31,7 +31,7 @@ export function Dropdown({ label, trigger, triggerClassName, panelClassName, chi
         {trigger}
       </button>
       {open && (
-        <div role="menu" className={cn("absolute right-0 top-full z-50 mt-2 overflow-hidden rounded-xl border border-line bg-white shadow-lg", panelClassName)}>
+        <div role="menu" className={cn("absolute right-0 top-full z-50 mt-2 overflow-hidden rounded-card border border-line bg-raised shadow-lg", panelClassName)}>
           {children(() => setOpen(false))}
         </div>
       )}

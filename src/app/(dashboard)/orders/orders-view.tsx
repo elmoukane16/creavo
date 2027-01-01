@@ -26,9 +26,9 @@ import { OrderList } from "./order-list";
 import { OrderPanel, useWide } from "./order-panel";
 
 const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
-const card = "min-w-0 rounded-xl border border-line bg-white shadow-xs";
+const card = "min-w-0 rounded-xl border border-line bg-surface shadow-xs";
 const action = "min-h-12 sm:min-h-[42px]";
-const accent = "bg-accent-ink text-white hover:bg-accent-ink hover:brightness-90";
+const accent = "bg-accent text-on-accent hover:bg-accent hover:brightness-90";
 
 const blank = (): Order => ({
   id: crypto.randomUUID(), storeId: null, reference: "", customerName: "", customerContact: "", items: 1, total: 0,
@@ -178,7 +178,7 @@ export function OrdersView() {
                   return (
                     <button
                       key={t} type="button" aria-pressed={t === tab} onClick={() => setTab(t)}
-                      className={cn("-mb-px min-h-11 shrink-0 border-b-2 px-[11px] text-sm whitespace-nowrap transition-colors", t === tab ? "border-accent-ink font-semibold" : "border-transparent font-medium text-muted hover:text-ink")}
+                      className={cn("-mb-px min-h-11 shrink-0 border-b-2 px-[11px] text-sm whitespace-nowrap transition-colors", t === tab ? "border-accent font-semibold" : "border-transparent font-medium text-muted hover:text-ink")}
                     >
                       {capital(t)}<span className={cn("ml-1.5 text-xs font-medium tabular-nums", t === "pending" && n > 0 ? "rounded-full bg-accent-soft px-1.5 py-0.5 font-semibold text-accent-ink" : "text-muted")}>{formatNumber(n)}</span>
                     </button>
@@ -192,7 +192,7 @@ export function OrdersView() {
                 </div>
                 <Button variant="outline" className="h-11" aria-expanded={filtering} aria-controls="order-filters" onClick={() => setFiltering((f) => !f)}>
                   <SlidersHorizontal className="text-accent-ink" /> Filters
-                  {active > 0 && <span className="rounded-full bg-accent-ink px-1.5 text-[11px] leading-[18px] font-semibold text-white">{active}<span className="sr-only"> active</span></span>}
+                  {active > 0 && <span className="rounded-full bg-accent px-1.5 text-[11px] leading-[18px] font-semibold text-on-accent">{active}<span className="sr-only"> active</span></span>}
                 </Button>
               </div>
               {filtering && (
@@ -253,7 +253,7 @@ function Totals({ orders, mixed }: { orders: Order[]; mixed: boolean }) {
   return (
     <section aria-label="Totals" className="order-last grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line shadow-xs sm:order-none sm:grid-cols-3">
       {cells.map((c, i) => (
-        <div key={c.label} className={cn("min-w-0 bg-white px-4 py-3.5 sm:px-5 sm:py-4", i === 0 && "col-span-2 sm:col-span-1")}>
+        <div key={c.label} className={cn("min-w-0 bg-surface px-4 py-3.5 sm:px-5 sm:py-4", i === 0 && "col-span-2 sm:col-span-1")}>
           <p className="text-sm font-medium text-muted">{c.label}</p>
           {c.lines.map((l) => <p key={l} className="mt-0.5 text-[clamp(1rem,5vw,1.25rem)] leading-tight font-semibold tracking-tight break-words tabular-nums sm:text-[22px]">{l}</p>)}
           <p className="mt-0.5 text-[13px] text-muted">{c.hint}</p>

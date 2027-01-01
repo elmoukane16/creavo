@@ -10,7 +10,7 @@ export function ProductActions({ id, name, onDelete }: { id: string; name: strin
   return (
     <Dropdown
       label={`Actions for ${name}`} panelClassName="w-44"
-      triggerClassName="grid size-8 place-items-center rounded-lg bg-white/90 text-ink transition-colors hover:bg-cream"
+      triggerClassName="grid size-8 place-items-center rounded-lg bg-surface/90 text-ink transition-colors hover:bg-cream"
       trigger={<MoreHorizontal className="size-4" />}
     >
       {(close) => (

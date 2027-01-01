@@ -4,19 +4,19 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-medium transition-[color,background-color,border-color,box-shadow] duration-200 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        default: "bg-ink text-white hover:bg-black/80",
-        accent: "bg-accent text-white hover:bg-accent/90",
-        outline: "border border-line bg-white text-ink hover:bg-cream",
+        default: "bg-accent text-on-accent hover:bg-accent-hover",
+        accent: "bg-accent text-on-accent hover:bg-accent-hover",
+        outline: "border border-field-line bg-transparent text-ink hover:border-ink hover:bg-cream",
         ghost: "text-ink hover:bg-cream",
         link: "text-ink underline-offset-4 hover:underline",
       },
       size: {
-        sm: "h-8 px-3 pointer-coarse:h-11 pointer-coarse:min-w-11",
-        md: "h-10 px-4 pointer-coarse:h-11",
+        sm: "h-8 px-3.5 pointer-coarse:h-11 pointer-coarse:min-w-11",
+        md: "h-10 px-5 pointer-coarse:h-11",
         lg: "h-11 px-6",
         icon: "size-10 pointer-coarse:size-11",
       },

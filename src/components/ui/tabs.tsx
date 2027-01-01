@@ -47,15 +47,15 @@ export function SegmentedFilter<T extends string>({
   onChange: (v: T) => void;
 }) {
   return (
-    <div className="inline-flex flex-wrap gap-1 rounded-lg bg-cream p-1">
+    <div className="inline-flex flex-wrap gap-1 rounded-full border border-line bg-field p-1">
       {options.map((o) => (
         <button
           key={o.value}
           onClick={() => onChange(o.value)}
           aria-pressed={value === o.value}
           className={cn(
-            "rounded-md px-3 py-1.5 text-sm font-medium transition-colors pointer-coarse:min-h-11",
-            value === o.value ? "bg-white text-ink shadow-sm" : "text-muted hover:text-ink",
+            "rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors pointer-coarse:min-h-11",
+            value === o.value ? "bg-accent text-on-accent" : "text-muted hover:text-ink",
           )}
         >
           {o.label}

@@ -21,15 +21,15 @@ export function ConfirmDialog({ open, title, description, confirmLabel = "Delete
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-[60] grid place-items-center p-4 max-lg:pb-[max(1rem,var(--badge-space))]">
-      <div className="absolute inset-0 bg-ink/40" onClick={busy ? undefined : onCancel} aria-hidden />
-      <div role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-desc" className="relative w-full max-w-md rounded-xl border border-line bg-white p-6 shadow-xl">
-        <span className="grid size-10 place-items-center rounded-full bg-accent-soft"><TriangleAlert className="size-5 text-accent-ink" /></span>
+      <div className="absolute inset-0 bg-scrim" onClick={busy ? undefined : onCancel} aria-hidden />
+      <div role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-desc" className="relative w-full max-w-md rounded-panel border border-line bg-surface p-6 shadow-xl">
+        <span className="grid size-11 place-items-center rounded-full bg-danger-soft"><TriangleAlert className="size-5 text-danger" /></span>
         <h2 id="confirm-title" className="mt-4 text-base font-semibold">{title}</h2>
         <p id="confirm-desc" className="mt-1.5 text-sm text-muted">{description}</p>
-        {error && <p role="alert" className="mt-3 text-sm text-accent-ink">{error}</p>}
+        {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
         <div className="mt-6 flex justify-end gap-2">
           <Button ref={cancelRef} variant="outline" onClick={onCancel} disabled={busy}>{cancelLabel}</Button>
-          <Button onClick={onConfirm} disabled={busy} className="bg-accent-ink hover:bg-accent-ink/90">
+          <Button onClick={onConfirm} disabled={busy} className="bg-danger hover:bg-danger/85">
             {busy && <Loader2 className="animate-spin" />}{confirmLabel}
           </Button>
         </div>

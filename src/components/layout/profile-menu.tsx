@@ -19,7 +19,7 @@ export function ProfileMenu() {
   return (
     <Dropdown label="Account menu" triggerClassName="flex min-h-11 min-w-11 items-center justify-center gap-2.5 rounded-lg px-1 text-left transition-colors hover:bg-cream lg:pr-2" panelClassName="w-64"
       trigger={<>
-        <Avatar name={name} className="bg-charcoal" />
+        <Avatar name={name} className="bg-cream" />
         <span className="hidden max-w-36 leading-tight lg:block">
           <span className="block truncate text-sm font-medium">{name}</span>
           <span className="block truncate text-xs text-muted">{account?.isOwner ? "Owner" : email}</span>

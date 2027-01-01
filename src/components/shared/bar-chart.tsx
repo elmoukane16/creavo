@@ -11,7 +11,7 @@ export function BarChart({ data, currency }: { data: { label: string; value: num
               className={i === data.length - 1 ? "w-full rounded-t-md bg-accent" : "w-full rounded-t-md bg-ink/85 transition-colors group-hover:bg-ink"}
               style={{ height: `${(d.value / max) * 100}%` }}
             />
-            <span className="pointer-events-none absolute -top-7 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-ink px-2 py-1 text-[11px] text-white opacity-0 transition-opacity group-hover:opacity-100">
+            <span className="pointer-events-none absolute -top-7 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-ink px-2 py-1 text-[11px] text-paper opacity-0 transition-opacity group-hover:opacity-100">
               {formatCurrency(d.value, currency)}
             </span>
           </div>

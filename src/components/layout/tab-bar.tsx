@@ -18,7 +18,7 @@ export function TabBar() {
   return (
     // Only the bar itself takes taps, so the page beside it stays usable. It sits above Netlify's badge.
     <nav data-tab-bar aria-label="Main pages" className="pointer-events-none fixed inset-x-0 bottom-[max(0.75rem,var(--badge-space))] z-30 flex justify-center px-2 lg:hidden">
-      <ul className="pointer-events-auto flex items-center gap-0.5 max-[374px]:gap-0 rounded-2xl bg-ink p-1 shadow-lg shadow-ink/20">
+      <ul className="pointer-events-auto flex items-center gap-0.5 max-[374px]:gap-0 rounded-2xl border border-line bg-raised p-1 shadow-lg shadow-black/50">
         {phoneTabs.map(({ href, tab: names, icon: Icon }) => {
           const tab = names[language];
           const active = href === current;
@@ -28,7 +28,7 @@ export function TabBar() {
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={cn("relative flex h-11 min-w-11 items-center justify-center rounded-xl px-3 max-[429px]:px-2.5 max-[389px]:text-[13px] max-[374px]:px-2 max-[374px]:text-xs text-sm font-semibold transition-colors", active ? "bg-accent text-ink" : "text-mist active:bg-white/10")}
+                className={cn("relative flex h-11 min-w-11 items-center justify-center rounded-xl px-3 max-[429px]:px-2.5 max-[389px]:text-[13px] max-[374px]:px-2 max-[374px]:text-xs text-sm font-semibold transition-colors", active ? "bg-accent text-on-accent" : "text-mist active:bg-cream")}
               >
                 <Icon aria-hidden className="size-5 shrink-0" />
                 <AnimatePresence initial={false}>
@@ -36,7 +36,7 @@ export function TabBar() {
                     <m.span
                       aria-hidden className="overflow-hidden whitespace-nowrap max-[359px]:hidden"
                       initial={{ width: 0, opacity: 0 }} animate={{ width: "auto", opacity: 1 }} exit={{ width: 0, opacity: 0 }}
-                      transition={{ type: "spring", bounce: 0, duration: still ? 0 : 0.4 }}
+                      transition={{ type: "spring", bounce: 0, duration: still ? 0 : 0.25 }}
                     >
                       <span className="pl-1.5">{tab}</span>
                     </m.span>
@@ -44,7 +44,7 @@ export function TabBar() {
                 </AnimatePresence>
                 <span className="sr-only">{tab}{count > 0 && `, ${count} ${language === "fr" ? "nouvelles" : "new"}`}</span>
                 {count > 0 && (
-                  <span aria-hidden className={cn("absolute left-6 top-1 min-w-4 rounded-full px-1 text-center text-[10px] font-semibold leading-4 tabular-nums", active ? "bg-ink text-white" : "bg-accent text-ink")}>{count > 99 ? "99+" : count}</span>
+                  <span aria-hidden className={cn("absolute left-6 top-1 min-w-4 rounded-full px-1 text-center text-[10px] font-semibold leading-4 tabular-nums", active ? "bg-on-accent text-ink" : "bg-accent text-on-accent")}>{count > 99 ? "99+" : count}</span>
                 )}
               </Link>
             </li>

@@ -33,7 +33,7 @@ export function OrderPanel({ wide, openId, covered, onClose, children }: {
 
   if (wide) {
     return (
-      <aside ref={aside} aria-label="Order details" className="sticky top-[84px] max-h-[calc(100dvh-84px-max(20px,var(--badge-space)))] min-w-0 overflow-y-auto rounded-xl border border-line bg-white shadow-xs [scrollbar-width:thin]">
+      <aside ref={aside} aria-label="Order details" className="sticky top-[84px] max-h-[calc(100dvh-84px-max(20px,var(--badge-space)))] min-w-0 overflow-y-auto rounded-xl border border-line bg-surface shadow-xs [scrollbar-width:thin]">
         {children}
       </aside>
     );
@@ -43,7 +43,7 @@ export function OrderPanel({ wide, openId, covered, onClose, children }: {
       ref={dialog} aria-label="Order details"
       onCancel={(e) => { e.preventDefault(); onClose(); }}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
-      className="m-0 ml-auto h-dvh max-h-none w-full max-w-none overflow-y-auto overscroll-contain bg-white text-ink backdrop:bg-ink/45 sm:w-[440px] sm:shadow-xl"
+      className="m-0 ml-auto h-dvh max-h-none w-full max-w-none overflow-y-auto overscroll-contain bg-surface text-ink backdrop:bg-ink/45 sm:w-[440px] sm:shadow-xl"
     >
       {openId !== null && children}
     </dialog>

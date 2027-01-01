@@ -63,7 +63,7 @@ export function DesignTab({ shop, change, busy, onPicture }: { shop: Storefront;
           <legend className="mb-2 text-sm font-medium">Colour of buttons</legend>
           <div className="flex flex-wrap items-center gap-2">
             {ACCENTS.map(([hex, name]) => <button key={hex} type="button" aria-label={name} aria-pressed={shop.accent === hex} onClick={() => change({ accent: hex })} style={{ backgroundColor: hex }} className={cn("size-11 rounded-full", shop.accent === hex && "ring-2 ring-ink ring-offset-2")} />)}
-            <label className="flex min-h-11 items-center gap-2 text-sm">Your own <input type="color" value={shop.accent} onChange={(e) => change({ accent: e.target.value.toLowerCase() })} className="h-11 w-14 rounded-lg border border-line bg-white p-1" /></label>
+            <label className="flex min-h-11 items-center gap-2 text-sm">Your own <input type="color" value={shop.accent} onChange={(e) => change({ accent: e.target.value.toLowerCase() })} className="h-11 w-14 rounded-lg border border-line bg-surface p-1" /></label>
           </div>
           {!isReadableAccent(shop.accent) && <p role="alert" className="mt-2 text-sm text-accent-ink">White text on this colour is hard to read. Choose a darker one.</p>}
         </fieldset>

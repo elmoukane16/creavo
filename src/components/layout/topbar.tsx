@@ -21,7 +21,7 @@ export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
   const [searching, setSearching] = React.useState(false);
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center gap-1.5 border-b border-line bg-white/95 px-4 backdrop-blur sm:gap-3 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-30 flex h-16 items-center gap-1.5 border-b border-line bg-paper/95 px-4 backdrop-blur sm:gap-3 sm:px-6 lg:px-8">
       <Button variant="ghost" size="icon" className="-ml-2 shrink-0 lg:hidden" onClick={onMenuClick} aria-label="Open navigation">
         <Menu className="size-5" />
       </Button>
@@ -44,7 +44,7 @@ export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
       <ProfileMenu />
 
       {searching && (
-        <div className="absolute inset-x-0 top-full border-b border-line bg-white p-3 md:hidden">
+        <div className="absolute inset-x-0 top-full border-b border-line bg-paper p-3 md:hidden">
           <GlobalSearch autoFocus onNavigate={() => setSearching(false)} />
         </div>
       )}

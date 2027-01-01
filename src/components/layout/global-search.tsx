@@ -60,12 +60,12 @@ export function GlobalSearch({ autoFocus, onNavigate }: { autoFocus?: boolean; o
     <div className="relative w-full" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
       <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
       <Input
-        value={text} autoFocus={autoFocus} placeholder="Search products, orders, pages…" className="bg-cream/60 pl-9" aria-label="Search"
+        value={text} autoFocus={autoFocus} placeholder="Search products, orders, pages…" className="pl-9" aria-label="Search"
         role="combobox" aria-expanded={show} aria-controls={id} aria-autocomplete="list"
         onFocus={load} onChange={(e) => { if (!q) load(); setText(e.target.value); setActive(0); setOpen(true); }} onKeyDown={onKey}
       />
       {show && (
-        <div id={id} role="listbox" className="absolute inset-x-0 top-full z-50 mt-2 max-h-96 overflow-y-auto rounded-xl border border-line bg-white py-1 shadow-lg">
+        <div id={id} role="listbox" className="absolute inset-x-0 top-full z-50 mt-2 max-h-96 overflow-y-auto rounded-card border border-line bg-raised py-1 shadow-lg">
           {results.length === 0 && <p className="px-4 py-6 text-center text-sm text-muted">No matches for “{text}”.</p>}
           {results.map((r, i) => (
             <React.Fragment key={r.id}>

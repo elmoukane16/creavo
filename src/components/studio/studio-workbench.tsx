@@ -98,7 +98,7 @@ export function StudioWorkbench({ kind, controls, submitLabel, creditCost, outpu
               <Info className="mt-0.5 size-4 shrink-0" />
               <span>
                 No AI provider is connected yet, so nothing was generated and no credits were used. Register an adapter in{" "}
-                <code className="rounded bg-white/70 px-1 text-xs">src/lib/ai/registry.ts</code> to enable this studio.
+                <code className="rounded bg-surface/70 px-1 text-xs">src/lib/ai/registry.ts</code> to enable this studio.
               </span>
             </p>
           )}

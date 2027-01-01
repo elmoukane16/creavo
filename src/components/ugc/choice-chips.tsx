@@ -13,11 +13,11 @@ export function ChoiceChips<T extends string | number>({ value, options, onChang
           key={String(o.value)} type="button" role="radio" aria-checked={value === o.value} disabled={o.disabled} onClick={() => onChange(o.value)}
           className={cn(
             "rounded-lg border px-3 py-1.5 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-40",
-            value === o.value ? "border-ink bg-ink text-white" : "border-line hover:bg-cream",
+            value === o.value ? "border-accent bg-accent text-on-accent" : "border-line hover:bg-cream",
           )}
         >
           {o.label}
-          {o.hint && <span className={cn("ml-1.5 text-xs", value === o.value ? "text-white/70" : "text-muted")}>{o.hint}</span>}
+          {o.hint && <span className={cn("ml-1.5 text-xs", value === o.value ? "text-on-accent" : "text-muted")}>{o.hint}</span>}
         </button>
       ))}
     </div>

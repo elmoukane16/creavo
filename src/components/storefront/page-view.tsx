@@ -16,7 +16,7 @@ export function PageView({ page, images, storeName, children }: { page: PageCont
   const heading = "mb-4 text-xl font-semibold tracking-tight";
 
   return (
-    <div className="@container">
+    <div data-theme="storefront" className="@container">
     <article lang={page.language} className="mx-auto max-w-xl bg-white @3xl:max-w-5xl">
       {storeName && <p className="px-5 pt-5 text-center text-xs font-semibold uppercase tracking-widest text-muted">{storeName}</p>}
 

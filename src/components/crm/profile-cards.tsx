@@ -53,7 +53,7 @@ export function FollowUpCard({ customer: c, busy, onPlan, onDone }: { customer: 
       <Dialog sheet open={open} title={c.followUpOn ? t.followUp.title : t.followUp.create} onClose={close} closeLabel={t.form.close}>
         <form onSubmit={(e) => void submit(e)} className="space-y-4" noValidate>
           <div className="flex flex-wrap gap-2">
-            {([[1, t.followUp.tomorrow], [3, t.followUp.days], [7, t.followUp.week]] as const).map(([days, label]) => <button key={days} type="button" aria-pressed={on === today(days)} onClick={() => { setOn(today(days)); setMissing(false); }} className={cn(chip, on === today(days) ? "border-ink bg-ink text-white" : "border-line")}>{label}</button>)}
+            {([[1, t.followUp.tomorrow], [3, t.followUp.days], [7, t.followUp.week]] as const).map(([days, label]) => <button key={days} type="button" aria-pressed={on === today(days)} onClick={() => { setOn(today(days)); setMissing(false); }} className={cn(chip, on === today(days) ? "border-accent bg-accent text-on-accent" : "border-line")}>{label}</button>)}
           </div>
           <FormField id="follow-on" label={t.followUp.date} required error={missing ? t.followUp.pickDate : undefined}><Input id="follow-on" type="date" value={on} aria-invalid={missing || undefined} onChange={(e) => { setOn(e.target.value); setMissing(false); }} /></FormField>
           <FormField id="follow-note" label={t.followUp.about}><Input id="follow-note" maxLength={200} value={note} placeholder={t.followUp.aboutHint} onChange={(e) => setNote(e.target.value)} /></FormField>
@@ -108,7 +108,7 @@ export function HistoryCard({ notes, busy, onAdd, onDelete }: { notes: CustomerN
       <h2 className={title}>{t.history.title}</h2>
       <form onSubmit={async (e) => { e.preventDefault(); if (text.trim() && await onAdd(kind, text)) setText(""); }} className="mt-4 space-y-3">
         <div role="group" aria-label={t.history.kind} className="grid grid-cols-3 gap-2">
-          {(["note", "call", "message"] as const).map((k) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} className={cn(chip, "px-1", kind === k ? "border-ink bg-ink text-white" : "border-line")}>{t.history.kinds[k]}</button>)}
+          {(["note", "call", "message"] as const).map((k) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} className={cn(chip, "px-1", kind === k ? "border-accent bg-accent text-on-accent" : "border-line")}>{t.history.kinds[k]}</button>)}
         </div>
         <Textarea value={text} maxLength={1000} rows={3} onChange={(e) => setText(e.target.value)} placeholder={t.history.placeholder} aria-label={t.history.placeholder} />
         <Button type="submit" className="h-11 w-full sm:w-auto" disabled={busy || !text.trim()}>{t.history.add}</Button>
