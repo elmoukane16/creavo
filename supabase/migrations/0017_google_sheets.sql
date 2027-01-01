@@ -297,13 +297,14 @@ begin
     select number into before from public.sheet_rows
     where spreadsheet_id = c.spreadsheet_id and tab_id = c.tab_id and owner_id = c.owner_id and order_id = j.order_id;
     if j.action <> 'write' then
-      jobs := jobs || jsonb_build_object('id', j.id, 'version', j.version, 'action', j.action, 'orderId', j.order_id, 'find', before, 'number', before);
+      jobs := jobs || jsonb_build_object('id', j.id, 'version', j.version, 'action', j.action, 'orderId', j.order_id, 'number', before);
       continue;
     end if;
     -- The shop is checked again here: an order is only ever handed over for the Sheet of its own shop.
     select * into o from public.orders where id = j.order_id and owner_id = c.owner_id and store_id is not distinct from c.store_id;
     if not found then delete from public.sheet_jobs where id = j.id; continue; end if;
-    wanted := coalesce(nullif(btrim(o.reference), ''), 'ST-' || upper(left(o.id::text, 8)));
+    -- An order keeps the number its line was written with: that number is how the line is found again.
+    wanted := coalesce(before, nullif(btrim(o.reference), ''), 'ST-' || upper(left(o.id::text, 8)));
     -- Two orders typed by hand may carry the same number; each still keeps its own line.
     if exists (select 1 from public.sheet_rows where spreadsheet_id = c.spreadsheet_id and tab_id = c.tab_id and owner_id = c.owner_id and number = wanted and order_id <> o.id)
     then wanted := wanted || '-' || upper(left(o.id::text, 8)); end if;
@@ -316,7 +317,7 @@ begin
       select string_agg(i.name || ' ×' || i.quantity, ', ' order by i.position) into product from public.order_items i where i.order_id = o.id;
       select p.target_country into country from public.order_items i join public.products p on p.id = i.product_id where i.order_id = o.id order by i.position limit 1;
     end if;
-    jobs := jobs || jsonb_build_object('id', j.id, 'version', j.version, 'action', 'write', 'orderId', o.id, 'find', coalesce(before, wanted), 'number', wanted,
+    jobs := jobs || jsonb_build_object('id', j.id, 'version', j.version, 'action', 'write', 'orderId', o.id, 'number', wanted,
       'order', jsonb_build_object('createdAt', case when o.source = 'manual' then o.ordered_on::text else to_char(o.created_at at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') end,
         'name', o.customer_name, 'phone', o.customer_contact, 'city', o.city, 'address', o.address, 'country', coalesce(country, ''),
         'product', coalesce(product, o.product_name), 'quantity', o.items, 'total', o.total, 'currency', o.currency, 'status', o.status, 'note', o.note));
@@ -332,8 +333,6 @@ begin
   select * into c from public.sheet_connections where id = p_id and lease = p_lease for no key update;
   if not found then return '{"error": "not_found"}'; end if;
   if p_error = '' then
-    update public.sheet_rows r set number = d->>'number' from jsonb_array_elements(p_done) d
-    where r.spreadsheet_id = c.spreadsheet_id and r.tab_id = c.tab_id and r.owner_id = c.owner_id and r.order_id = (d->>'orderId')::uuid and r.number <> d->>'number';
     delete from public.sheet_jobs w using jsonb_array_elements(p_done) d where w.connection_id = p_id and w.id = (d->>'id')::bigint and w.version = (d->>'version')::integer;
     -- The Sheet answers again, so everything that was waiting goes too.
     update public.sheet_jobs set next_at = now(), tries = 0, error = '' where connection_id = p_id and (next_at is null or next_at > now());

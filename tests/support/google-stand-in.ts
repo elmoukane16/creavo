@@ -17,7 +17,8 @@ export async function startGoogle(port = 0) {
   const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
   const sheets = new Map<string, FakeSheet>();
   /** ok, down (no answer that helps), busy, or lost: the change is made but the answer never arrives. */
-  const google = { mode: "ok" as "ok" | "down" | "busy" | "lost", requests: 0, slow: 0 };
+  const google = { mode: "ok" as "ok" | "down" | "busy" | "lost", requests: 0, slow: 0,
+    /** Runs once, just before the next change is made: what a merchant does in that very instant. */ justBefore: null as null | ((s: FakeSheet) => void) };
 
   const server = createServer(async (req, res) => {
     const chunks: Buffer[] = [];
@@ -58,9 +59,9 @@ export async function startGoogle(port = 0) {
       return a;
     };
     const typed = (v: Cell, option: string): Cell => (option === "RAW" || typeof v !== "string" ? v : /^[=+]/.test(v) ? { formula: v } : v);
-    const put = (range: string, values: Cell[][], option: string) => {
+    const put = (range: string, values: (Cell | null)[][], option: string) => {
       const a = area(range);
-      values.forEach((row, y) => row.forEach((v, x) => { (a.tab.cells[a.y1 + y] ??= [])[a.x1 + x] = typed(v, option); }));
+      values.forEach((row, y) => row.forEach((v, x) => { if (v !== null) (a.tab.cells[a.y1 + y] ??= [])[a.x1 + x] = typed(v, option); }));
     };
     try {
       let answer: unknown = {};
@@ -76,14 +77,18 @@ export async function startGoogle(port = 0) {
           while (rows.length && !rows.at(-1)!.length) rows.pop();
           return rows.length ? { range, values: rows } : { range };
         }) };
-      } else if (what === "/values:batchUpdate") for (const d of body.data) put(d.range, d.values, body.valueInputOption);
+      } else if (what === "/values:batchUpdate") {
+        google.justBefore?.(sheet); google.justBefore = null;
+        for (const d of body.data) put(d.range, d.values, body.valueInputOption);
+        if (body.includeValuesInResponse) answer = { responses: body.data.map((d: { range: string }) => { const a = area(d.range); return { updatedData: { values: Array.from({ length: a.y2 - a.y1 + 1 }, (_, y) => Array.from({ length: a.x2 - a.x1 + 1 }, (_, x) => a.tab.cells[a.y1 + y]?.[a.x1 + x] ?? "")) } }; }) };
+      }
       else if (what === "/values:batchClear") for (const r of body.ranges) { const a = area(r); for (let y = a.y1; y <= a.y2; y++) for (let x = a.x1; x <= a.x2; x++) if (a.tab.cells[y]) a.tab.cells[y][x] = ""; }
       else if (/^\/values\/.*:append$/.test(what)) {
         if (url.searchParams.get("insertDataOption") !== "INSERT_ROWS") throw new Error("this stand-in only inserts");
         const a = area(what.slice(8, -7));
         let end = a.y1; // the end of the table that starts at the titles
         while (a.tab.cells[end]?.some((c) => c !== "" && c !== undefined)) end++;
-        a.tab.cells.splice(end, 0, ...body.values.map((r: Cell[]) => r.map((v) => typed(v, url.searchParams.get("valueInputOption")!))));
+        a.tab.cells.splice(end, 0, ...body.values.map((r: Cell[]) => r.map((v) => typed(v ?? "", url.searchParams.get("valueInputOption")!))));
         a.tab.rows += body.values.length;
       } else if (what === ":batchUpdate") {
         for (const q of body.requests) {

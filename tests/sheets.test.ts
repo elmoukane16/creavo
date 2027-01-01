@@ -1,7 +1,7 @@
 /** Google Sheets: the real database rules and the real sending code, against a stand-in for Google that refuses what Google refuses. */
 import assert from "node:assert/strict";
 import { after, before, beforeEach, describe, test } from "node:test";
-import { HEADERS, headerLanguage, orderRow, phoneText, safeText, spreadsheetId } from "../src/lib/sheets/format.ts";
+import { HEADERS, orderRow, phoneText, readTitles, safeText, spreadsheetId } from "../src/lib/sheets/format.ts";
 import { SHEET_ERRORS } from "../src/lib/sheets/types.ts";
 import { EMAIL, newTab, startGoogle } from "./support/google-stand-in.ts";
 import { ANON_KEY, MERCHANT, OWNER, SERVICE_KEY, startLocalSupabase, tokenFor } from "./support/local-supabase.ts";
@@ -59,7 +59,7 @@ before(async () => {
     grant usage on schema net to public;`);
 });
 beforeEach(async () => {
-  google.google.mode = "ok"; google.sheets.clear();
+  google.google.mode = "ok"; google.google.justBefore = null; google.sheets.clear();
   await db.exec("delete from sheet_connections; delete from sheet_claims; delete from sheet_proofs; delete from sheet_rows; delete from orders; delete from stores; delete from net.calls;");
 });
 after(async () => { await supabase.stop(); await google.stop(); });
@@ -136,7 +136,7 @@ describe("connecting", () => {
     await assert.rejects(connectSheet(config, A, { id: null, storeId: one, sheet: id, tabId: 1, language: "fr" }), code("store_taken"));
     await assert.rejects(connectSheet(config, A, { id: null, storeId: two, sheet: id, tabId: 0, language: "fr" }), code("tab_taken"));
     await connectSheet(config, A, { id: null, storeId: two, sheet: id, tabId: 1, language: "en" });
-    assert.equal(headerLanguage(google.sheets.get(id)!.tabs[1].cells[0]), "en");
+    assert.equal(readTitles(google.sheets.get(id)!.tabs[1].cells[0])?.language, "en");
   });
   test("another merchant's store or connection cannot be used", async () => {
     const a = await store(A, "A"), b = await store(B, "B"), ida = sheet("a"), idb = sheet("b");
@@ -259,7 +259,7 @@ describe("sending orders", () => {
     for (const o of typed) await sql("update orders set status = 'shipped' where id = $1", [o.id]); await deliver();
     assert.equal(lines(id).length, 3); assert.ok(lines(id).every((l) => l[11] === "Expédiée"));
     await sql("update orders set reference = '99' where id = $1", [typed[0].id]); await deliver();
-    assert.equal(lines(id).length, 3); assert.ok(numbers(id).includes("99"));
+    assert.equal(lines(id).length, 3); assert.ok(!numbers(id).includes("99"), "a line keeps its first number, which is how it is found");
   });
   test("moved to another store, or deleted: the old line says so, and a deleted store sends its orders nowhere else", async () => {
     const one = await store(A, "1"), two = await store(A, "2"), s1 = sheet("a"), s2 = sheet("b"), s0 = sheet("c");
@@ -268,6 +268,46 @@ describe("sending orders", () => {
     await sql("update orders set store_id = $1 where id = $2", [two, o.id]); await sql("delete from orders where id = $1", [gone.id]); await deliver();
     assert.deepEqual(lines(s1).map((l) => l[11]), ["Autre boutique", "Supprimée"]); assert.deepEqual(numbers(s2), [o.reference]);
     await sql("delete from stores where id = $1", [two]); await deliver(); assert.deepEqual(numbers(s0), []); assert.deepEqual(numbers(s2), [o.reference]);
+  });
+  /** Six orders with the merchant's own words beside them, and what every line holds except the order being changed. */
+  async function six() {
+    const shop = await store(A, "A"), id = sheet("a"), c = await connect(A, shop, id);
+    const made = []; for (let i = 0; i < 6; i++) made.push(await order(A, shop, { customer_name: `Client ${i}`, customer_contact: `+221 77 000 00 0${i}` })); await deliver();
+    const tab = google.sheets.get(id)!.tabs[0]; tab.cells.length = 7; tab.cells.slice(1).forEach((r, i) => { r[12] = `note ${i}`; r[14] = `mien ${i}`; });
+    const others = (number: string) => JSON.stringify(tab.cells.slice(1).filter((r) => r?.[1] && r[1] !== number).map((r) => [...r]).sort((x, y) => String(x[1]).localeCompare(String(y[1]))));
+    return { shop, id, c, made, tab, others };
+  }
+  test("the merchant sorts in the very instant between reading and writing: no other line changes", async () => {
+    for (const turn of [1, 2, 3, 4, 5]) {
+      const { id, made, tab, others } = await six(), mine = made[0], before = others(mine.reference);
+      await sql("update orders set status = 'shipped' where id = $1", [mine.id]);
+      google.google.justBefore = (s) => { const [h, ...r] = s.tabs[0].cells; s.tabs[0].cells = [h, ...r.slice(turn), ...r.slice(0, turn)]; }; await deliver();
+      assert.equal(others(mine.reference), before, `turned by ${turn}`); const line = tab.cells.find((r) => r[1] === mine.reference)!;
+      assert.deepEqual([line[2], line[11], line[12], line[14]], ["Client 0", "Expédiée", "note 0", "mien 0"]); assert.equal(numbers(id).length, 6);
+      await db.exec("delete from sheet_connections; delete from orders; delete from stores");
+    }
+  });
+  test("the merchant deletes lines in that same instant: no other line changes, and no half line stays", async () => {
+    const { id, made, others } = await six(), mine = made[5], gone = made[1], tab = google.sheets.get(id)!.tabs[0];
+    const before = JSON.parse(others(mine.reference)).filter((r: unknown[]) => r[1] !== gone.reference);
+    await sql("update orders set status = 'shipped' where id = $1", [mine.id]);
+    google.google.justBefore = (s) => { s.tabs[0].cells.splice(2, 1); }; await deliver();
+    assert.deepEqual(JSON.parse(others(mine.reference)), before); assert.deepEqual(lines(id).length, 5); assert.ok(lines(id).every((l) => l[1]));
+    assert.equal(tab.cells.find((r) => r[1] === mine.reference)![11], "Expédiée");
+  });
+  test("a line deleted by the merchant comes back once if the order changes, and touches no other", async () => {
+    const { id, made, others } = await six(), mine = made[2], tab = google.sheets.get(id)!.tabs[0], before = others(mine.reference);
+    tab.cells.splice(3, 1); await sql("update orders set status = 'delivered' where id = $1", [mine.id]); await deliver();
+    assert.equal(others(mine.reference), before); assert.equal(numbers(id).filter((x) => x === mine.reference).length, 1);
+  });
+  test("columns added or moved by the merchant are followed, and their cells are never written", async () => {
+    const { id, shop, made, tab } = await six();
+    for (const r of tab.cells) { r.splice(2, 0, r === tab.cells[0] ? "Livreur" : "Ibrahima"); const [d] = r.splice(0, 1); r.push(d); }
+    await sql("update orders set status = 'confirmed' where id = $1", [made[3].id]); const fresh = await order(A, shop); await deliver();
+    const at = (t: string) => tab.cells[0].indexOf(t), line = tab.cells.find((r) => r[at("N° commande")] === made[3].reference)!, added = tab.cells.find((r) => r[at("N° commande")] === fresh.reference)!;
+    assert.deepEqual([line[at("Livreur")], line[at("Statut")], line[at("Nom")]], ["Ibrahima", "Confirmée", "Client 3"]);
+    assert.deepEqual([added[at("Livreur")], added[at("Téléphone")], added[at("Statut")]], ["", "+221 77 123 45 67", "En attente"]); assert.match(String(added[at("Date")]), /^\d{4}-/);
+    assert.equal(lines(id).length, 7);
   });
   test("changed titles stop the sending instead of filling the wrong columns; a renamed tab is followed", async () => {
     const shop = await store(A, "A"), id = sheet("a"), c = await connect(A, shop, id), tab = google.sheets.get(id)!.tabs[0];

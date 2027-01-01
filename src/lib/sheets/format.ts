@@ -5,8 +5,8 @@ export const HEADERS: Record<SheetLanguage, string[]> = {
   fr: ["Date", "N° commande", "Nom", "Téléphone", "Ville", "Adresse", "Pays", "Produit", "Quantité", "Total", "Devise", "Statut", "Note"],
   en: ["Date", "Order no.", "Name", "Phone", "City", "Address", "Country", "Product", "Quantity", "Total", "Currency", "Status", "Note"],
 };
-/** Columns counted from 0, and the letters Google uses for them. */
-export const COLUMN = { number: "B", phone: 3, status: "L", beforeNote: "L", last: "M" } as const;
+/** The place of each title among the thirteen. */
+export const FIELD = { number: 1, phone: 3, status: 11, note: 12 } as const;
 
 const STATUS: Record<SheetLanguage, Record<string, string>> = {
   fr: { pending: "En attente", confirmed: "Confirmée", processing: "En préparation", shipped: "Expédiée", delivered: "Livrée", returned: "Retournée", cancelled: "Annulée", refunded: "Remboursée", moved: "Autre boutique", deleted: "Supprimée" },
@@ -58,8 +58,15 @@ export function orderRow(number: string, o: SheetOrder, language: SheetLanguage,
   ];
 }
 
-/** The language of a header line STORAVID wrote, or null when the line is something else. */
-export function headerLanguage(cells: unknown[] | undefined): SheetLanguage | null {
-  const shown = (cells ?? []).map((c) => String(c).trim());
-  return (Object.keys(HEADERS) as SheetLanguage[]).find((l) => HEADERS[l].every((h, i) => shown[i] === h)) ?? null;
+/**
+ * Where each of the thirteen titles is, whatever the order of the columns and whatever the merchant added between them.
+ * Null when one is missing or there twice: writing would then fill the wrong column.
+ */
+export function readTitles(cells: unknown[] | undefined): { language: SheetLanguage; columns: number[] } | null {
+  const shown = (cells ?? []).map((c) => String(c ?? "").trim());
+  for (const language of Object.keys(HEADERS) as SheetLanguage[]) {
+    const columns = HEADERS[language].map((h) => (shown.indexOf(h) === shown.lastIndexOf(h) ? shown.indexOf(h) : -1));
+    if (!columns.includes(-1)) return { language, columns };
+  }
+  return null;
 }

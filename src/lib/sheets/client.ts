@@ -25,6 +25,9 @@ export async function listWaiting(): Promise<SheetJob[]> {
   return data.map((r) => fromRow<SheetJob>(r));
 }
 
+/** Who is signed in on this device. */
+export const accountId = async () => (await db().auth.getSession()).data.session?.user.id ?? null;
+
 /** Asks the site. A refusal becomes an error whose message explains what to do. */
 export async function askSheets<T = object>(action: string, body?: object): Promise<T> {
   let res: Response;

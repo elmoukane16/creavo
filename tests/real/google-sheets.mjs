@@ -1,0 +1,107 @@
+/**
+ * BY HAND ONLY: the real Google, two real test Sheets, and a database that lives in this computer's memory.
+ *   GOOGLE_SERVICE_ACCOUNT_FILE=D:/storavid-secrets/google.json node tests/real/google-sheets.mjs <link 1> <link 2>
+ * Each run works in new tabs it makes itself ("Test ..."), and never touches the other tabs. The key is read, never shown.
+ */
+import { createSign } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { spreadsheetId } from "../../src/lib/sheets/format.ts";
+import { changeSheet, connectSheet, proveSheet, startProof, syncSheet, testSheet } from "../../src/lib/server/sheets.ts";
+import { googleEmail } from "../../src/lib/server/google.ts";
+import { ANON_KEY, MERCHANT, OWNER, SERVICE_KEY, startLocalSupabase } from "../support/local-supabase.ts";
+
+const results = [];
+const check = (name, ok, detail = "") => { results.push(Boolean(ok)); console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? `  (${detail})` : ""}`); };
+const ids = process.argv.slice(2).map(spreadsheetId);
+if (!googleEmail()) { console.log("No key found."); process.exit(1); }
+console.log(`Key found for ${googleEmail()}`);
+
+// What the merchant does by hand, done here with the same key, outside STORAVID's own code.
+const k = JSON.parse(readFileSync(process.env.GOOGLE_SERVICE_ACCOUNT_FILE, "utf8")), part = (o) => Buffer.from(JSON.stringify(o)).toString("base64url"), t = Math.floor(Date.now() / 1000);
+const head = `${part({ alg: "RS256", typ: "JWT" })}.${part({ iss: k.client_email, scope: "https://www.googleapis.com/auth/spreadsheets", aud: "https://oauth2.googleapis.com/token", iat: t, exp: t + 3600 })}`;
+const answer = await fetch("https://oauth2.googleapis.com/token", { method: "POST", body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: `${head}.${createSign("RSA-SHA256").update(head).sign(k.private_key, "base64url")}` }) });
+check("Google accepts the key", answer.ok, String(answer.status)); if (!answer.ok) process.exit(1);
+const { access_token } = await answer.json();
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function api(path, body) {
+  for (let i = 0; ; i++) {
+    const r = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${path}`, { method: body ? "POST" : "GET", headers: { authorization: `Bearer ${access_token}` }, body: body && JSON.stringify(body) });
+    if (r.status === 429 && i < 4) { await sleep(20_000); continue; }
+    if (!r.ok) throw new Error(`${r.status} ${(await r.json().catch(() => null))?.error?.message}`);
+    return r.json();
+  }
+}
+if (ids.length < 2 || ids.includes(null)) { console.log("The key works. Give the links of two Sheets for the rest."); process.exit(0); }
+
+const supabase = await startLocalSupabase(), db = supabase.db, config = { url: supabase.url, anonKey: ANON_KEY, serviceKey: SERVICE_KEY };
+const sql = async (q, v = []) => (await db.query(q, v)).rows;
+await db.exec("create schema net; create table net.calls (n int); create function net.http_post(url text, body jsonb, headers jsonb, timeout_milliseconds integer) returns bigint language sql security definer as $$ insert into net.calls values (1); select 1::bigint $$; grant usage on schema net to public;");
+/** Like online: one request for each call of the database, all at the same time. */
+async function deliver() { for (let i = 0; i < 12; i++) { const n = (await sql("delete from net.calls returning n")).length; if (!n) return; await Promise.all(Array.from({ length: n }, () => syncSheet(config))); } }
+let n = 0; const mark = Date.now().toString(36).slice(-4).toUpperCase();
+const order = async (owner, store, o = {}) => (await sql("insert into orders (owner_id, store_id, reference, customer_name, customer_contact, city, address, product_name, items, total, currency, source) values ($1,$2,$3,$4,$5,'Dakar','Rue 10','Lampe solaire',2,25000,'XOF','checkout') returning id, reference", [owner, store, `T${mark}-${String(++n).padStart(3, "0")}`, o.name ?? `Client ${n}`, o.phone ?? `+221 77 000 0${100 + n}`]))[0];
+
+try {
+  const made = [];
+  for (const [i, [owner, name]] of [[OWNER.id, "Boutique 1"], [MERCHANT.id, "Boutique 2"]].entries()) {
+    const sheet = ids[i], tab = (await api(`${sheet}:batchUpdate`, { requests: [{ addSheet: { properties: { title: `Test ${mark} ${i + 1}` } } }] })).replies[0].addSheet.properties;
+    const store = (await sql("insert into stores (owner_id, name, currency) values ($1,$2,'XOF') returning id", [owner, name]))[0].id;
+    const { code } = await startProof(config, owner, sheet);
+    const early = await proveSheet(config, owner, sheet).then(() => "opened", (e) => e.code); check(`Sheet ${i + 1}: refused before the code is pasted`, early === "code_missing", early);
+    await api(`${sheet}/values:batchUpdate`, { valueInputOption: "RAW", data: [{ range: `'${tab.title}'!C4`, values: [[code]] }] });
+    await proveSheet(config, owner, sheet); const id = await connectSheet(config, owner, { id: null, storeId: store, sheet, tabId: tab.sheetId, language: "fr" });
+    made.push({ owner, store, sheet, tab: tab.sheetId, title: tab.title, id });
+  }
+  const [one, two] = made;
+  check("two accounts, two stores, two real Sheets connected", true);
+  const read = async (m) => (await api(`${m.sheet}/values/${encodeURIComponent(`'${m.title}'`)}?valueRenderOption=UNFORMATTED_VALUE`)).values ?? [];
+  const lineOf = (rows, o) => rows.filter((r) => r[rows[0].indexOf("N° commande")] === o.reference), at = (rows, title) => rows[0].indexOf(title);
+  const others = (rows, o) => JSON.stringify(rows.slice(1).filter((r) => r[at(rows, "N° commande")] !== o.reference).sort());
+  const change = async (o, status) => { await sql("update orders set status = $2 where id = $1", [o.id, status]); await deliver(); };
+  const errors = async () => (await sql("select error from sheet_connections where error <> ''")).map((r) => r.error).join();
+
+  const a = [await order(one.owner, one.store, { phone: "+221 77 123 45 67" }), await order(one.owner, one.store, { phone: "00221770000001" }), await order(one.owner, one.store, { phone: "0770001234", name: "=1+1" }), await order(one.owner, one.store), await order(one.owner, one.store)], b = [await order(two.owner, two.store), await order(two.owner, two.store)];
+  await deliver(); let rows = await read(one), other = await read(two);
+  check("new orders arrive, each in its own Sheet", a.every((o) => lineOf(rows, o).length === 1) && b.every((o) => lineOf(other, o).length === 1) && rows.length === 6 && other.length === 3, `${rows.length - 1} and ${other.length - 1} ${await errors()}`);
+  check("phones keep the + and the zeros, as text", JSON.stringify(a.slice(0, 3).map((o) => lineOf(rows, o)[0]?.[3])) === JSON.stringify(["+221 77 123 45 67", "00221770000001", "0770001234"]));
+  const kinds = (await api(`${one.sheet}?ranges=${encodeURIComponent(`'${one.title}'!A1:M6`)}&fields=sheets.data.rowData.values.effectiveValue`)).sheets[0].data[0].rowData.slice(1).flatMap((r) => r.values.map((v) => Object.keys(v.effectiveValue ?? {})[0]));
+  check("no text became a formula or an error", !kinds.includes("errorValue") && lineOf(rows, a[2])[0][2] === "'=1+1", String(lineOf(rows, a[2])[0]?.[2]));
+  let before = others(rows, a[1]); await change(a[1], "confirmed"); rows = await read(one);
+  check("a change of status: same line, no other line changed", lineOf(rows, a[1]).length === 1 && lineOf(rows, a[1])[0][11] === "Confirmée" && others(rows, a[1]) === before, await errors());
+
+  await api(`${one.sheet}:batchUpdate`, { requests: [{ sortRange: { range: { sheetId: one.tab, startRowIndex: 1 }, sortSpecs: [{ dimensionIndex: 1, sortOrder: "DESCENDING" }] } }] });
+  rows = await read(one); before = others(rows, a[0]); await change(a[0], "shipped"); rows = await read(one);
+  check("sorted lines: the right line is updated, no other changed", lineOf(rows, a[0])[0]?.[11] === "Expédiée" && others(rows, a[0]) === before && rows[1][1] === a[4].reference, await errors());
+
+  // Sorting again and again while fifteen changes are being sent: what the "same instant" protection is for.
+  await api(`${one.sheet}/values:batchUpdate`, { valueInputOption: "RAW", data: [{ range: `'${one.title}'!O2:O6`, values: rows.slice(1).map((r) => [`à moi ${r[1]}`]) }] });
+  let sorting = true, sorts = 0;
+  const merchant = (async () => { while (sorting) { await api(`${one.sheet}:batchUpdate`, { requests: [{ sortRange: { range: { sheetId: one.tab, startRowIndex: 1 }, sortSpecs: [{ dimensionIndex: 1, sortOrder: sorts++ % 2 ? "DESCENDING" : "ASCENDING" }] } }] }); await sleep(350); } })();
+  const wanted = new Map(); for (let i = 0; i < 15; i++) { const o = a[i % 5], s = ["confirmed", "shipped", "delivered"][i % 3]; wanted.set(o.reference, { confirmed: "Confirmée", shipped: "Expédiée", delivered: "Livrée" }[s]); await change(o, s); await sleep(500); }
+  sorting = false; await merchant; await sql("update sheet_jobs set next_at = now()"); await sql("insert into net.calls values (1)"); await deliver(); rows = await read(one);
+  check("15 changes while the Sheet is being sorted without stop: every line right, none mixed", rows.length === 6 && a.every((o, i) => { const l = lineOf(rows, o); return l.length === 1 && l[0][11] === wanted.get(o.reference) && l[0][14] === `à moi ${o.reference}` && l[0][2] === (i === 2 ? "'=1+1" : `Client ${i + 1}`); }), `sorted ${sorts} times ${await errors()}`);
+
+  const where = rows.findIndex((r) => r[1] === a[3].reference); before = others(rows, a[3]);
+  await api(`${one.sheet}:batchUpdate`, { requests: [{ deleteDimension: { range: { sheetId: one.tab, dimension: "ROWS", startIndex: where, endIndex: where + 1 } } }] });
+  await change(a[3], "processing"); rows = await read(one);
+  check("a deleted line comes back once when its order changes, no other changed", lineOf(rows, a[3]).length === 1 && others(rows, a[3]) === before, await errors());
+
+  await api(`${one.sheet}:batchUpdate`, { requests: [{ insertDimension: { range: { sheetId: one.tab, dimension: "COLUMNS", startIndex: 2, endIndex: 3 } } }] });
+  await api(`${one.sheet}/values:batchUpdate`, { valueInputOption: "RAW", data: [{ range: `'${one.title}'!C1:C3`, values: [["Livreur"], ["Ibrahima"], ["Mamadou"]] }] });
+  rows = await read(one); before = others(rows, a[4]); const mine = lineOf(rows, a[4])[0][2]; await change(a[4], "returned"); const late = await order(one.owner, one.store); await deliver(); rows = await read(one);
+  check("a column added by the merchant in the middle is left alone", lineOf(rows, a[4])[0][at(rows, "Statut")] === "Retournée" && (lineOf(rows, a[4])[0][2] ?? "") === (mine ?? "") && lineOf(rows, late)[0]?.[at(rows, "Nom")] === `Client ${n}` && others(rows.filter((r) => r[1] !== late.reference), a[4]) === before, await errors());
+
+  await api(`${one.sheet}:batchUpdate`, { requests: [{ updateSheetProperties: { properties: { sheetId: one.tab, title: `Test ${mark} renommé d'août` }, fields: "title" } }] }); one.title = `Test ${mark} renommé d'août`;
+  await change(a[0], "delivered"); rows = await read(one); const kept = (await sql("select tab_name from sheet_connections where id = $1", [one.id]))[0].tab_name;
+  check("a renamed tab is followed", lineOf(rows, a[0])[0][at(rows, "Statut")] === "Livrée" && kept === one.title, kept);
+
+  const many = []; await Promise.all(Array.from({ length: 20 }, async (_, i) => { const m = i % 2 ? two : one; many.push([m, await order(m.owner, m.store)]); })); await deliver(); await deliver();
+  rows = await read(one); other = await read(two); const all = [...rows, ...other].map((r) => r[1]).filter((x) => /^T/.test(x));
+  check("20 orders at almost the same time: none lost, none twice, each in its own Sheet", many.every(([m, o]) => lineOf(m === one ? rows : other, o).length === 1 && lineOf(m === one ? other : rows, o).length === 0) && new Set(all).size === all.length, `${all.length} lines ${await errors()}`);
+
+  await testSheet(config, one.owner, { id: one.id, spreadsheetId: one.sheet, tabId: one.tab }); check("the Test button", true);
+  await changeSheet(config, one.owner, one.id, "disconnect"); check("disconnecting keeps the lines", (await read(one)).length === rows.length);
+  const stolen = (await startProof(config, two.owner, one.sheet), await proveSheet(config, two.owner, one.sheet).then(() => "opened", (e) => e.code)); check("the other account cannot open this Sheet without its own code", stolen === "code_missing", stolen);
+} catch (e) { check("the test ran to the end", false, e.code ?? e.message); }
+console.log(`\n${results.filter(Boolean).length} of ${results.length} passed`);
+await supabase.stop(); process.exit(results.every(Boolean) ? 0 : 1);

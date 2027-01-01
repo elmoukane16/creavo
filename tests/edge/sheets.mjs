@@ -53,6 +53,15 @@ try {
   await tap("/C’est partagé/"); await put("sheet-link", "https://example.com/x"); await tap("/^Continuer$/"); check("a wrong link is explained", await shows("/pas un lien Google Sheets/"));
   await put("sheet-link", link("dakar")); await tap("/^Continuer$/"); await shows("/Pour prouver/"); await both("4-etape-code");
   await tap("/Vérifier le code/"); check("without the code: explained, and the Sheet's name is not told", await shows("/Le code n’a pas été trouvé/") && !(await page("/Commandes Dakar/.test(text())")));
+  // The iPhone's case: the app goes to the background to paste the code, is closed by the phone, and is opened again by its icon.
+  const shown = () => page(`JSON.stringify([...document.querySelectorAll("[role=dialog] input,[role=dialog] select")].map(i=>i.value))`), leftWith = await shown();
+  await phone.run(`window.dispatchEvent(new Event("pagehide"))`); await phone.launch("/"); await sleep(1500);
+  check("closed by the phone, then opened by its icon: same step, same link, same code", await until(async () => (await shown()) === leftWith && leftWith.includes("STORAVID-")) && (await phone.run("location.pathname")) === "/integrations/google-sheets"); await both("4b-retour-iphone");
+  await phone.run("location.reload()"); await sleep(1500); check("also after the page is simply loaded again", await until(async () => (await shown()) === leftWith));
+  await tap("/Retour/"); await tap("/Retour/"); check("and the chosen store is still there", await page(`document.getElementById("sheet-store").selectedOptions[0].text==="Boutique Dakar"`)); await tap("/^Continuer$/"); await tap("/C’est partagé/");
+  await signIn(MERCHANT.email); await go("/integrations/google-sheets"); await shows("/Aucun Google Sheet connecté/"); await sleep(800);
+  check("another account on the same phone does not get that window", !(await page(`!!document.querySelector("[role=dialog]")`)));
+  await signIn(OWNER.email); await go("/stores"); await tap("/Connecter un Google Sheet/", "/Boutique Dakar/"); await tap("/^Continuer$/"); await tap("/C’est partagé/"); await put("sheet-link", link("dakar")); await tap("/^Continuer$/"); await shows("/Pour prouver/"); check("starting again gives the same code", (await shown()) === leftWith);
   await paste("dakar"); await tap("/Vérifier le code/"); check("with the code: the Sheet and its tabs", await shows("/Sheet trouvé/")); await both("5-etape-onglet");
   await put("sheet-tab", "Livraisons"); await tap("/^Continuer$/"); await tap("/Tester la connexion/"); check("the test works, and the old orders are offered", await shows("/Ça marche/") && await shows("/déjà 2 commandes/")); await both("6-etape-test");
   await tap("/Ajouter les anciennes commandes/"); check("the two old orders are in the chosen tab", await until(() => numbers("dakar", 1).length === 2), numbers("dakar", 1).join());
@@ -80,7 +89,7 @@ try {
   check("the page says what happens and offers to resend", await shows("/Google ne répond pas/") && await shows("/Renvoyer les échecs \\(1\\)/")); await both("7-liste-erreur");
   google.google.mode = "ok"; await tap("/Renvoyer les échecs/", "/Commandes Abidjan/"); sent.abidjan.push(late);
   check("resent, once", await shows("/ont été envoyées/") && right());
-  await tap("/^Pause$/", "/Commandes Dakar/"); await shows("/L’envoi est en pause/"); const held = await order(OWNER.id, "Boutique Dakar"); await sleep(1500); check("on pause, nothing is sent", right()); await both("8-liste-pause");
+  await tap("/^Pause$/", "/Commandes Dakar/"); await shows("/L’envoi est en pause/"); check("the pause message is neutral, not green", await page(`(()=>{const e=[...document.querySelectorAll("main [role=status]")].find(e=>/en pause/.test(e.innerText));return !!e&&/bg-cream/.test(e.className)&&!/success/.test(e.className)})()`)); const held = await order(OWNER.id, "Boutique Dakar"); await sleep(1500); check("on pause, nothing is sent", right()); await both("8-liste-pause");
   await tap("/Reprendre/", "/Commandes Dakar/"); sent.dakar.push(held); check("resumed: the waiting order goes", await until(right));
   await tap("/^Tester$/", "/Commandes Dakar/"); check("Test", await shows("/La connexion fonctionne/"));
   await tap("/^Modifier$/", "/Commandes Dakar/"); await tap("/^Continuer$/"); await tap("/C’est partagé/"); await tap("/^Continuer$/"); check("Edit: no second code for a Sheet already proven", await shows("/Sheet trouvé/") && (await page(`document.getElementById("sheet-tab").selectedOptions[0].text==="Livraisons"`))); await tap("/./"); await sleep(400);
@@ -88,7 +97,7 @@ try {
   await both("10-liste");
   await tap("/Déconnecter/", "/Commandes Abidjan/"); await shows("/ne sont pas supprimés/"); await both("11-deconnecter"); await tap("/^Déconnecter$/");
   check("disconnected: the Sheet keeps its lines", await shows("/Le Sheet est déconnecté/") && right()); await order(OWNER.id, "Boutique Abidjan"); await sleep(1500); check("and receives nothing more", right());
-  await go("/stores"); await shows("/Voir son Google Sheet/"); await both("12-boutiques");
+  await go("/stores"); await shows("/Voir son Google Sheet/"); check("“Créer le site de vente” on each store", await page("/Créer le site de vente/.test(text())&&!/Créer la boutique/.test(text())")); await both("12-boutiques");
   for (const w of [320, 375, 430]) { await size(w, 800); await go("/integrations/google-sheets"); await size(w, 800); await sleep(300); check(`nothing is cut off at ${w} px`, await phone.run("document.documentElement.scrollWidth<=innerWidth")); }
   await google.stop();
 } catch (e) { check("the test ran to the end", false, e.message); await phone?.picture("erreur"); }

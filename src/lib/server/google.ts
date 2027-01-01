@@ -69,6 +69,8 @@ async function sheets<T>(path: string, body?: unknown): Promise<T> {
 }
 
 export type Cell = string | number | boolean;
+/** Empty means: leave what is there. */
+export type Write = Cell | null;
 export interface Tab { id: number; name: string; rows: number; columns: number }
 /** A tab's name inside an A1 address. */
 const at = (tab: string, cells: string) => `'${tab.replace(/'/g, "''")}'!${cells}`;
@@ -92,12 +94,19 @@ export async function readAreas(id: string, areas: { tab: string; cells: string 
 export const addColumns = (id: string, tabId: number, count: number) =>
   sheets(`${id}:batchUpdate`, { requests: [{ appendDimension: { sheetId: tabId, dimension: "COLUMNS", length: count } }] });
 
-/** RAW: Google keeps every text exactly as it is and never reads it as a formula, a date or a number. */
-export const writeCells = (id: string, tab: string, data: { cells: string; values: Cell[][] }[]) =>
-  sheets(`${id}/values:batchUpdate`, { valueInputOption: "RAW", data: data.map((d) => ({ range: at(tab, d.cells), values: d.values })) });
+/**
+ * RAW: Google keeps every text exactly as it is and never reads it as a formula, a date or a number.
+ * The answer holds each written line as it was at that very moment, with the cells that were left alone.
+ */
+export async function writeCells(id: string, tab: string, data: { cells: string; values: Write[][] }[]): Promise<Cell[][][]> {
+  const r = await sheets<{ responses: { updatedData?: { values?: Cell[][] } }[] }>(`${id}/values:batchUpdate`, {
+    valueInputOption: "RAW", includeValuesInResponse: true, responseValueRenderOption: "UNFORMATTED_VALUE", data: data.map((d) => ({ range: at(tab, d.cells), values: d.values })),
+  });
+  return r.responses.map((x) => x.updatedData?.values ?? []);
+}
 
 /** INSERT_ROWS: new lines are inserted, so nothing that is already there can be written over. */
-export const addRows = (id: string, tab: string, width: string, values: Cell[][]) =>
+export const addRows = (id: string, tab: string, width: string, values: Write[][]) =>
   sheets(`${id}/values/${encodeURIComponent(at(tab, `A1:${width}1`))}:append?${query({ valueInputOption: "RAW", insertDataOption: "INSERT_ROWS" })}`, { values });
 
 export const clearCells = (id: string, cells: { tab: string; cell: string }[]) =>

@@ -1,7 +1,7 @@
 /** Server only: connects a merchant's Sheet and writes their orders in it. The database decides which order goes where. */
-import { COLUMN, HEADERS, headerLanguage, orderRow, safeText, statusWord, type SheetLanguage, type SheetOrder } from "../sheets/format.ts";
+import { FIELD, HEADERS, orderRow, readTitles, safeText, statusWord, type SheetLanguage, type SheetOrder } from "../sheets/format.ts";
 import { translate } from "../i18n/translate.ts";
-import { addColumns, addRows, clearCells, openSheet, readAreas, SheetError, styleHeader, writeCells, type Cell, type Tab } from "./google.ts";
+import { addColumns, addRows, clearCells, openSheet, readAreas, SheetError, styleHeader, writeCells, type Cell, type Tab, type Write } from "./google.ts";
 import type { SupabaseConfig } from "./supabase.ts";
 
 type Answer = { error?: string; [key: string]: unknown };
@@ -24,7 +24,9 @@ async function must(config: SupabaseConfig, name: string, args: object) {
 const width = HEADERS.fr.length;
 /** 1 is A, 26 is Z, 27 is AA. */
 const letter = (n: number): string => (n > 26 ? letter(Math.floor((n - 1) / 26)) : "") + String.fromCharCode(65 + ((n - 1) % 26));
-const head = (tab: Tab) => ({ tab: tab.name, cells: `A1:${letter(Math.min(tab.columns, width))}1` });
+/** The whole tab: every line with everything the merchant put in it. */
+const all = (tab: Tab) => ({ tab: tab.name, cells: `A1:${letter(tab.columns)}${tab.rows}` });
+const titleLine = (tab: Tab) => ({ tab: tab.name, cells: `A1:${letter(tab.columns)}1` });
 
 export const startProof = (config: SupabaseConfig, owner: string, sheet: string) => must(config, "sheet_start", { p_owner: owner, p_sheet: sheet });
 
@@ -54,16 +56,19 @@ async function findTab(sheet: string, tabId: number) {
 }
 
 /** Writes the titles in an empty tab. A tab with anything else in it is refused and left as it is. */
-async function prepareTab(sheet: string, { id, name: tab, rows: height, columns }: Tab, language: SheetLanguage): Promise<SheetLanguage> {
-  const [rows] = await readAreas(sheet, [{ tab, cells: `A1:${letter(columns)}${height}` }]);
-  const already = headerLanguage(rows[0]);
-  if (already) { await writeCells(sheet, tab, [{ cells: "A1", values: [[HEADERS[already][0]]] }]); return already; } // shows it may write
+async function prepareTab(sheet: string, tab: Tab, language: SheetLanguage): Promise<SheetLanguage> {
+  const [rows] = await readAreas(sheet, [all(tab)]);
+  const already = readTitles(rows[0]);
+  if (already) { await checkWriting(sheet, tab.name, already); return already.language; }
   if (rows.some((r) => r.some((c) => String(c).trim() !== ""))) throw new SheetError("tab_not_empty");
-  if (columns < width) await addColumns(sheet, id, width - columns);
-  await writeCells(sheet, tab, [{ cells: `A1:${COLUMN.last}1`, values: [HEADERS[language]] }]);
-  await styleHeader(sheet, id, width, [1, COLUMN.phone]);
+  if (tab.columns < width) await addColumns(sheet, tab.id, width - tab.columns);
+  await writeCells(sheet, tab.name, [{ cells: `A1:${letter(width)}1`, values: [HEADERS[language]] }]);
+  await styleHeader(sheet, tab.id, width, [FIELD.number, FIELD.phone]);
   return language;
 }
+/** Writes the first title over itself: changes nothing, and fails when STORAVID may only read. */
+const checkWriting = (sheet: string, tab: string, { language, columns }: { language: SheetLanguage; columns: number[] }) =>
+  writeCells(sheet, tab, [{ cells: `${letter(columns[0] + 1)}1`, values: [[HEADERS[language][0]]] }]);
 
 export async function connectSheet(config: SupabaseConfig, owner: string, o: { id: string | null; storeId: string | null; sheet: string; tabId: number; language: SheetLanguage }) {
   // Asked first, so nothing is ever read or written in a Sheet this account did not prove.
@@ -76,34 +81,76 @@ export async function connectSheet(config: SupabaseConfig, owner: string, o: { i
   return (await save(language, title, tab.name)).id as string;
 }
 
-interface Job { id: number; version: number; action: "write" | "moved" | "deleted"; orderId: string; find: string | null; number: string | null; order?: SheetOrder }
+interface Job { id: number; version: number; action: "write" | "moved" | "deleted"; orderId: string; number: string | null; order?: SheetOrder }
 interface Work { id: string; lease: string; spreadsheetId: string; tabId: number; jobs: Job[] }
 
-/** Writes every waiting order of one Sheet: known lines are updated in place, the others are added once. */
+const same = (a: Cell[] = [], b: Cell[] = []) => { const n = Math.max(a.length, b.length); for (let i = 0; i < n; i++) if (String(a[i] ?? "") !== String(b[i] ?? "")) return false; return true; };
+
+/**
+ * Writes every waiting order of one Sheet: known lines are updated in place, the others are added once.
+ *
+ * Google has no "write only if". So the order number is never written again, and each answer shows which number the written line
+ * had at that very moment. If the merchant sorted or deleted lines in the instant between reading and writing, the line of another
+ * order is put back exactly as it was, and the work starts again from a fresh reading.
+ */
 async function writeJobs(work: Work) {
-  const { title, tab } = await findTab(work.spreadsheetId, work.tabId);
-  if (tab.columns < width) throw new SheetError("headers_changed");
-  const [titles, numbers] = await readAreas(work.spreadsheetId, [head(tab), { tab: tab.name, cells: `${COLUMN.number}1:${COLUMN.number}${tab.rows}` }]);
-  const language = headerLanguage(titles[0]);
-  if (!language) throw new SheetError("headers_changed");
-  // Read again at every turn, so lines the merchant sorted or moved are still found.
-  const lines = new Map<string, number>();
-  numbers.forEach((r, i) => { const n = String(r[0] ?? "").trim(); if (i > 0 && n && !lines.has(n)) lines.set(n, i + 1); });
-  const changes: { cells: string; values: Cell[][] }[] = [], added: Cell[][] = [];
-  for (const j of work.jobs) {
-    const line = [j.find, j.number].map((n) => (n ? lines.get(safeText(n)) : undefined)).find(Boolean);
-    if (j.action !== "write" || !j.order || !j.number) {
-      if (line) changes.push({ cells: `${COLUMN.status}${line}`, values: [[statusWord(j.action, language)]] });
-      continue;
+  let todo = work.jobs, tries = 0, title = "", name = "";
+  do {
+    const found = await findTab(work.spreadsheetId, work.tabId), { tab } = found;
+    title = found.title; name = tab.name;
+    const [rows] = await readAreas(work.spreadsheetId, [all(tab)]);
+    const titles = readTitles(rows[0]);
+    if (!titles) throw new SheetError("headers_changed");
+    const { language, columns } = titles, last = Math.max(...columns) + 1, numberAt = columns[FIELD.number];
+    const numberOf = (row: Cell[] | undefined) => String(row?.[numberAt] ?? "").trim();
+    const lines = new Map<string, number>();
+    rows.forEach((r, i) => { const n = numberOf(r); if (i > 0 && n && !lines.has(n)) lines.set(n, i); });
+    /** The thirteen cells at their places; every other column is left alone. */
+    const spread = (cells: Write[]) => { const row: Write[] = Array(last).fill(null); columns.forEach((c, i) => { row[c] = cells[i]; }); return row; };
+    const line = (i: number) => `A${i + 1}:${letter(last)}${i + 1}`;
+    const changes: { job: Job; number: string; at: number; values: Write[] }[] = [], added: { job: Job; values: Write[] }[] = [];
+    for (const job of todo) {
+      const number = safeText(job.number ?? ""), at = lines.get(number);
+      if (job.action !== "write" || !job.order) {
+        if (at) changes.push({ job, number, at, values: spread(HEADERS.fr.map((_, i) => (i === FIELD.status ? statusWord(job.action, language) : null))) });
+        continue;
+      }
+      const cells: Write[] = orderRow(job.number!, job.order, language, (country) => translate(language, country));
+      if (!at) { added.push({ job, values: spread(cells) }); continue; }
+      cells[FIELD.number] = null;
+      if (cells[FIELD.note] === "") cells[FIELD.note] = null; // the merchant's own words stay when STORAVID has nothing to put there
+      changes.push({ job, number, at, values: spread(cells) });
     }
-    const row = orderRow(j.number, j.order, language, (name) => translate(language, name));
-    if (!line) { added.push(row); continue; }
-    // The merchant's own words in "Note" stay when STORAVID has nothing to put there.
-    changes.push(row[width - 1] === "" ? { cells: `A${line}:${COLUMN.beforeNote}${line}`, values: [row.slice(0, -1)] } : { cells: `A${line}:${COLUMN.last}${line}`, values: [row] });
+    todo = [];
+    if (changes.length) {
+      const written = await writeCells(work.spreadsheetId, tab.name, changes.map((c) => ({ cells: line(c.at), values: [c.values] })));
+      const missed = changes.filter((c, i) => numberOf(written[i]?.[0]) !== c.number);
+      if (missed.length) { await putBack(work.spreadsheetId, tab, rows, missed.map((c) => c.values)); todo = missed.map((c) => c.job); }
+    }
+    if (added.length) await addRows(work.spreadsheetId, tab.name, letter(last), added.map((a) => a.values));
+  } while (todo.length && ++tries < 5);
+  if (todo.length) throw new SheetError("sheet_moving");
+  return { title, name };
+}
+
+/** Finds the lines that were written by mistake and gives each one back what it held a moment before. */
+async function putBack(sheet: string, tab: Tab, before: Cell[][], mistakes: Write[][]) {
+  for (let i = 0; i < 4; i++) {
+    const [now] = await readAreas(sheet, [all(tab)]);
+    const left = before.filter((r, n) => n > 0 && r.some((c) => c !== "") && !now.some((x) => same(x, r)));
+    const fixes = now.flatMap((row, y) => {
+      // A line that holds our text in every cell we wrote, and was, in every other cell, one of the lines that are now missing.
+      const wrong = mistakes.find((m) => m.every((v, x) => v === null || String(row[x] ?? "") === String(v)));
+      const original = y > 0 && wrong && left.find((r) => !same(r, row) && Array.from({ length: Math.max(r.length, row.length, wrong.length) }, (_, x) => x).every((x) => (wrong[x] ?? null) !== null || String(r[x] ?? "") === String(row[x] ?? "")));
+      if (original) return [{ y, original, wrong }];
+      // Written below the last line, because lines had just been deleted: an unfinished line without a number. It is emptied.
+      return y > 0 && wrong && row.every((c, x) => c === "" || (wrong[x] ?? null) !== null) ? [{ y, original: [] as Cell[], wrong }] : [];
+    });
+    if (!fixes.length) return;
+    // Only the cells we touched are written, and the answer shows again whether the line stayed in place.
+    const written = await writeCells(sheet, tab.name, fixes.map((f) => ({ cells: `A${f.y + 1}:${letter(f.wrong.length)}${f.y + 1}`, values: [f.wrong.map((v, x) => (v === null ? null : f.original[x] ?? ""))] })));
+    if (fixes.every((f, n) => same(written[n]?.[0], f.original.slice(0, f.wrong.length)))) return;
   }
-  if (changes.length) await writeCells(work.spreadsheetId, tab.name, changes);
-  if (added.length) await addRows(work.spreadsheetId, tab.name, COLUMN.last, added);
-  return { title, name: tab.name };
 }
 
 /** Sends what is waiting for one Sheet. Null when nothing was due, or when another request is already at it. */
@@ -123,10 +170,10 @@ export async function testSheet(config: SupabaseConfig, owner: string, c: { id: 
   try {
     const found = await findTab(c.spreadsheetId, c.tabId);
     title = found.title; name = found.tab.name;
-    const [titles] = await readAreas(c.spreadsheetId, [head(found.tab)]);
-    const language = headerLanguage(titles[0]);
-    if (!language) throw new SheetError("headers_changed");
-    await writeCells(c.spreadsheetId, name, [{ cells: "A1", values: [[HEADERS[language][0]]] }]);
+    const [[first]] = await readAreas(c.spreadsheetId, [titleLine(found.tab)]);
+    const titles = readTitles(first);
+    if (!titles) throw new SheetError("headers_changed");
+    await checkWriting(c.spreadsheetId, name, titles);
   } catch (e) { error = e instanceof SheetError ? e.code : "google_down"; }
   await rpc(config, "sheet_tested", { p_owner: owner, p_id: c.id, p_error: error, p_title: title, p_tab_name: name });
   if (error) throw new SheetError(error);

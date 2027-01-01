@@ -16,7 +16,8 @@ import { listOrders, listStores } from "@/lib/commerce/repository";
 import { useList } from "@/lib/commerce/use-list";
 import { useT } from "@/lib/i18n/use-t";
 import { useLanguage } from "@/lib/language";
-import { askSheets, listConnections, listWaiting, sheetLink } from "@/lib/sheets/client";
+import { accountId, askSheets, listConnections, listWaiting, sheetLink } from "@/lib/sheets/client";
+import { clearDraft, readDraft, type SheetDraft } from "@/lib/sheets/draft";
 import { sheetError, type SheetConnection } from "@/lib/sheets/types";
 import { SheetSteps } from "./sheet-steps";
 
@@ -30,24 +31,33 @@ export function SheetsView() {
   const { items: stores } = useList(listStores);
   const { items: orders } = useList(listOrders);
   /** "new", "new" for one store, or the connection being changed. */
-  const [open, setOpen] = React.useState<{ connection: SheetConnection | null; storeId?: string } | null>(null);
+  const [open, setOpen] = React.useState<{ connection: SheetConnection | null; storeId?: string; draft?: SheetDraft } | null>(null);
+  const [owner, setOwner] = React.useState<string | null>(null);
+  React.useEffect(() => { void accountId().then(setOwner); }, []);
   const [leaving, setLeaving] = React.useState<SheetConnection | null>(null);
   const [busy, setBusy] = React.useState<string | null>(null);
-  const [said, setSaid] = React.useState<{ tone: "success" | "danger"; text: string } | null>(null);
+  const [said, setSaid] = React.useState<{ tone: "success" | "danger" | "info"; text: string } | null>(null);
   const reload = React.useCallback(async () => { await Promise.all([refresh(), refreshWaiting()]); }, [refresh, refreshWaiting]);
-  const close = React.useCallback(() => { setOpen(null); void reload(); }, [reload]);
+  const close = React.useCallback(() => { clearDraft(); setOpen(null); void reload(); }, [reload]);
 
   // "Connect a Google Sheet" on a store's card leads here with that store already chosen.
   const asked = React.useRef(false);
   React.useEffect(() => {
-    if (asked.current || !connections || !stores || !orders) return;
+    if (asked.current || !connections || !stores || !orders || !owner) return;
     asked.current = true;
+    // Left in the middle, for example to paste the code: the same window again, for the same account only.
+    const draft = readDraft();
+    if (draft && draft.owner !== owner) clearDraft();
+    else if (draft) {
+      const connection = connections.find((c) => c.id === draft.connectionId) ?? null;
+      if (connection || !draft.connectionId) { window.history.replaceState(null, "", window.location.pathname); setOpen({ connection, draft }); return; }
+    }
     const storeId = new URLSearchParams(window.location.search).get("store");
     if (!storeId || !stores.some((s) => s.id === storeId)) return;
     window.history.replaceState(null, "", window.location.pathname);
     const known = connections.find((c) => c.storeId === storeId);
     if (!known) setOpen({ connection: null, storeId });
-  }, [connections, stores, orders]);
+  }, [connections, stores, orders, owner]);
 
   // While orders are on their way, the list follows them.
   const moving = (waiting?.length ?? 0) > 0;
@@ -57,15 +67,15 @@ export function SheetsView() {
     return () => clearInterval(timer);
   }, [moving, reload]);
 
-  async function run(c: SheetConnection, action: string, done: string) {
+  async function run(c: SheetConnection, action: string, done: string, tone: "success" | "info" = "success") {
     setBusy(`${c.id} ${action}`); setSaid(null);
-    try { await askSheets(action, { id: c.id }); setSaid({ tone: "success", text: done }); } catch (e) { setSaid({ tone: "danger", text: (e as Error).message }); }
+    try { await askSheets(action, { id: c.id }); setSaid({ tone, text: done }); } catch (e) { setSaid({ tone: "danger", text: (e as Error).message }); }
     await reload(); setBusy(null);
   }
 
   const storeName = (c: SheetConnection) => (c.storeId ? stores?.find((s) => s.id === c.storeId)?.name ?? "…" : tr("No store"));
   const when = (at: string | null) => (at ? new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short" }).format(new Date(at)) : tr("Never"));
-  const add = <Button disabled={!stores || !orders} onClick={() => { setSaid(null); setOpen({ connection: null }); }}><Plus /> {tr("Add a Sheet")}</Button>;
+  const add = <Button disabled={!stores || !orders || !owner} onClick={() => { setSaid(null); setOpen({ connection: null }); }}><Plus /> {tr("Add a Sheet")}</Button>;
 
   return (
     <>
@@ -105,7 +115,7 @@ export function SheetsView() {
                     {stuck > 0 && c.state !== "paused" && <Button variant="outline" size="sm" disabled={working} onClick={() => void run(c, "retry", "The waiting orders were sent.")}><RefreshCw /> {tr("Resend failures ({n})", { n: stuck })}</Button>}
                     {c.state === "paused"
                       ? <Button variant="outline" size="sm" disabled={working} onClick={() => void run(c, "resume", "Orders are sent again.")}><Play /> {tr("Resume")}</Button>
-                      : <Button variant="outline" size="sm" disabled={working} onClick={() => void run(c, "pause", "Sending is on pause. New orders wait, and go when you resume.")}><Pause /> {tr("Pause")}</Button>}
+                      : <Button variant="outline" size="sm" disabled={working} onClick={() => void run(c, "pause", "Sending is on pause. New orders wait, and go when you resume.", "info")}><Pause /> {tr("Pause")}</Button>}
                     <Button variant="outline" size="sm" disabled={working} onClick={() => { setSaid(null); setOpen({ connection: c }); }}><Pencil /> {tr("Edit")}</Button>
                     <Button variant="ghost" size="sm" disabled={working} onClick={() => setLeaving(c)}><Unplug /> {tr("Disconnect")}</Button>
                   </div>
@@ -116,7 +126,7 @@ export function SheetsView() {
         </ul>
       )}
       <Dialog open={open !== null} sheet title={open?.connection ? tr("Edit this connection") : tr("Add a Sheet")} onClose={close}>
-        {open && <SheetSteps key={open.connection?.id ?? "new"} connection={open.connection} storeId={open.storeId} stores={stores ?? []} connections={connections ?? []} orders={orders ?? []} onDone={close} />}
+        {open && owner && <SheetSteps key={open.connection?.id ?? "new"} owner={owner} draft={open.draft} connection={open.connection} storeId={open.storeId} stores={stores ?? []} connections={connections ?? []} orders={orders ?? []} onDone={close} />}
       </Dialog>
       <ConfirmDialog
         open={leaving !== null} title={tr("Disconnect this Sheet?")} confirmLabel="Disconnect"

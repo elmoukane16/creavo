@@ -1,8 +1,9 @@
 /**
- * TEST ONLY. Runs STORAVID against the local stand-ins: node tests/support/dev.mjs [--no-ai] [--port 3210] [--db-port 54399] [--built]
+ * TEST ONLY. Runs STORAVID against the local stand-ins: node tests/support/dev.mjs [--no-ai] [--port 3210] [--db-port 54399] [--built] [--real-google]
  * --built runs the last production build instead; build it with NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54399 and
  * NEXT_PUBLIC_SUPABASE_ANON_KEY=local-anon-key, because those two are fixed at build time.
  * Nothing here can reach the production database: every Supabase setting is replaced before the app starts.
+ * --real-google talks to the real Google with the key in GOOGLE_SERVICE_ACCOUNT_FILE; the database stays the local one.
  * Sign in as owner@test.local or merchant@test.local; the password is LOCAL_PASSWORD in local-supabase.ts.
  */
 import { spawn } from "node:child_process";
@@ -25,8 +26,8 @@ const app = spawn(process.execPath, ["node_modules/next/dist/bin/next", process.
   env: {
     ...process.env, NEXT_PUBLIC_SUPABASE_URL: supabase.url, NEXT_PUBLIC_SUPABASE_ANON_KEY: ANON_KEY, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "",
     SUPABASE_SERVICE_ROLE_KEY: SERVICE_KEY, OWNER_USER_ID: OWNER.id,
-    GEMINI_API_KEY: ai ? "local-stand-in" : "", NODE_OPTIONS: `--import ${googleFetch}${ai ? ` --import ${standIn}` : ""}`,
-    GOOGLE_STAND_IN: google.url, GOOGLE_SERVICE_ACCOUNT_JSON: google.key,
+    GEMINI_API_KEY: ai ? "local-stand-in" : "", NODE_OPTIONS: `${process.argv.includes("--real-google") ? "" : `--import ${googleFetch}`}${ai ? ` --import ${standIn}` : ""}`,
+    ...(process.argv.includes("--real-google") ? { GOOGLE_SERVICE_ACCOUNT_JSON: "" } : { GOOGLE_STAND_IN: google.url, GOOGLE_SERVICE_ACCOUNT_JSON: google.key }),
   },
 });
 app.on("exit", async (code) => { await supabase.stop(); process.exit(code ?? 0); });

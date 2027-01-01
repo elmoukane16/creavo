@@ -9,6 +9,7 @@ import type { Order, Store } from "@/lib/commerce/types";
 import { useT } from "@/lib/i18n/use-t";
 import { useLanguage } from "@/lib/language";
 import { askSheets, sheetLink } from "@/lib/sheets/client";
+import { markDraft, saveDraft, type SheetDraft } from "@/lib/sheets/draft";
 import { spreadsheetId } from "@/lib/sheets/format";
 import { sheetError, type SheetConnection, type SheetTab } from "@/lib/sheets/types";
 import { cn } from "@/lib/utils";
@@ -17,24 +18,32 @@ const NONE = "none";
 const STEPS = ["Store", "Share", "Link and tab", "Test"];
 
 /** Store, share, link and tab, test. Changing a connection goes through the same four steps, already filled in. */
-export function SheetSteps({ connection, storeId, stores, connections, orders, onDone }: {
+export function SheetSteps({ owner, draft, connection, storeId, stores, connections, orders, onDone }: {
+  owner: string; /** Where they were before the phone closed the app. */ draft?: SheetDraft | null;
   connection: SheetConnection | null; storeId?: string; stores: Store[]; connections: SheetConnection[]; orders: Order[]; onDone: () => void;
 }) {
   const tr = useT();
   const language = useLanguage();
   const taken = (id: string | null) => connections.some((c) => c.storeId === id && c.id !== connection?.id);
-  const [step, setStep] = React.useState(0);
-  const [store, setStore] = React.useState(() => connection ? connection.storeId ?? NONE : storeId ?? stores.find((s) => !taken(s.id))?.id ?? (taken(null) ? "" : NONE));
+  const [step, setStep] = React.useState(draft?.step ?? 0);
+  const [store, setStore] = React.useState(() => draft ? draft.store : connection ? connection.storeId ?? NONE : storeId ?? stores.find((s) => !taken(s.id))?.id ?? (taken(null) ? "" : NONE));
   const [email, setEmail] = React.useState<string | null | undefined>(undefined);
-  const [link, setLink] = React.useState(connection ? sheetLink(connection) : "");
-  const [code, setCode] = React.useState<string | null>(null);
-  const [found, setFound] = React.useState<{ title: string; tabs: SheetTab[] } | null>(null);
-  const [tab, setTab] = React.useState("");
-  const [made, setMade] = React.useState<string | null>(null);
+  const [link, setLink] = React.useState(draft?.link ?? (connection ? sheetLink(connection) : ""));
+  const [code, setCode] = React.useState<string | null>(draft?.code ?? null);
+  const [found, setFound] = React.useState<{ title: string; tabs: SheetTab[] } | null>(draft?.found ?? null);
+  const [tab, setTab] = React.useState(draft?.tab ?? "");
+  const [made, setMade] = React.useState<string | null>(draft?.made ?? null);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
   React.useEffect(() => { askSheets<{ email: string | null }>("info").then((r) => setEmail(r.email), () => setEmail(null)); }, []);
+  React.useEffect(() => { saveDraft({ owner, connectionId: connection?.id ?? null, step, store, link, code, found, tab, made, leftAt: null }); }, [owner, connection, step, store, link, code, found, tab, made]);
+  React.useEffect(() => {
+    const seen = () => markDraft(document.visibilityState === "hidden" ? Date.now() : null);
+    const gone = () => markDraft(Date.now());
+    document.addEventListener("visibilitychange", seen); window.addEventListener("pagehide", gone);
+    return () => { document.removeEventListener("visibilitychange", seen); window.removeEventListener("pagehide", gone); markDraft(null); };
+  }, []);
   const chosen = store === NONE ? null : store;
   const old = orders.filter((o) => o.storeId === chosen).length;
   const go = (to: number) => { setError(null); setStep(to); };

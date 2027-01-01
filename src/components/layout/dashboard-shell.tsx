@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { cameBack } from "@/lib/sheets/draft";
 import { AnimatePresence, LazyMotion, m, useReducedMotion } from "framer-motion";
 import { X } from "lucide-react";
 import { SidebarContent } from "./sidebar";
@@ -21,6 +22,9 @@ import { PageSkeleton } from "@/components/shared/page-skeleton";
 
 /** The moving parts load after the page is drawn. */
 const motion = () => import("@/lib/motion-features").then((m) => m.default);
+
+/** True once per opening of the app, not at each page. */
+let started = false;
 
 const COLLAPSED = "60px";
 const EXPANDED = "300px";
@@ -52,6 +56,13 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const still = useReducedMotion();
   const slide = { duration: still ? 0 : 0.25, ease: "easeInOut" as const };
 
+  // An iPhone that closed the app while the merchant was in Google Sheets starts it again here: back to the step they left.
+  const router = useRouter();
+  React.useEffect(() => {
+    if (started) return;
+    started = true;
+    if (window.location.pathname === "/" && cameBack()) router.replace("/integrations/google-sheets");
+  }, [router]);
   React.useEffect(() => setOpen(false), [pathname]);
   React.useEffect(() => {
     if (!open) return;
