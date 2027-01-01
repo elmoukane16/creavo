@@ -16,7 +16,11 @@ export const SORTS = ["featured", "newest", "price_asc", "price_desc"] as const;
 export type Sort = (typeof SORTS)[number];
 
 export const loadShop = cache((slug: string) => call<PublicShop>("public_shop", { p_slug: slug }));
-export const loadProduct = cache((shop: string, product: string) => call<ShopProduct>("public_shop_product", { p_slug: shop, p_product: product }));
+/** The database answers null, not an empty list, when no photo record has a file. */
+export const loadProduct = cache(async (shop: string, product: string) => {
+  const found = await call<Omit<ShopProduct, "images"> & { images: string[] | null }>("public_shop_product", { p_slug: shop, p_product: product });
+  return found && { ...found, images: found.images ?? [] };
+});
 export const loadToken = async (slug: string) => (await call<string>("shop_checkout_token", { p_slug: slug })) ?? "";
 export const loadProducts = async (slug: string, q: { category?: string; search?: string; sort?: Sort; page?: number; featured?: boolean; size?: number } = {}) =>
   (await call<{ total: number; products: ShopCard[] }>("public_shop_products", {
