@@ -1,11 +1,14 @@
 "use client";
 
 import * as React from "react";
-import { AlertCircle, ImagePlus, Star, X } from "lucide-react";
+import { AlertCircle, ImagePlus, Images, Star, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { MediaPicker } from "@/components/media/media-picker";
+import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { MAX_IMAGES, processImage, validateFile } from "@/lib/products/images";
 import type { ProductImage } from "@/lib/products/types";
+import { supabaseEnabled } from "@/lib/supabase/env";
 
 interface Pending { id: string; name: string; progress: number }
 
@@ -16,6 +19,8 @@ export function ImageUploader({ value, onChange, error }: { value: ProductImage[
   const [dragging, setDragging] = React.useState(false);
   const [pending, setPending] = React.useState<Pending[]>([]);
   const [problems, setProblems] = React.useState<string[]>([]);
+  const [picking, setPicking] = React.useState(false);
+  const closePicker = React.useCallback(() => setPicking(false), []);
 
   async function addFiles(list: FileList | File[]) {
     const files = Array.from(list);
@@ -81,6 +86,11 @@ export function ImageUploader({ value, onChange, error }: { value: ProductImage[
           {problems.map((p) => <li key={p}>{p}</li>)}
         </ul>
       )}
+
+      {supabaseEnabled && value.length + pending.length < MAX_IMAGES && (
+        <Button type="button" variant="outline" className="mt-3" onClick={() => setPicking(true)}><Images /> Choose from media library</Button>
+      )}
+      {picking && <MediaPicker max={MAX_IMAGES - value.length - pending.length} onPick={(files) => void addFiles(files)} onClose={closePicker} />}
 
       {(value.length > 0 || pending.length > 0) && (
         <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Download, ImageIcon } from "lucide-react";
+import { Download, ImageIcon, Images, Loader2 } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -10,8 +10,10 @@ import { FormField } from "@/components/ui/form-field";
 import { Input, Select } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AD_FORMATS, AD_LAYOUTS, drawAd, type AdLayout } from "@/lib/ads/render";
+import { uploadMedia } from "@/lib/media/repository";
 import { useProducts } from "@/lib/products/use-products";
 import type { Product } from "@/lib/products/types";
+import { supabaseEnabled } from "@/lib/supabase/env";
 import { formatPrice } from "@/lib/storefront/price";
 
 const COLORS = [
@@ -60,6 +62,7 @@ function Editor({ products }: { products: Product[] }) {
   const canvas = React.useRef<HTMLCanvasElement>(null);
   const [photos, setPhotos] = React.useState<ImageBitmap[] | null>(null);
   const [problem, setProblem] = React.useState<string | null>(null);
+  const [saving, setSaving] = React.useState<"busy" | { text: string } | null>(null);
 
   React.useEffect(() => {
     let live = true;
@@ -79,11 +82,27 @@ function Editor({ products }: { products: Product[] }) {
   React.useEffect(() => {
     const ctx = canvas.current?.getContext("2d");
     if (!ctx || !photos) return;
+    setSaving((now) => (now === "busy" ? now : null)); // the ad has changed since it was saved
     drawAd(ctx, format, photos, {
       layout, top, bottom, delivery, accent,
       price: showPrice && product.price > 0 ? formatPrice(product.price, product.currency, french ? "fr" : "en") : "",
     });
   }, [photos, format, layout, top, bottom, delivery, accent, showPrice, product, french]);
+
+  const fileName = `${product.slug}-${layout}-${format.width}x${format.height}.png`;
+  async function keep() {
+    setSaving("busy");
+    setProblem(null);
+    try {
+      const blob = await new Promise<Blob | null>((resolve) => { if (canvas.current) canvas.current.toBlob(resolve, "image/png"); else resolve(null); });
+      if (!blob) throw new Error("The image could not be saved.");
+      const { duplicate } = await uploadMedia(new File([blob], fileName, { type: "image/png" }), { origin: "image-ad", productId: product.id });
+      setSaving({ text: duplicate ? "This ad is already in your media library." : "Saved to your media library." });
+    } catch (e) {
+      setSaving(null);
+      setProblem(e instanceof Error ? e.message : "The image could not be saved.");
+    }
+  }
 
   function download() {
     canvas.current?.toBlob((blob) => {
@@ -91,7 +110,7 @@ function Editor({ products }: { products: Product[] }) {
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `${product.slug}-${layout}-${format.width}x${format.height}.png`;
+      link.download = fileName;
       link.click();
       URL.revokeObjectURL(url);
     }, "image/png");
@@ -130,6 +149,8 @@ function Editor({ products }: { products: Product[] }) {
         {problem && <p role="alert" className="mb-3 text-sm text-accent-ink">{problem}</p>}
         <canvas ref={canvas} width={format.width} height={format.height} role="img" aria-label="Ad preview" className="mx-auto block max-h-[70dvh] w-auto max-w-full rounded-lg border border-line" />
         <Button className="mt-3 w-full" disabled={!photos} onClick={download}><Download /> Download PNG</Button>
+        {supabaseEnabled && <Button variant="outline" className="mt-2 w-full" disabled={!photos || saving === "busy"} onClick={() => void keep()}>{saving === "busy" ? <Loader2 className="animate-spin" /> : <Images />} Save to media library</Button>}
+        {saving && saving !== "busy" && <p role="status" className="mt-2 text-center text-sm text-muted">{saving.text} <Link href="/media" className="text-ink underline underline-offset-4">Open it</Link></p>}
       </Card>
     </div>
   );

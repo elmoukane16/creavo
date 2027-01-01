@@ -25,7 +25,7 @@ Last updated 2027-01-01. Based on the code, not on plans. "Done" means built and
 | 10 | Product video generator | Interface only | Storyboard screen; no rendering |
 | 11 | Image ads | Partial, local main | Ads drawn in the browser from product photos: three layouts, three sizes, price, pay-on-delivery line, PNG download. No AI generation or free-form image editing |
 | 12 | Landing page builder | Live | Templates, copy, offer, FAQ, cash-on-delivery form, preview, publishing. Testimonials section not built |
-| 13 | Media library | Missing | Images are managed per product only |
+| 13 | Media library | Built, branch `module/media-library` | Images and videos in private storage: folders, search, filters, product link, preview, download, delete, previews made in the browser, duplicates found by fingerprint, 8 MB per image, 25 MB per video, 300 MB per merchant. Products and AI Launch pick photos from it (landing pages and shops use product photos); Image Studio saves ads to it. Missing: UGC Studio is not connected yet. Needs migration `0015` |
 | 14 | Orders management | Live | Several products per order come with this release |
 
 ## Avatar video
@@ -38,7 +38,7 @@ This stays open until there is revenue or a suitable computer. Check the licence
 ## Order of work left
 
 1. Product extras: duplication, import/export, offers.
-2. Media library.
+2. ~~Media library~~ Built.
 3. Image ads: more templates if wanted.
 4. ~~Research workspace~~ Built.
 5. French and English dashboard, last, because it touches every screen.
@@ -46,7 +46,7 @@ This stays open until there is revenue or a suitable computer. Check the licence
 ## Going live (each needs the owner's approval)
 
 1. Back up the production database.
-2. Apply migrations in number order: `0012` (Phase 2), `0013` (CRM), then `0014` (research). Apply before deploying: the new Customers page
+2. Apply migrations in number order: `0012` (Phase 2), `0013` (CRM), `0014` (research), then `0015` (media). Apply before deploying: the new Customers page
    needs the new columns.
 3. Merge and push `main`; Netlify deploys automatically (15 credits per production deploy).
 4. Check on the live site: sign in, customers, one test order on a landing page and in a shop.

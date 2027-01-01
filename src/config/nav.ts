@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, Package, Clapperboard, Film, Globe, ImageIcon, PenLine,
-  FileText, ShieldCheck, Store, ShoppingBag, Users, CreditCard, Settings, Rocket, Telescope, type LucideIcon,
+  FileText, ShieldCheck, Store, ShoppingBag, Users, CreditCard, Settings, Rocket, Telescope, Images, type LucideIcon,
 } from "lucide-react";
 
 export interface NavItem {
@@ -31,6 +31,7 @@ export const navGroups: NavGroup[] = [
   {
     label: "More tools",
     items: [
+      { label: "Media Library", href: "/media", icon: Images, description: "Your images and videos, ready to reuse" },
       { label: "Image Studio", href: "/image-studio", icon: ImageIcon, description: "Generate product and ad imagery" },
       { label: "Copywriter", href: "/copywriter", icon: PenLine, description: "Write ads, product pages and emails" },
       { label: "Product descriptions", href: "/product-description", icon: FileText, description: "Generate descriptions from a saved product" },
