@@ -6,7 +6,9 @@ Exception : un bug grave en ligne. Prévenir, ne pas publier seul.
 
 ## Tâches
 - [x] 1. Intégrations > Google Sheets : construit et testé en local avec un faux Google (323 tests, 26 étapes dans Edge)
-  - [ ] Essai avec le vrai Google : attend la clé du compte de service, dans `D:\storavid-secrets\google.json` (hors Git)
+  - [x] Essai avec le vrai Google, deux vrais Sheets, deux comptes : 17 sur 17
+  - [ ] Accès retiré puis redonné : test lancé, attend le propriétaire
+  - Limite de Google : environ 60 lectures et 60 écritures par minute pour tout STORAVID. Au-delà, l'envoi attend et repart seul.
 - [ ] Thèmes (demande à venir)
 - [ ] E-mails (demande à venir)
 - [ ] Texte de partage du site : il parle encore d'IA et de vidéos, outils cachés (proposé, à confirmer)
@@ -19,3 +21,4 @@ Exception : un bug grave en ligne. Prévenir, ne pas publier seul.
 ## Journal
 - 2027-01-01 : étape 1, base de données, connexion à Google et envoi à sens unique.
 - 2027-01-01 : étape 2, page, raccourci dans chaque boutique, français et anglais, test à deux comptes. Captures : `D:\storavid\google-sheets`.
+- 2027-01-01 : vrai test Google ; lignes protégées pendant un tri, colonnes trouvées par leur titre, fenêtre rouverte après un retour sur iPhone, textes corrigés.

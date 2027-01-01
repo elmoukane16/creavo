@@ -46,7 +46,7 @@ export async function startGoogle(port = 0) {
     const sheet = sheets.get(id);
     if (!sheet) return send(404, { error: { status: "NOT_FOUND" } });
     const writes = req.method === "POST";
-    if (sheet.access === "none" || (writes && sheet.access === "reader")) return send(403, { error: { status: "PERMISSION_DENIED" } });
+    if (sheet.access === "none" || (writes && !/ByDataFilter$/.test(what) && sheet.access === "reader")) return send(403, { error: { status: "PERMISSION_DENIED" } });
     const body = raw ? JSON.parse(raw) : null;
     /** 'Tab'!A1:M5 as numbers, refused when it leaves the tab, as Google does. */
     const area = (range: string) => {
@@ -77,6 +77,12 @@ export async function startGoogle(port = 0) {
           while (rows.length && !rows.at(-1)!.length) rows.pop();
           return rows.length ? { range, values: rows } : { range };
         }) };
+      } else if (what === "/values:batchGetByDataFilter") {
+        const tab = sheet.tabs.find((t) => t.id === body.dataFilters[0].gridRange.sheetId);
+        if (!tab) throw new Error("No grid with id");
+        const rows = Array.from({ length: tab.cells.length }, (_, y) => { const r = Array.from({ length: tab.cells[y]?.length ?? 0 }, (_, x) => tab.cells[y][x] ?? ""); while (r.length && r.at(-1) === "") r.pop(); return r; });
+        while (rows.length && !rows.at(-1)!.length) rows.pop();
+        answer = { valueRanges: [{ valueRange: { range: `'${tab.title.replace(/'/g, "''")}'!A1:Z${tab.rows}`, ...(rows.length ? { values: rows } : {}) } }] };
       } else if (what === "/values:batchUpdate") {
         google.justBefore?.(sheet); google.justBefore = null;
         for (const d of body.data) put(d.range, d.values, body.valueInputOption);

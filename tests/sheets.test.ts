@@ -287,6 +287,16 @@ describe("sending orders", () => {
       await db.exec("delete from sheet_connections; delete from orders; delete from stores");
     }
   });
+  test("sorted in that instant, and then Google refuses: the other line is right again as soon as Google answers", async () => {
+    for (const trouble of ["busy", "none"] as const) {
+      const { id, c, made, tab, others } = await six(), mine = made[0], before = others(mine.reference);
+      await sql("update orders set status = 'shipped' where id = $1", [mine.id]);
+      google.google.justBefore = (s) => { const [h, ...r] = s.tabs[0].cells; s.tabs[0].cells = [h, ...r.slice(2), ...r.slice(0, 2)]; if (trouble === "busy") setTimeout(() => { google.google.mode = "busy"; setTimeout(() => { google.google.mode = "ok"; }, 900); }, 3); else setTimeout(() => { s.access = "none"; }, 8); };
+      await deliver(); google.sheets.get(id)!.access = "editor"; await changeSheet(config, A, c, "retry"); await syncSheet(config, c); await deliver();
+      assert.equal(others(mine.reference), before, trouble); assert.equal(tab.cells.find((r) => r[1] === mine.reference)![11], "Expédiée"); assert.equal(numbers(id).length, 6);
+      await db.exec("delete from sheet_connections; delete from orders; delete from stores");
+    }
+  });
   test("the merchant deletes lines in that same instant: no other line changes, and no half line stays", async () => {
     const { id, made, others } = await six(), mine = made[5], gone = made[1], tab = google.sheets.get(id)!.tabs[0];
     const before = JSON.parse(others(mine.reference)).filter((r: unknown[]) => r[1] !== gone.reference);

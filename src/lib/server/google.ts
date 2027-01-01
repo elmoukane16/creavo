@@ -49,7 +49,7 @@ async function token() {
   return access_token;
 }
 
-async function sheets<T>(path: string, body?: unknown): Promise<T> {
+async function sheets<T>(path: string, body?: unknown, reading = body === undefined): Promise<T> {
   const res = await ask(`https://sheets.googleapis.com/v4/spreadsheets/${path}`, {
     method: body === undefined ? "GET" : "POST",
     headers: { Authorization: `Bearer ${await token()}`, ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
@@ -62,7 +62,7 @@ async function sheets<T>(path: string, body?: unknown): Promise<T> {
     // Google answers 403 both for a Sheet that is not shared and for the Sheets API switched off in the project.
     const reason = await res.text().catch(() => "");
     if (/SERVICE_DISABLED|accessNotConfigured/.test(reason)) throw new SheetError("key_refused");
-    throw new SheetError(body === undefined ? "no_access" : "not_editor");
+    throw new SheetError(reading ? "no_access" : "not_editor");
   }
   if (res.status === 404 || res.status === 400) throw new SheetError(res.status === 404 ? "no_access" : "tab_missing");
   throw new SheetError("google_down");
@@ -88,6 +88,16 @@ export async function readAreas(id: string, areas: { tab: string; cells: string 
   areas.forEach((a) => q.append("ranges", at(a.tab, a.cells)));
   const r = await sheets<{ valueRanges: { values?: Cell[][] }[] }>(`${id}/values:batchGet?${q}`);
   return r.valueRanges.map((v) => v.values ?? []);
+}
+
+/** One whole tab in a single request, found by its number, which stays the same when the merchant renames it. */
+export async function readTab(id: string, tabId: number): Promise<{ name: string; rows: Cell[][] }> {
+  const r = await sheets<{ valueRanges?: { valueRange: { range: string; values?: Cell[][] } }[] }>(`${id}/values:batchGetByDataFilter`,
+    { dataFilters: [{ gridRange: { sheetId: tabId } }], majorDimension: "ROWS", valueRenderOption: "UNFORMATTED_VALUE" }, true);
+  const found = r.valueRanges?.[0]?.valueRange;
+  if (!found) throw new SheetError("tab_missing");
+  const name = found.range.slice(0, found.range.lastIndexOf("!"));
+  return { name: name.startsWith("'") ? name.slice(1, -1).replace(/''/g, "'") : name, rows: found.values ?? [] };
 }
 
 /** Google refuses an address outside the tab, so a tab made smaller by its owner gets the missing columns first. */

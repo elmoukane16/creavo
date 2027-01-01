@@ -326,18 +326,23 @@ begin
 end $$;
 
 -- Records how it went. p_done lists the jobs that are written; p_error is empty when everything worked.
-create or replace function public.finish_sheet_jobs(p_id uuid, p_lease uuid, p_done jsonb, p_error text, p_title text, p_tab_name text) returns jsonb
+create or replace function public.finish_sheet_jobs(p_id uuid, p_lease uuid, p_done jsonb, p_error text, p_tab_name text, p_touched jsonb default '[]') returns jsonb
 language plpgsql set search_path = public as $$
 declare c public.sheet_connections; left_over boolean;
 begin
   select * into c from public.sheet_connections where id = p_id and lease = p_lease for no key update;
   if not found then return '{"error": "not_found"}'; end if;
+  -- Lines of other orders that were written for an instant while the Sheet was being sorted: written once more, to be sure.
+  insert into public.sheet_jobs (connection_id, owner_id, order_id)
+  select p_id, c.owner_id, r.order_id from public.sheet_rows r
+  where r.spreadsheet_id = c.spreadsheet_id and r.tab_id = c.tab_id and r.owner_id = c.owner_id and (r.number in (select jsonb_array_elements_text(p_touched)) or '''' || r.number in (select jsonb_array_elements_text(p_touched)))
+  on conflict (connection_id, order_id) do update set version = public.sheet_jobs.version + 1, next_at = now();
   if p_error = '' then
     delete from public.sheet_jobs w using jsonb_array_elements(p_done) d where w.connection_id = p_id and w.id = (d->>'id')::bigint and w.version = (d->>'version')::integer;
     -- The Sheet answers again, so everything that was waiting goes too.
     update public.sheet_jobs set next_at = now(), tries = 0, error = '' where connection_id = p_id and (next_at is null or next_at > now());
     update public.sheet_connections set state = case when state = 'paused' then 'paused' else 'connected' end, error = '', last_synced_at = now(),
-      title = coalesce(nullif(left(p_title, 300), ''), title), tab_name = coalesce(nullif(left(p_tab_name, 200), ''), tab_name), lease = null, busy_until = '-infinity'
+      tab_name = coalesce(nullif(left(p_tab_name, 200), ''), tab_name), lease = null, busy_until = '-infinity'
     where id = p_id;
     left_over := exists (select 1 from public.sheet_jobs where connection_id = p_id and next_at <= now());
     if left_over and c.state <> 'paused' then perform public.kick_sheet_sync(); end if;
@@ -363,7 +368,7 @@ $$;
 revoke all on function public.free_sheet_claim(), public.kick_sheet_sync(), public.queue_sheet_job(uuid, uuid, uuid, text), public.queue_order_for_sheet(),
   public.retry_sheet_jobs(), public.sheet_start(uuid, text), public.sheet_proof(uuid, text), public.sheet_claim(uuid, text),
   public.sheet_connect(uuid, uuid, uuid, text, text, bigint, text, text, boolean), public.sheet_change(uuid, uuid, text), public.take_sheet_jobs(uuid, integer),
-  public.finish_sheet_jobs(uuid, uuid, jsonb, text, text, text), public.sheet_tested(uuid, uuid, text, text, text) from public, anon, authenticated;
+  public.finish_sheet_jobs(uuid, uuid, jsonb, text, text, jsonb), public.sheet_tested(uuid, uuid, text, text, text) from public, anon, authenticated;
 grant execute on function public.kick_sheet_sync(), public.sheet_start(uuid, text), public.sheet_proof(uuid, text), public.sheet_claim(uuid, text),
   public.sheet_connect(uuid, uuid, uuid, text, text, bigint, text, text, boolean), public.sheet_change(uuid, uuid, text), public.take_sheet_jobs(uuid, integer),
-  public.finish_sheet_jobs(uuid, uuid, jsonb, text, text, text), public.sheet_tested(uuid, uuid, text, text, text) to service_role;
+  public.finish_sheet_jobs(uuid, uuid, jsonb, text, text, jsonb), public.sheet_tested(uuid, uuid, text, text, text) to service_role;

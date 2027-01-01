@@ -1,7 +1,7 @@
 /** Server only: connects a merchant's Sheet and writes their orders in it. The database decides which order goes where. */
 import { FIELD, HEADERS, orderRow, readTitles, safeText, statusWord, type SheetLanguage, type SheetOrder } from "../sheets/format.ts";
 import { translate } from "../i18n/translate.ts";
-import { addColumns, addRows, clearCells, openSheet, readAreas, SheetError, styleHeader, writeCells, type Cell, type Tab, type Write } from "./google.ts";
+import { addColumns, addRows, clearCells, openSheet, readAreas, readTab, SheetError, styleHeader, writeCells, type Cell, type Tab, type Write } from "./google.ts";
 import type { SupabaseConfig } from "./supabase.ts";
 
 type Answer = { error?: string; [key: string]: unknown };
@@ -86,19 +86,22 @@ interface Work { id: string; lease: string; spreadsheetId: string; tabId: number
 
 const same = (a: Cell[] = [], b: Cell[] = []) => { const n = Math.max(a.length, b.length); for (let i = 0; i < n; i++) if (String(a[i] ?? "") !== String(b[i] ?? "")) return false; return true; };
 
+const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
 /**
- * Writes every waiting order of one Sheet: known lines are updated in place, the others are added once.
+ * Writes every waiting order of one Sheet: known lines are updated in place, the others are added once. One request reads, one
+ * updates and one adds, because Google allows STORAVID about sixty of each a minute.
  *
  * Google has no "write only if". So the order number is never written again, and each answer shows which number the written line
  * had at that very moment. If the merchant sorted or deleted lines in the instant between reading and writing, the line of another
- * order is put back exactly as it was, and the work starts again from a fresh reading.
+ * order is put back exactly as it was, and the work starts again from a fresh reading. `touched` collects the numbers of those
+ * lines: their orders are written once more afterwards, so they are right even if Google refused to put them back.
  */
-async function writeJobs(work: Work) {
-  let todo = work.jobs, tries = 0, title = "", name = "";
+async function writeJobs(work: Work, touched: Set<string>) {
+  let todo = work.jobs, tries = 0, name = "";
   do {
-    const found = await findTab(work.spreadsheetId, work.tabId), { tab } = found;
-    title = found.title; name = tab.name;
-    const [rows] = await readAreas(work.spreadsheetId, [all(tab)]);
+    const tab = await readTab(work.spreadsheetId, work.tabId), { rows } = tab;
+    name = tab.name;
     const titles = readTitles(rows[0]);
     if (!titles) throw new SheetError("headers_changed");
     const { language, columns } = titles, last = Math.max(...columns) + 1, numberAt = columns[FIELD.number];
@@ -108,7 +111,7 @@ async function writeJobs(work: Work) {
     /** The thirteen cells at their places; every other column is left alone. */
     const spread = (cells: Write[]) => { const row: Write[] = Array(last).fill(null); columns.forEach((c, i) => { row[c] = cells[i]; }); return row; };
     const line = (i: number) => `A${i + 1}:${letter(last)}${i + 1}`;
-    const changes: { job: Job; number: string; at: number; values: Write[] }[] = [], added: { job: Job; values: Write[] }[] = [];
+    const changes: { job: Job; number: string; at: number; values: Write[] }[] = [], added: Write[][] = [];
     for (const job of todo) {
       const number = safeText(job.number ?? ""), at = lines.get(number);
       if (job.action !== "write" || !job.order) {
@@ -116,27 +119,33 @@ async function writeJobs(work: Work) {
         continue;
       }
       const cells: Write[] = orderRow(job.number!, job.order, language, (country) => translate(language, country));
-      if (!at) { added.push({ job, values: spread(cells) }); continue; }
+      if (!at) { added.push(spread(cells)); continue; }
       cells[FIELD.number] = null;
       if (cells[FIELD.note] === "") cells[FIELD.note] = null; // the merchant's own words stay when STORAVID has nothing to put there
       changes.push({ job, number, at, values: spread(cells) });
     }
     todo = [];
+    if (added.length) await addRows(work.spreadsheetId, tab.name, letter(last), added); // first: inserting at the end moves no line above
     if (changes.length) {
       const written = await writeCells(work.spreadsheetId, tab.name, changes.map((c) => ({ cells: line(c.at), values: [c.values] })));
-      const missed = changes.filter((c, i) => numberOf(written[i]?.[0]) !== c.number);
-      if (missed.length) { await putBack(work.spreadsheetId, tab, rows, missed.map((c) => c.values)); todo = missed.map((c) => c.job); }
+      const missed = changes.flatMap((c, i) => { const was = numberOf(written[i]?.[0]); return was === c.number ? [] : [{ ...c, was }]; });
+      if (missed.length) {
+        missed.forEach((m) => { if (m.was) touched.add(m.was); });
+        todo = missed.map((m) => m.job);
+        for (let i = 0; ; i++) {
+          try { await putBack(work, tab.name, rows, missed.map((m) => m.values)); break; } catch (e) { if (i === 3 || !(e instanceof SheetError && /^google_(busy|down)$/.test(e.code))) throw e; await pause(1500 * 2 ** i); }
+        }
+      }
     }
-    if (added.length) await addRows(work.spreadsheetId, tab.name, letter(last), added.map((a) => a.values));
   } while (todo.length && ++tries < 5);
   if (todo.length) throw new SheetError("sheet_moving");
-  return { title, name };
+  return name;
 }
 
 /** Finds the lines that were written by mistake and gives each one back what it held a moment before. */
-async function putBack(sheet: string, tab: Tab, before: Cell[][], mistakes: Write[][]) {
+async function putBack(work: Work, tab: string, before: Cell[][], mistakes: Write[][]) {
   for (let i = 0; i < 4; i++) {
-    const [now] = await readAreas(sheet, [all(tab)]);
+    const { rows: now } = await readTab(work.spreadsheetId, work.tabId);
     const left = before.filter((r, n) => n > 0 && r.some((c) => c !== "") && !now.some((x) => same(x, r)));
     const fixes = now.flatMap((row, y) => {
       // A line that holds our text in every cell we wrote, and was, in every other cell, one of the lines that are now missing.
@@ -148,7 +157,7 @@ async function putBack(sheet: string, tab: Tab, before: Cell[][], mistakes: Writ
     });
     if (!fixes.length) return;
     // Only the cells we touched are written, and the answer shows again whether the line stayed in place.
-    const written = await writeCells(sheet, tab.name, fixes.map((f) => ({ cells: `A${f.y + 1}:${letter(f.wrong.length)}${f.y + 1}`, values: [f.wrong.map((v, x) => (v === null ? null : f.original[x] ?? ""))] })));
+    const written = await writeCells(work.spreadsheetId, tab, fixes.map((f) => ({ cells: `A${f.y + 1}:${letter(f.wrong.length)}${f.y + 1}`, values: [f.wrong.map((v, x) => (v === null ? null : f.original[x] ?? ""))] })));
     if (fixes.every((f, n) => same(written[n]?.[0], f.original.slice(0, f.wrong.length)))) return;
   }
 }
@@ -158,9 +167,10 @@ export async function syncSheet(config: SupabaseConfig, id: string | null = null
   const work = await rpc<Work | null>(config, "take_sheet_jobs", { p_id: id });
   if (!work) return null;
   const done = work.jobs.map(({ id: job, version, orderId, number }) => ({ id: job, version, orderId, number }));
-  let error = "", title = "", name = "";
-  try { ({ title, name } = await writeJobs(work)); } catch (e) { error = e instanceof SheetError ? e.code : "google_down"; }
-  await rpc(config, "finish_sheet_jobs", { p_id: work.id, p_lease: work.lease, p_done: done, p_error: error, p_title: title, p_tab_name: name });
+  const touched = new Set<string>();
+  let error = "", name = "";
+  try { name = await writeJobs(work, touched); } catch (e) { error = e instanceof SheetError ? e.code : "google_down"; }
+  await rpc(config, "finish_sheet_jobs", { p_id: work.id, p_lease: work.lease, p_done: done, p_error: error, p_tab_name: name, p_touched: [...touched] });
   return { id: work.id, sent: error ? 0 : work.jobs.length, error };
 }
 

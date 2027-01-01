@@ -22,6 +22,8 @@ const head = `${part({ alg: "RS256", typ: "JWT" })}.${part({ iss: k.client_email
 const answer = await fetch("https://oauth2.googleapis.com/token", { method: "POST", body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: `${head}.${createSign("RSA-SHA256").update(head).sign(k.private_key, "base64url")}` }) });
 check("Google accepts the key", answer.ok, String(answer.status)); if (!answer.ok) process.exit(1);
 const { access_token } = await answer.json();
+/** Lets Google's count of requests per minute go down: this test asks far more than a shop does. */
+const quiet = (seconds) => sleep(seconds * 1000);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function api(path, body) {
   for (let i = 0; ; i++) {
@@ -75,11 +77,19 @@ try {
 
   // Sorting again and again while fifteen changes are being sent: what the "same instant" protection is for.
   await api(`${one.sheet}/values:batchUpdate`, { valueInputOption: "RAW", data: [{ range: `'${one.title}'!O2:O6`, values: rows.slice(1).map((r) => [`à moi ${r[1]}`]) }] });
-  let sorting = true, sorts = 0;
-  const merchant = (async () => { while (sorting) { await api(`${one.sheet}:batchUpdate`, { requests: [{ sortRange: { range: { sheetId: one.tab, startRowIndex: 1 }, sortSpecs: [{ dimensionIndex: 1, sortOrder: sorts++ % 2 ? "DESCENDING" : "ASCENDING" }] } }] }); await sleep(350); } })();
-  const wanted = new Map(); for (let i = 0; i < 15; i++) { const o = a[i % 5], s = ["confirmed", "shipped", "delivered"][i % 3]; wanted.set(o.reference, { confirmed: "Confirmée", shipped: "Expédiée", delivered: "Livrée" }[s]); await change(o, s); await sleep(500); }
-  sorting = false; await merchant; await sql("update sheet_jobs set next_at = now()"); await sql("insert into net.calls values (1)"); await deliver(); rows = await read(one);
-  check("15 changes while the Sheet is being sorted without stop: every line right, none mixed", rows.length === 6 && a.every((o, i) => { const l = lineOf(rows, o); return l.length === 1 && l[0][11] === wanted.get(o.reference) && l[0][14] === `à moi ${o.reference}` && l[0][2] === (i === 2 ? "'=1+1" : `Client ${i + 1}`); }), `sorted ${sorts} times ${await errors()}`);
+  let sorts = 0, writes = 0; const plain = globalThis.fetch;
+  globalThis.fetch = (u, i) => { if (/values:batchUpdate$/.test(String(u))) writes++; return plain(u, i); };
+  await quiet(45);
+  const wanted = new Map();
+  for (let i = 0; i < 15; i++) {
+    const o = a[i % 5], s = ["confirmed", "shipped", "delivered"][i % 3]; wanted.set(o.reference, { confirmed: "Confirmée", shipped: "Expédiée", delivered: "Livrée" }[s]);
+    // The sort leaves a little later each time, so several land between STORAVID's reading and its writing.
+    const merchant = sleep(60 * (i % 8)).then(() => api(`${one.sheet}:batchUpdate`, { requests: [{ sortRange: { range: { sheetId: one.tab, startRowIndex: 1 }, sortSpecs: [{ dimensionIndex: 1, sortOrder: sorts++ % 2 ? "DESCENDING" : "ASCENDING" }] } }] }));
+    await change(o, s); await merchant; await sleep(3000);
+  }
+  globalThis.fetch = plain; rows = await read(one);
+  check("15 changes, each while the Sheet is being sorted: every line right, none mixed", rows.length === 6 && a.every((o, i) => { const l = lineOf(rows, o); return l.length === 1 && l[0][11] === wanted.get(o.reference) && l[0][14] === `à moi ${o.reference}` && l[0][2] === (i === 2 ? "'=1+1" : `Client ${i + 1}`); }), `${sorts} sorts, ${writes} writes for 15 changes, so ${Math.max(0, writes - 15)} repairs or second writes ${await errors()}`);
+  await quiet(45);
 
   const where = rows.findIndex((r) => r[1] === a[3].reference); before = others(rows, a[3]);
   await api(`${one.sheet}:batchUpdate`, { requests: [{ deleteDimension: { range: { sheetId: one.tab, dimension: "ROWS", startIndex: where, endIndex: where + 1 } } }] });
@@ -95,7 +105,7 @@ try {
   await change(a[0], "delivered"); rows = await read(one); const kept = (await sql("select tab_name from sheet_connections where id = $1", [one.id]))[0].tab_name;
   check("a renamed tab is followed", lineOf(rows, a[0])[0][at(rows, "Statut")] === "Livrée" && kept === one.title, kept);
 
-  const many = []; await Promise.all(Array.from({ length: 20 }, async (_, i) => { const m = i % 2 ? two : one; many.push([m, await order(m.owner, m.store)]); })); await deliver(); await deliver();
+  await quiet(20); const many = []; await Promise.all(Array.from({ length: 20 }, async (_, i) => { const m = i % 2 ? two : one; many.push([m, await order(m.owner, m.store)]); })); await deliver(); await deliver();
   rows = await read(one); other = await read(two); const all = [...rows, ...other].map((r) => r[1]).filter((x) => /^T/.test(x));
   check("20 orders at almost the same time: none lost, none twice, each in its own Sheet", many.every(([m, o]) => lineOf(m === one ? rows : other, o).length === 1 && lineOf(m === one ? other : rows, o).length === 0) && new Set(all).size === all.length, `${all.length} lines ${await errors()}`);
 
