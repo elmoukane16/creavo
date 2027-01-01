@@ -151,7 +151,7 @@ export function CustomerProfile({ id }: { id: string }) {
           <DetailsCard customer={c} busy={busy} onSave={(patch) => update(patch, t.details.saved)} />
         </div>
       </div>
-      <Button type="button" variant="ghost" className="mt-6 h-11 text-accent-ink" onClick={() => { setRemoveError(null); setRemoving("customer"); }}><Trash2 /> {t.remove.button}</Button>
+      <Button type="button" variant="ghost" className="mt-6 h-11 text-danger" onClick={() => { setRemoveError(null); setRemoving("customer"); }}><Trash2 /> {t.remove.button}</Button>
 
       <ConfirmDialog
         open={removing !== null} title={removing === "customer" ? t.remove.title : t.history.removeTitle} description={removing === "customer" ? t.remove.text(c.name) : t.history.removeText}
