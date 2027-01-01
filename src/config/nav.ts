@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, Package, Clapperboard, Film, Globe, ImageIcon, PenLine,
-  FileText, ShieldCheck, Store, ShoppingBag, Users, CreditCard, Settings, Rocket, type LucideIcon,
+  FileText, ShieldCheck, Store, ShoppingBag, Users, CreditCard, Settings, Rocket, Telescope, Images, BarChart3, type LucideIcon,
 } from "lucide-react";
 
 export interface NavItem {
@@ -18,6 +18,7 @@ export const navGroups: NavGroup[] = [
   {
     items: [
       { label: "Dashboard", href: "/", icon: LayoutDashboard, description: "Overview of your orders, products and videos" },
+      { label: "Product Research", href: "/research", icon: Telescope, description: "Find and score products before you buy stock" },
       { label: "AI Product Launch", href: "/launch", icon: Rocket, description: "From product photos to a saved product and draft page" },
       { label: "AI UGC Studio", href: "/ugc-studio", icon: Clapperboard, description: "Create creator-style UGC videos" },
       { label: "Video Editor", href: "/video-studio", icon: Film, description: "Turn products into cinematic videos" },
@@ -30,6 +31,8 @@ export const navGroups: NavGroup[] = [
   {
     label: "More tools",
     items: [
+      { label: "Analytics", href: "/analytics", icon: BarChart3, description: "Sales by product, country and source" },
+      { label: "Media Library", href: "/media", icon: Images, description: "Your images and videos, ready to reuse" },
       { label: "Image Studio", href: "/image-studio", icon: ImageIcon, description: "Generate product and ad imagery" },
       { label: "Copywriter", href: "/copywriter", icon: PenLine, description: "Write ads, product pages and emails" },
       { label: "Product descriptions", href: "/product-description", icon: FileText, description: "Generate descriptions from a saved product" },

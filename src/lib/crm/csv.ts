@@ -63,7 +63,7 @@ export function readCustomerCsv(text: string): ImportResult {
 }
 
 /** Quotes every cell and stops a spreadsheet from running typed text as a formula. Phone numbers stay as they are. */
-function cell(value: string | number) {
+export function cell(value: string | number) {
   let text = String(value);
   if (/^[=+\-@\t\r]/.test(text) && !/^\+?[\d ().-]+$/.test(text)) text = `'${text}`;
   return `"${text.replace(/"/g, '""')}"`;

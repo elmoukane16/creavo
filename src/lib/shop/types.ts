@@ -29,6 +29,10 @@ export interface ShopCard {
   price: number; compareAtPrice: number | null; soldOut: boolean;
   /** Path of the small photo in the public folder, or a full address in the builder's preview. */
   image: string;
+  /** Has sizes, colours or models to choose from. Missing until migration 0016 is applied. */
+  options?: boolean;
 }
 
-export interface ShopProduct extends ShopCard { description: string; benefits: string[]; features: string[]; images: string[] }
+export interface ShopVariant { id: string; color: string; size: string; model: string; price: number; compareAtPrice: number | null; soldOut: boolean }
+
+export interface ShopProduct extends ShopCard { description: string; benefits: string[]; features: string[]; images: string[]; variants?: ShopVariant[] }

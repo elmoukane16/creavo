@@ -14,8 +14,10 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { Thumb } from "@/components/shared/thumb";
 import { AiToolGrid } from "./ai-tool-grid";
 import { ProductHistory } from "./product-history";
+import { VariantsCard } from "./variants-card";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { productRepository } from "@/lib/products";
+import { supabaseEnabled } from "@/lib/supabase/env";
 import { useProduct } from "@/lib/products/use-products";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
 
@@ -133,6 +135,8 @@ export function ProductWorkspace({ id }: { id: string }) {
           </Card>
         ))}
       </div>
+
+      {supabaseEnabled && <div className="mt-6"><VariantsCard key={product.id} product={product} /></div>}
 
       <div className="mt-10"><AiToolGrid productId={product.id} /></div>
       <div className="mt-10"><ProductHistory productId={product.id} /></div>

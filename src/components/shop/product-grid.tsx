@@ -22,7 +22,7 @@ export function ProductGrid({ shop, products, eager = 0 }: { shop: PublicShop; p
               </span>
               <span className="mt-2 line-clamp-2 block text-sm font-medium group-hover:underline">{p.name}</span>
               <span className="mt-0.5 flex flex-wrap items-baseline gap-x-2">
-                <span className="font-semibold">{formatPrice(p.price, shop.currency, shop.language)}</span>
+                <span className="font-semibold">{p.options && <span className="text-xs font-normal text-muted">{t.from} </span>}{formatPrice(p.price, shop.currency, shop.language)}</span>
                 {discount > 0 && <s className="text-xs text-muted">{formatPrice(p.compareAtPrice!, shop.currency, shop.language)}</s>}
               </span>
             </Link>
