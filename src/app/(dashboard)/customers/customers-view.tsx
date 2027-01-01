@@ -174,7 +174,7 @@ export function CustomersView() {
                       <tr key={c.id} className="hover:bg-cream/40">
                         <Td label={t.columns.customer}><span className="flex items-center gap-2"><Link href={`/customers/${c.id}`} title={c.name} className="max-w-48 truncate font-medium underline xl:max-w-64">{c.name}</Link><StatusPill stats={stats} /></span><p className="text-xs text-muted">{c.phone}</p></Td>
                         <Td label={t.columns.city}>{c.city || "—"}</Td>
-                        <Td label={t.columns.tags} className="max-w-48 text-muted">{c.tags.join(", ") || "—"}</Td>
+                        <Td label={t.columns.tags} className="text-muted"><span title={c.tags.join(", ")} className="block max-w-36 truncate xl:max-w-48">{c.tags.join(", ") || "—"}</span></Td>
                         <Td label={t.columns.orders}>{stats.orders.length}</Td>
                         <Td label={t.columns.delivered}>{stats.delivered}</Td>
                         <Td label={t.columns.last} className="text-muted">{stats.lastOrderOn ? date(stats.lastOrderOn) : "—"}</Td>
