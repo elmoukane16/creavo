@@ -19,7 +19,7 @@ Last updated 2027-01-01. Based on the code, not on plans. "Done" means built and
 | 4 | Product management | Partial, live | Catalog, images, prices, categories, status, search. Missing: variants, offers, duplication, import/export. Sold-out switch is in Phase 2. Product videos are not stored |
 | 5 | Store builder | Local main | Online shop at `/s/<shop>`: home, catalog, search, categories, cart, checkout, two layouts, publishing. Missing: own domain, delivery fees by area, discount codes |
 | 6 | Multi-product orders | Local main | One order with a line per product, prices checked by the database |
-| 7 | CRM | Local main | Profiles, notes, tags, contact history, order history from both channels, statistics, groups, follow-ups, call and WhatsApp, CSV import/export. Missing: saved custom groups, reminders sent as notifications, merging two numbers of one person |
+| 7 | CRM | Local main | On phones and computers, in French and English: Customers tab, overview, search, groups, tags, sorting, profiles, notes, follow-ups, order history from shops and landing pages, calls, WhatsApp (asks for the country when a number has no code), CSV import/export. Missing: custom groups, reminders sent as notifications, merging two numbers of one person |
 | 8 | UGC video studio | Interface only | No generation provider is connected; the server answers "not configured". Script generation is not connected either |
 | 9 | Male and female AI avatar video | Not possible free today | No avatar video has been generated or tested. See below |
 | 10 | Product video generator | Interface only | Storyboard screen; no rendering |
@@ -41,7 +41,7 @@ This stays open until there is revenue or a suitable computer. Check the licence
 2. ~~Media library~~ Built.
 3. Image ads: more templates if wanted.
 4. ~~Research workspace~~ Built.
-5. French and English dashboard, last, because it touches every screen.
+5. French for the rest of the dashboard: Customers and the phone tabs are done (`src/lib/language.ts`); every other screen is English.
 
 ## Going live (each needs the owner's approval)
 

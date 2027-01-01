@@ -41,9 +41,14 @@ export async function listCrmCustomers(): Promise<CrmCustomer[]> {
 /** Every order, so that totals stay right past the first thousand. */
 export async function listCrmOrders(): Promise<Order[]> {
   if (!supabaseEnabled) return [];
-  const orders = await all<Order>((from, to) => db().from("orders")
-    .select("id,store_id,reference,customer_name,customer_contact,items,total,currency,status,payment,ordered_on,product_name")
-    .order("ordered_on", { ascending: false }).order("id").range(from, to), "Could not load your orders.");
+  const columns = "id,store_id,reference,customer_name,customer_contact,items,total,currency,status,payment,ordered_on,product_name,source";
+  const page = (select: string) => (from: number, to: number) => db().from("orders").select(select)
+    .order("ordered_on", { ascending: false }).order("id").range(from, to).returns<object[]>();
+  // "channel" arrives with migration 0012.
+  const orders = await all<Order>(async (from, to) => {
+    const first = await page(`${columns},channel`)(from, to);
+    return first.error?.code === "42703" ? page(columns)(from, to) : first;
+  }, "Could not load your orders.");
   return orders.map((o) => ({ ...o, total: Number(o.total) }));
 }
 

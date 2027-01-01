@@ -6,6 +6,7 @@ const map: Record<string, "success" | "accent" | "neutral" | "outline" | "dark">
   archived: "outline", "low stock": "accent", "out of stock": "outline", disconnected: "outline", "needs setup": "accent",
 };
 
-export function StatusBadge({ status }: { status: string }) {
-  return <Badge tone={map[status.toLowerCase()] ?? "neutral"} className="capitalize">{status}</Badge>;
+/** `label` replaces the word shown, for translated screens; the colour still follows the status. */
+export function StatusBadge({ status, label }: { status: string; label?: string }) {
+  return <Badge tone={map[status.toLowerCase()] ?? "neutral"} className="capitalize">{label ?? status}</Badge>;
 }

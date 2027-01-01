@@ -6,6 +6,7 @@ import { Input, Label, Select } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Avatar } from "@/components/shared/avatar";
+import { LanguageSelect } from "@/components/settings/language-select";
 import { PushSettings } from "@/components/settings/push-settings";
 import { supabaseEnabled } from "@/lib/supabase/env";
 import { getCurrentUser, type UserProfile } from "@/lib/user";
@@ -27,7 +28,7 @@ const profile = (user: UserProfile) => (
     <div className="grid gap-4 sm:grid-cols-2">
       <div><Label htmlFor="name">Full name</Label><Input id="name" defaultValue={user.fullName} /></div>
       <div><Label htmlFor="email">Email</Label><Input id="email" type="email" defaultValue={user.email} /></div>
-      <div><Label htmlFor="lang">Language</Label><Select id="lang"><option>English</option><option>Français</option><option>العربية</option></Select></div>
+      <LanguageSelect />
       <div><Label htmlFor="tz">Timezone</Label><Select id="tz"><option>UTC+01:00 Casablanca</option><option>UTC+00:00 London</option><option>UTC-05:00 New York</option></Select></div>
     </div>
     <Button className="mt-6" disabled>Save changes</Button>

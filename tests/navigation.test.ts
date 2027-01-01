@@ -24,9 +24,9 @@ test("a page inside a section highlights that section", () => {
 });
 
 test("the phone tabs are real menu pages with short names", () => {
-  assert.equal(phoneTabs.length, 5);
+  assert.deepEqual(phoneTabs.map((t) => t.href), ["/", "/orders", "/customers", "/products", "/ugc-studio", "/landing-pages"]);
   for (const t of phoneTabs) {
     assert.ok(allNavItems.some((i) => i.href === t.href && i.icon === t.icon));
-    assert.ok(t.tab.length <= 10, t.tab);
+    for (const name of Object.values(t.tab)) assert.ok(name.length <= 10, name);
   }
 });
