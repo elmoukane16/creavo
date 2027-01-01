@@ -2,30 +2,39 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { AlertTriangle, ArrowLeft, MessageCircle, Phone, Trash2, UserX } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { AlertTriangle, ArrowLeft, Phone, Trash2, UserX } from "lucide-react";
+import { StatusPill } from "@/components/crm/customer-card";
+import { LanguageToggle } from "@/components/crm/language-toggle";
+import { DetailsCard, FollowUpCard, HistoryCard, OrdersCard, TagsCard, type Save } from "@/components/crm/profile-cards";
+import { today, useCrm } from "@/components/crm/use-crm";
+import { WhatsAppButton } from "@/components/crm/whatsapp-button";
 import { EmptyState } from "@/components/shared/empty-state";
-import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { FormField } from "@/components/ui/form-field";
-import { Input } from "@/components/ui/input";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { addNote, deleteNote, getCrmCustomer, listCrmOrders, listNotes, updateCustomer } from "@/lib/crm/repository";
-import { ordersByPhone, parseTags, phoneKey, statsFor, whatsappLink, type CustomerStats } from "@/lib/crm/summary";
-import type { CrmCustomer, CustomerNote, NoteKind } from "@/lib/crm/types";
-import { formatCurrency, formatDate } from "@/lib/utils";
-
-const KIND_LABELS: Record<NoteKind, string> = { note: "Note", call: "Phone call", message: "Message", follow_up: "Follow-up done" };
+import { crmError } from "@/lib/crm/labels";
+import { telLink } from "@/lib/crm/phone";
+import { addNote, deleteNote, getCrmCustomer, listCrmCustomers, listCrmOrders, listNotes, updateCustomer } from "@/lib/crm/repository";
+import { inSegment, ordersByPhone, phoneKey, SEGMENTS, statsFor, type CustomerStats } from "@/lib/crm/summary";
+import type { CrmCustomer, CustomerNote } from "@/lib/crm/types";
+import { deleteCustomer } from "@/lib/storefront/repository";
+import { cn } from "@/lib/utils";
 
 export function CustomerProfile({ id }: { id: string }) {
+  const { t, language, date, money } = useCrm();
+  const router = useRouter();
   const [data, setData] = React.useState<{ customer: CrmCustomer | null; stats: CustomerStats } | null>(null);
   const [notes, setNotes] = React.useState<CustomerNote[]>([]);
-  const [tagText, setTagText] = React.useState("");
-  const [note, setNote] = React.useState("");
-  const [kind, setKind] = React.useState<NoteKind>("note");
+  const [suggestions, setSuggestions] = React.useState<string[]>([]);
   const [message, setMessage] = React.useState<{ text: string; bad?: boolean } | null>(null);
-  const [error, setError] = React.useState<string | null>(null);
+  const [error, setError] = React.useState<unknown>(null);
   const [busy, setBusy] = React.useState(false);
+  const [removing, setRemoving] = React.useState<CustomerNote | "customer" | null>(null);
+  const [removeError, setRemoveError] = React.useState<string | null>(null);
+  const lock = React.useRef(false);
+  const stopRemoving = React.useCallback(() => setRemoving(null), []);
 
   const load = React.useCallback(async () => {
     try {
@@ -33,153 +42,121 @@ export function CustomerProfile({ id }: { id: string }) {
       const [customer, orders] = await Promise.all([getCrmCustomer(id), listCrmOrders()]);
       setData({ customer, stats: statsFor(customer ? ordersByPhone(orders).get(phoneKey(customer.phone)) ?? [] : []) });
       if (!customer) return;
-      setTagText(customer.tags.join(", "));
       setNotes(await listNotes(id));
+      // Tags used on other customers are offered as one-tap choices. Nothing is lost if they cannot be read.
+      listCrmCustomers().then((all) => {
+        const uses = new Map<string, number>();
+        for (const tag of all.flatMap((c) => c.tags)) uses.set(tag, (uses.get(tag) ?? 0) + 1);
+        setSuggestions([...uses].sort((a, b) => b[1] - a[1]).map(([tag]) => tag));
+      }, () => {});
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not load this customer.");
+      setError(e);
     }
   }, [id]);
   React.useEffect(() => { void load(); }, [load]);
+  // A result stays long enough to read, then gives the space back. Problems stay.
+  React.useEffect(() => {
+    if (!message || message.bad) return;
+    const timer = setTimeout(() => setMessage(null), 4000);
+    return () => clearTimeout(timer);
+  }, [message]);
 
-  async function run(action: () => Promise<void>, done: string) {
+  /** One change at a time: a second tap while the first is being saved does nothing. */
+  const run: Save = async (action, done) => {
+    if (lock.current) return false;
+    lock.current = true;
     setBusy(true);
     setMessage(null);
     try {
       await action();
       setMessage({ text: done });
+      return true;
     } catch (e) {
-      setMessage({ text: e instanceof Error ? e.message : "That did not work.", bad: true });
-    } finally { setBusy(false); }
-  }
+      setMessage({ text: crmError(e, language), bad: true });
+      return false;
+    } finally { lock.current = false; setBusy(false); }
+  };
 
-  const back = <Button asChild variant="ghost" size="sm" className="mb-2 -ml-2"><Link href="/customers"><ArrowLeft /> All customers</Link></Button>;
-  if (error) return <>{back}<Card><EmptyState icon={AlertTriangle} title="Could not load this customer" description={error}><Button variant="outline" onClick={() => void load()}>Try again</Button></EmptyState></Card></>;
-  if (!data) return <>{back}<Skeleton className="h-64" /></>;
-  if (!data.customer) return <>{back}<Card><EmptyState icon={UserX} title="Customer not found" description="They may have been deleted." /></Card></>;
+  const back = (
+    <div className="mb-2 flex items-center justify-between gap-2">
+      <Button asChild variant="ghost" size="sm" className="-ml-2"><Link href="/customers"><ArrowLeft /> {t.back}</Link></Button>
+      <LanguageToggle />
+    </div>
+  );
+  if (error) return <div lang={language}>{back}<Card><EmptyState icon={AlertTriangle} title={t.profileFailed} description={crmError(error, language)}><Button variant="outline" onClick={() => void load()}>{t.retry}</Button></EmptyState></Card></div>;
+  if (!data) return <div lang={language}>{back}<div role="status" aria-label={t.loading} className="space-y-3"><Skeleton className="h-16" /><Skeleton className="h-12" /><Skeleton className="h-40" /><Skeleton className="h-40" /></div></div>;
+  if (!data.customer) return <div lang={language}>{back}<Card><EmptyState icon={UserX} title={t.notFound} description={t.notFoundText} /></Card></div>;
 
   const c = data.customer;
   const { stats } = data;
-  const chat = whatsappLink(c.phone);
-  const set = (patch: Partial<CrmCustomer>) => setData({ stats, customer: { ...c, ...patch } });
+  const update = (patch: Partial<CrmCustomer>, done: string, first?: () => Promise<void>) => run(async () => {
+    await first?.();
+    await updateCustomer({ ...c, ...patch });
+    setData({ stats, customer: { ...c, ...patch } });
+  }, done);
+  const groups = SEGMENTS.filter((s) => s.id !== "all" && inSegment({ customer: c, stats }, s.id, today())).map((s) => t.segments[s.id]);
 
-  const save = (event: React.FormEvent) => {
-    event.preventDefault();
-    if (!c.name.trim()) return setMessage({ text: "Enter a name.", bad: true });
-    void run(async () => {
-      const tags = parseTags(tagText);
-      await updateCustomer({ ...c, name: c.name.trim(), tags });
-      set({ name: c.name.trim(), tags });
-      setTagText(tags.join(", "));
-    }, "Saved.");
-  };
+  const followUpDone = () => void update({ followUpOn: null, followUpNote: "" }, t.followUp.closed, () => addNote(c.id, "follow_up", c.followUpNote || t.followUp.doneNote))
+    .then(() => listNotes(c.id)).then(setNotes, () => {});
 
-  const record = (event: React.FormEvent) => {
-    event.preventDefault();
-    if (!note.trim()) return;
-    void run(async () => {
-      await addNote(c.id, kind, note);
-      setNote("");
-      setNotes(await listNotes(c.id));
-    }, "Added to the history.");
-  };
+  async function confirmRemove() {
+    if (!removing || lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    setRemoveError(null);
+    try {
+      if (removing === "customer") { await deleteCustomer(c.id); router.replace("/customers"); return; }
+      await deleteNote(removing.id);
+      setNotes((list) => list.filter((n) => n.id !== removing.id));
+      setRemoving(null);
+    } catch (e) {
+      setRemoveError(crmError(e, language));
+    } finally { lock.current = false; setBusy(false); }
+  }
 
-  /** Keeps a trace of the reminder before clearing it. */
-  const followUpDone = () => void run(async () => {
-    await addNote(c.id, "follow_up", c.followUpNote || "Followed up");
-    await updateCustomer({ ...c, followUpOn: null, followUpNote: "" });
-    set({ followUpOn: null, followUpNote: "" });
-    setNotes(await listNotes(c.id));
-  }, "Follow-up closed.");
-
-  const input = (key: "name" | "email" | "city" | "address", label: string, max: number) => (
-    <FormField id={key} label={label}>
-      <Input id={key} maxLength={max} value={c[key]} onChange={(e) => set({ [key]: e.target.value })} />
-    </FormField>
-  );
+  const figures = [[t.stats.orders, stats.orders.length], [t.stats.paid, money(stats.paid) || "—"], [t.stats.ordered, money(stats.ordered) || "—"],
+    [t.stats.delivered, stats.delivered], [t.stats.lost, `${stats.cancelled} / ${stats.failed}`], [t.stats.last, stats.lastOrderOn ? date(stats.lastOrderOn) : "—"]] as const;
 
   return (
-    <>
+    <div lang={language}>
       {back}
-      <PageHeader title={c.name} description={`${c.phone} · customer since ${formatDate(c.createdAt)}`} />
-      <div className="mb-4 flex flex-wrap gap-2">
-        <Button asChild><a href={`tel:${c.phone.replace(/[^+\d]/g, "")}`}><Phone /> Call</a></Button>
-        {chat
-          ? <Button asChild variant="outline"><a href={chat} target="_blank" rel="noopener noreferrer"><MessageCircle /> WhatsApp</a></Button>
-          : <p className="self-center text-xs text-muted">WhatsApp needs a number that starts with the country code, such as +221.</p>}
+      <header className="mb-4">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5"><h1 className="min-w-0 break-words text-2xl font-semibold tracking-tight sm:text-[28px]">{c.name}</h1><StatusPill stats={stats} /></div>
+        <p className="mt-1 text-sm text-muted">{c.phone} · {t.since(date(c.createdAt))}</p>
+      </header>
+      <div className="mb-4 grid grid-cols-2 gap-2 sm:flex">
+        <Button asChild className="h-12 sm:h-10"><a href={telLink(c.phone)}><Phone /> {t.call}</a></Button>
+        <WhatsAppButton phone={c.phone} className="h-12 sm:h-10" />
       </div>
-      {message && <p role={message.bad ? "alert" : "status"} className={message.bad ? "mb-4 text-sm text-accent-ink" : "mb-4 text-sm text-muted"}>{message.text}</p>}
+      {/* Stays in sight on phones, wherever in the page the change was made. */}
+      <div className="sticky top-18 z-20">
+        {message && <p role={message.bad ? "alert" : "status"} className={cn("mb-4 rounded-lg px-4 py-3 text-sm font-medium shadow-sm", message.bad ? "bg-accent-soft text-accent-ink" : "bg-ink text-white")}>{message.text}</p>}
+      </div>
 
-      <dl className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {([["Orders", stats.orders.length], ["Delivered", stats.delivered], ["Cancelled / returned", `${stats.cancelled} / ${stats.failed}`],
-          ["Paid in total", stats.paid.map((p) => formatCurrency(p.total, p.currency)).join(" · ") || "—"]] as const).map(([label, value]) => (
-          <Card key={label} className="p-4"><dt className="text-xs text-muted">{label}</dt><dd className="mt-1 text-lg font-semibold break-words">{value}</dd></Card>
-        ))}
+      <dl className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+        {figures.map(([label, value]) => <Card key={label} className="p-4"><dt className="text-xs text-muted">{label}</dt><dd className="mt-1 break-words text-lg font-semibold tabular-nums">{value}</dd></Card>)}
       </dl>
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
-        <Card className="p-5">
-          <h2 className="mb-4 text-base font-semibold">Details and follow-up</h2>
-          <form onSubmit={save} className="grid gap-4 sm:grid-cols-2" noValidate>
-            {input("name", "Name", 120)}
-            {input("email", "Email", 200)}
-            {input("city", "City", 80)}
-            {input("address", "Address", 300)}
-            <FormField id="tags" label="Tags, separated by commas" className="sm:col-span-2">
-              <Input id="tags" maxLength={400} value={tagText} onChange={(e) => setTagText(e.target.value)} />
-            </FormField>
-            <FormField id="followUpOn" label="Follow up on">
-              <Input id="followUpOn" type="date" value={c.followUpOn ?? ""} onChange={(e) => set({ followUpOn: e.target.value || null })} />
-            </FormField>
-            <FormField id="followUpNote" label="About">
-              <Input id="followUpNote" maxLength={200} value={c.followUpNote} onChange={(e) => set({ followUpNote: e.target.value })} />
-            </FormField>
-            <div className="flex flex-wrap justify-end gap-2 sm:col-span-2">
-              {c.followUpOn && <Button type="button" variant="outline" disabled={busy} onClick={followUpDone}>Mark follow-up done</Button>}
-              <Button type="submit" disabled={busy}>Save</Button>
-            </div>
-          </form>
-        </Card>
-
-        <Card className="p-5">
-          <h2 className="mb-4 text-base font-semibold">Contact history</h2>
-          <form onSubmit={record} className="flex flex-col gap-2 sm:flex-row">
-            <select value={kind} onChange={(e) => setKind(e.target.value as NoteKind)} aria-label="Kind of contact" className="h-11 rounded-lg border border-line bg-white px-3 text-sm sm:h-10">
-              {(["note", "call", "message"] as const).map((k) => <option key={k} value={k}>{KIND_LABELS[k]}</option>)}
-            </select>
-            <Input value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} placeholder="What happened?" aria-label="Note" />
-            <Button type="submit" disabled={busy || !note.trim()}>Add</Button>
-          </form>
-          {notes.length === 0 ? <p className="mt-4 text-sm text-muted">Nothing recorded yet.</p> : (
-            <ul className="mt-4 divide-y divide-line">
-              {notes.map((n) => (
-                <li key={n.id} className="flex items-start gap-3 py-3 text-sm">
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs text-muted">{KIND_LABELS[n.kind]} · {formatDate(n.createdAt)}</p>
-                    <p className="break-words whitespace-pre-wrap">{n.body}</p>
-                  </div>
-                  <Button variant="ghost" size="sm" disabled={busy} aria-label="Delete this note" onClick={() => void run(async () => { await deleteNote(n.id); setNotes(await listNotes(c.id)); }, "Note deleted.")}><Trash2 /></Button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
+        <div className="space-y-4">
+          <FollowUpCard customer={c} busy={busy} onPlan={(followUpOn, followUpNote) => update({ followUpOn, followUpNote }, t.followUp.planned)} onDone={followUpDone} />
+          <OrdersCard orders={stats.orders} />
+        </div>
+        <div className="space-y-4">
+          <HistoryCard
+            notes={notes} busy={busy} onDelete={(n) => { setRemoveError(null); setRemoving(n); }}
+            onAdd={(kind, body) => run(async () => { await addNote(c.id, kind, body); setNotes(await listNotes(c.id)); }, t.history.added)}
+          />
+          <TagsCard customer={c} groups={groups} suggestions={suggestions} busy={busy} onTags={(tags) => update({ tags }, t.details.saved)} />
+          <DetailsCard customer={c} busy={busy} onSave={(patch) => update(patch, t.details.saved)} />
+        </div>
       </div>
+      <Button type="button" variant="ghost" className="mt-6 h-11 text-accent-ink" onClick={() => { setRemoveError(null); setRemoving("customer"); }}><Trash2 /> {t.remove.button}</Button>
 
-      <Card className="mt-4 p-5">
-        <h2 className="mb-2 text-base font-semibold">Order history</h2>
-        {stats.orders.length === 0 ? <p className="text-sm text-muted">No order yet.</p> : (
-          <ul className="divide-y divide-line">
-            {stats.orders.map((o) => (
-              <li key={o.id}>
-                <Link href={`/orders?order=${encodeURIComponent(o.reference)}`} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3 text-sm hover:bg-cream/40">
-                  <span><span className="font-medium">{o.reference || "Order"}</span> <span className="text-muted">{o.productName} · {formatDate(o.orderedOn)}</span></span>
-                  <span><span className="mr-3 text-muted capitalize">{o.status}</span><span className="font-medium">{formatCurrency(o.total, o.currency)}</span></span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
-    </>
+      <ConfirmDialog
+        open={removing !== null} title={removing === "customer" ? t.remove.title : t.history.removeTitle} description={removing === "customer" ? t.remove.text(c.name) : t.history.removeText}
+        confirmLabel={t.remove.confirm} cancelLabel={t.form.cancel} busy={busy} error={removeError} onConfirm={() => void confirmRemove()} onCancel={stopRemoving}
+      />
+    </div>
   );
 }

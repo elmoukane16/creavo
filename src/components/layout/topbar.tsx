@@ -6,6 +6,8 @@ import { Menu, Search, X } from "lucide-react";
 import { findNavItem, headerTitles } from "@/config/nav";
 import { useUser } from "@/components/providers/user-provider";
 import { Button } from "@/components/ui/button";
+import { crmLabels } from "@/lib/crm/labels";
+import { useLanguage } from "@/lib/language";
 import { GlobalSearch } from "./global-search";
 import { NotificationsMenu } from "./notifications-menu";
 import { ProfileMenu } from "./profile-menu";
@@ -13,7 +15,9 @@ import { ProfileMenu } from "./profile-menu";
 export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
   const pathname = usePathname();
   const user = useUser();
-  const label = findNavItem(pathname)?.label ?? "STORAVID";
+  const language = useLanguage();
+  // Only translated screens show a translated name.
+  const label = pathname.startsWith("/customers") ? crmLabels[language].title : findNavItem(pathname)?.label ?? "STORAVID";
   const [searching, setSearching] = React.useState(false);
 
   return (

@@ -4,8 +4,8 @@ import * as React from "react";
 import { Loader2, TriangleAlert } from "lucide-react";
 import { Button } from "./button";
 
-export function ConfirmDialog({ open, title, description, confirmLabel = "Delete", busy, error, onConfirm, onCancel }: {
-  open: boolean; title: string; description: React.ReactNode; confirmLabel?: string; busy?: boolean; error?: string | null;
+export function ConfirmDialog({ open, title, description, confirmLabel = "Delete", cancelLabel = "Cancel", busy, error, onConfirm, onCancel }: {
+  open: boolean; title: string; description: React.ReactNode; confirmLabel?: string; cancelLabel?: string; busy?: boolean; error?: string | null;
   onConfirm: () => void; onCancel: () => void;
 }) {
   const cancelRef = React.useRef<HTMLButtonElement>(null);
@@ -28,7 +28,7 @@ export function ConfirmDialog({ open, title, description, confirmLabel = "Delete
         <p id="confirm-desc" className="mt-1.5 text-sm text-muted">{description}</p>
         {error && <p role="alert" className="mt-3 text-sm text-accent-ink">{error}</p>}
         <div className="mt-6 flex justify-end gap-2">
-          <Button ref={cancelRef} variant="outline" onClick={onCancel} disabled={busy}>Cancel</Button>
+          <Button ref={cancelRef} variant="outline" onClick={onCancel} disabled={busy}>{cancelLabel}</Button>
           <Button onClick={onConfirm} disabled={busy} className="bg-accent-ink hover:bg-accent-ink/90">
             {busy && <Loader2 className="animate-spin" />}{confirmLabel}
           </Button>

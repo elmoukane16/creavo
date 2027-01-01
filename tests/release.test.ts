@@ -47,7 +47,7 @@ test("one buyer, two channels, one customer record", async (t) => {
 
   const rows = joinCustomers(await crm.listCrmCustomers(), await crm.listCrmOrders());
   assert.deepEqual([rows[0].stats.orders.length, rows[0].stats.delivered, rows[0].stats.paid], [2, 1, [{ currency: "XOF", total: 18000 }]]);
-  assert.ok(rows[0].stats.orders.some((o) => o.productName === "Press + 1 more") && inSegment(rows[0], "returning", "2026-12-31"));
+  assert.ok(rows[0].stats.orders.some((o) => o.productName === "Press + 1 more") && inSegment(rows[0], "multiple", "2026-12-31") && rows[0].stats.orders.filter((o) => o.channel === "store").length === 1);
 
   await crm.addNote(customers[0].id, "call", " Will pay cash ");
   await crm.updateCustomer({ ...customers[0], followUpOn: "2027-01-05", followUpNote: "Ask about the lamp" });

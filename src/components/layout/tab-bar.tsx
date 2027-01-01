@@ -5,19 +5,22 @@ import { usePathname } from "next/navigation";
 import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import { findNavItem, phoneTabs } from "@/config/nav";
 import { useUnreadOrders } from "@/lib/commerce/unread";
+import { useLanguage } from "@/lib/language";
 import { cn } from "@/lib/utils";
 
 /** The main pages in reach of the thumb on phones. The page you are on shows its name; the rest stay icons. */
 export function TabBar() {
   const current = findNavItem(usePathname())?.href;
   const unread = useUnreadOrders();
+  const language = useLanguage();
   const still = useReducedMotion();
 
   return (
     // Only the bar itself takes taps, so the page beside it stays usable. It sits above Netlify's badge.
     <nav data-tab-bar aria-label="Main pages" className="pointer-events-none fixed inset-x-0 bottom-[max(0.75rem,var(--badge-space))] z-30 flex justify-center px-2 lg:hidden">
       <ul className="pointer-events-auto flex items-center gap-0.5 rounded-2xl bg-ink p-1 shadow-lg shadow-ink/20">
-        {phoneTabs.map(({ href, tab, icon: Icon }) => {
+        {phoneTabs.map(({ href, tab: names, icon: Icon }) => {
+          const tab = names[language];
           const active = href === current;
           const count = href === "/orders" ? unread : 0;
           return (
@@ -25,21 +28,21 @@ export function TabBar() {
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={cn("relative flex h-11 min-w-11 items-center justify-center rounded-xl px-3 max-[359px]:min-w-10 max-[359px]:px-2.5 text-sm font-semibold transition-colors", active ? "bg-accent text-ink" : "text-mist active:bg-white/10")}
+                className={cn("relative flex h-11 min-w-11 items-center justify-center rounded-xl px-3 max-[429px]:px-2.5 max-[389px]:text-[13px] text-sm font-semibold transition-colors", active ? "bg-accent text-ink" : "text-mist active:bg-white/10")}
               >
                 <Icon aria-hidden className="size-5 shrink-0" />
                 <AnimatePresence initial={false}>
                   {active && (
                     <m.span
-                      aria-hidden className="overflow-hidden whitespace-nowrap"
+                      aria-hidden className="overflow-hidden whitespace-nowrap max-[359px]:hidden"
                       initial={{ width: 0, opacity: 0 }} animate={{ width: "auto", opacity: 1 }} exit={{ width: 0, opacity: 0 }}
                       transition={{ type: "spring", bounce: 0, duration: still ? 0 : 0.4 }}
                     >
-                      <span className="pl-2">{tab}</span>
+                      <span className="pl-1.5">{tab}</span>
                     </m.span>
                   )}
                 </AnimatePresence>
-                <span className="sr-only">{tab}{count > 0 && `, ${count} new`}</span>
+                <span className="sr-only">{tab}{count > 0 && `, ${count} ${language === "fr" ? "nouvelles" : "new"}`}</span>
                 {count > 0 && (
                   <span aria-hidden className={cn("absolute left-6 top-1 min-w-4 rounded-full px-1 text-center text-[10px] font-semibold leading-4 tabular-nums", active ? "bg-ink text-white" : "bg-accent text-ink")}>{count > 99 ? "99+" : count}</span>
                 )}

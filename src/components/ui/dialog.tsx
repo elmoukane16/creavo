@@ -2,9 +2,21 @@
 
 import * as React from "react";
 import { X } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Button } from "./button";
 
-export function Dialog({ open, title, onClose, children }: { open: boolean; title: string; onClose: () => void; children: React.ReactNode }) {
+/** With `sheet`, phones show it as a panel rising from the bottom edge, in reach of the thumb. */
+export function Dialog({ open, title, onClose, children, sheet, closeLabel = "Close" }: { open: boolean; title: string; onClose: () => void; children: React.ReactNode; sheet?: boolean; closeLabel?: string }) {
+  const panel = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    if (!open || !sheet) return;
+    // The page behind stays still, and the keyboard returns to where it was afterwards.
+    const before = document.activeElement as HTMLElement | null;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    panel.current?.focus();
+    return () => { document.body.style.overflow = overflow; before?.focus({ preventScroll: true }); };
+  }, [open, sheet]);
   React.useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
@@ -13,12 +25,12 @@ export function Dialog({ open, title, onClose, children }: { open: boolean; titl
   }, [open, onClose]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-[60] grid place-items-center p-4 max-lg:pb-[max(1rem,var(--badge-space))]">
+    <div className={cn("fixed inset-0 z-[60] grid place-items-center p-4 max-lg:pb-[max(1rem,var(--badge-space))]", sheet && "max-sm:place-items-end max-sm:p-0")}>
       <div className="absolute inset-0 bg-ink/50" onClick={onClose} aria-hidden />
-      <div role="dialog" aria-modal="true" aria-label={title} className="relative max-h-[90dvh] max-lg:max-h-[min(90dvh,calc(100dvh-1rem-max(1rem,var(--badge-space))))] w-full max-w-2xl overflow-y-auto rounded-xl border border-line bg-white p-5 shadow-xl sm:p-6">
+      <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className={cn("outline-none relative max-h-[90dvh] max-lg:max-h-[min(90dvh,calc(100dvh-1rem-max(1rem,var(--badge-space))))] w-full max-w-2xl overflow-y-auto rounded-xl border border-line bg-white p-5 shadow-xl sm:p-6", sheet && "max-sm:max-h-[88dvh] max-sm:max-w-none max-sm:rounded-b-none max-sm:rounded-t-2xl max-sm:border-x-0 max-sm:border-b-0 max-sm:pb-[max(1.25rem,env(safe-area-inset-bottom),var(--badge-space))]")}>
         <div className="mb-4 flex items-start justify-between gap-4">
           <h2 className="text-base font-semibold">{title}</h2>
-          <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close" className="-mr-2 -mt-2"><X className="size-4" /></Button>
+          <Button variant="ghost" size="icon" onClick={onClose} aria-label={closeLabel} className="-mr-2 -mt-2"><X className="size-4" /></Button>
         </div>
         {children}
       </div>

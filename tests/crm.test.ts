@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { customersCsv, parseCsv, readCustomerCsv } from "../src/lib/crm/csv.ts";
-import { customerTotals, filterCustomers, joinCustomers, parseTags, whatsappLink } from "../src/lib/crm/summary.ts";
+import { crmLabels } from "../src/lib/crm/labels.ts";
+import { PHONE_COUNTRIES, toInternational } from "../src/lib/crm/phone.ts";
+import { customerStatus, customerTotals, filterCustomers, inSegment, joinCustomers, parseTags, SEGMENTS, sortCustomers, SORTS, whatsappLink } from "../src/lib/crm/summary.ts";
+import { countryNames } from "../src/lib/currency.ts";
 import type { Order } from "../src/lib/commerce/types.ts";
 import type { CrmCustomer } from "../src/lib/crm/types.ts";
 
@@ -49,7 +52,7 @@ test("segments, tags and search", () => {
   assert.deepEqual(names("due"), ["Awa"]);
   assert.deepEqual(names("all", "", "vip"), ["Awa"]);
   assert.deepEqual(names("all", "77 300"), ["Cheikh"]);
-  assert.deepEqual(customerTotals(rows, "2026-12-31"), { total: 4, new: 2, returning: 1, due: 1 });
+  assert.deepEqual(customerTotals(rows, "2026-12-31"), { total: 4, new: 2, returning: 1, multiple: 1, due: 1, orders: 5 });
 });
 
 test("WhatsApp only for numbers with a country code", () => {
@@ -84,4 +87,45 @@ test("the export cannot run formulas and can be read back", () => {
 
 test("the same tag in capitals is not added twice", () => {
   assert.deepEqual(parseTags("VIP, vip, Fidèle, FIDÈLE"), ["VIP", "Fidèle"]);
+});
+
+test("new, returning and several orders are told apart", () => {
+  const [sameDay, later] = joinCustomers([customer("A", "771000001"), customer("B", "771000002")], [
+    order("771000001", "pending"), order("771000001", "cancelled"), order("771000002", "pending", { orderedOn: "2026-11-01" }), order("771000002", "pending"),
+  ]);
+  assert.deepEqual([customerStatus(sameDay.stats), customerStatus(later.stats), customerStatus(rows[3].stats)], ["new", "returning", "none"]);
+  assert.ok(inSegment(sameDay, "multiple", "") && inSegment(later, "multiple", ""));
+  assert.deepEqual([sameDay.stats.paid, sameDay.stats.ordered], [[], [{ currency: "XOF", total: 100 }]]);
+});
+
+test("sorting, without comparing different currencies", () => {
+  const list = joinCustomers(["Zoé", "Ali", "Mia", "Ben"].map((n, i) => customer(n, `77100000${i}`, { createdAt: `2026-12-0${i + 1}` })), [
+    order("771000000", "delivered", { payment: "paid", total: 500 }), order("771000001", "delivered", { payment: "paid", total: 9000 }),
+    order("771000002", "delivered", { payment: "paid", total: 99999, currency: "USD", orderedOn: "2026-12-31" }),
+  ]);
+  const names = (s: (typeof SORTS)[number]) => sortCustomers(list, s).map((r) => r.customer.name);
+  assert.deepEqual(names("spent"), ["Ali", "Zoé", "Mia", "Ben"]);
+  assert.deepEqual(names("name"), ["Ali", "Ben", "Mia", "Zoé"]);
+  assert.deepEqual(names("added"), ["Ben", "Mia", "Ali", "Zoé"]);
+  assert.equal(names("recent")[0], "Mia");
+  assert.equal(list[0].customer.name, "Zoé", "the original list is not reordered");
+});
+
+test("local numbers become correct international ones", () => {
+  const cases: [string, string, string | null][] = [
+    ["77 123 45 67", "Senegal", "+221771234567"], ["221 77 123 45 67", "Senegal", "+221771234567"], ["07 08 09 10 11", "Côte d'Ivoire", "+2250708091011"],
+    ["0712 345 678", "Tanzania", "+255712345678"], ["0771234567", "Zimbabwe", "+263771234567"], ["06 12 34 56 78", "France", "+33612345678"],
+    ["+33 6 12 34 56 78", "Senegal", "+33612345678"], ["00221771234567", "Mali", "+221771234567"], ["123", "Senegal", null], ["77 123 45 67", "Other", null],
+  ];
+  for (const [phone, country, expected] of cases) assert.equal(toInternational(phone, country), expected, `${phone} ${country}`);
+  assert.deepEqual([...PHONE_COUNTRIES].sort(), countryNames.filter((c) => c !== "Other").sort());
+});
+
+test("every CRM text exists in French and English", () => {
+  const shape = (v: unknown): unknown => (typeof v === "object" && v ? Object.fromEntries(Object.entries(v).sort().map(([k, x]) => [k, shape(x)])) : typeof v);
+  assert.deepEqual(shape(crmLabels.fr), shape(crmLabels.en));
+  for (const t of Object.values(crmLabels)) {
+    for (const s of SEGMENTS) assert.ok(t.segments[s.id], s.id);
+    for (const s of SORTS) assert.ok(t.sorts[s], s);
+  }
 });
