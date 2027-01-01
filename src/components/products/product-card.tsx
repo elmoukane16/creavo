@@ -19,7 +19,7 @@ export function ProductCard({ product, seed, onDelete }: { product: Product; see
         {product.isDemo && <Badge tone="accent" className="absolute left-2.5 top-2.5">Demo</Badge>}
       </div>
       <div className="p-4">
-        <Link href={`/products/${product.id}`} className="block truncate text-sm font-medium hover:underline">{product.name}</Link>
+        <Link href={`/products/${product.id}`} className="block truncate py-0.5 text-sm font-medium hover:underline">{product.name}</Link>
         <p className="mt-0.5 truncate text-xs text-muted">{product.category} · {product.targetCountry}</p>
         <div className="mt-3 flex items-center justify-between gap-2">
           <p className="text-sm font-semibold">

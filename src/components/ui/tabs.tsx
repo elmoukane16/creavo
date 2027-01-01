@@ -13,7 +13,7 @@ export function Tabs({ items, defaultId }: { items: TabItem[]; defaultId?: strin
   const [active, setActive] = React.useState(defaultId ?? items[0]?.id);
   return (
     <div>
-      <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-line">
+      <div role="tablist" className="flex gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none] border-b border-line">
         {items.map((t) => (
           <button
             key={t.id}
@@ -47,7 +47,7 @@ export function SegmentedFilter<T extends string>({
   onChange: (v: T) => void;
 }) {
   return (
-    <div className="inline-flex flex-wrap gap-1 rounded-full border border-line bg-field p-1">
+    <div className="inline-flex flex-wrap gap-1 rounded-panel border border-line bg-field p-1">
       {options.map((o) => (
         <button
           key={o.value}

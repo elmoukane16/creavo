@@ -183,7 +183,7 @@ function Studio() {
                         const on = draft.imageIds.includes(img.id);
                         return (
                           <li key={img.id}>
-                            <button type="button" aria-pressed={on} aria-label={`Image ${i + 1}`} onClick={() => toggleImage(img.id)} className={cn("relative block w-full overflow-hidden rounded-field border-2", on ? "border-ink" : "border-transparent opacity-50")}>
+                            <button type="button" aria-pressed={on} aria-label={`Image ${i + 1}`} onClick={() => toggleImage(img.id)} className={cn("relative block w-full overflow-hidden rounded-field border-2", on ? "border-accent" : "border-transparent opacity-50")}>
                               {/* eslint-disable-next-line @next/next/no-img-element */}
                               <img src={img.url} alt="" className="aspect-square w-full object-cover" />
                               {on && <span className="absolute right-1 top-1 grid size-5 place-items-center rounded-full bg-ink text-paper"><Check className="size-3" /></span>}

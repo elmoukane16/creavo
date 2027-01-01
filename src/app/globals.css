@@ -171,6 +171,10 @@ html:has([data-storefront-page]) {
     color: var(--color-ink);
     font-family: var(--font-sans);
   }
+  /* Quiet scrollbars on the dark platform. */
+  html:not(:has([data-storefront-page])) :not([data-theme="storefront"], [data-theme="storefront"] *) {
+    scrollbar-color: var(--field-line) transparent;
+  }
   /* Movement stops for people who ask for less of it; customers' shops keep their own rules. */
   @media (prefers-reduced-motion: reduce) {
     html:not(:has([data-storefront-page])) :is(*, *::before, *::after) {

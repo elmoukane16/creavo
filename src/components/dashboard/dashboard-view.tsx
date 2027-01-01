@@ -161,11 +161,11 @@ function Performance({ orders, mixed, published }: { orders: Order[]; mixed: boo
     <section aria-labelledby="performance" className="space-y-4 pt-1">
       <div className="flex items-center justify-between gap-2 sm:gap-4">
         <h2 id="performance" className="font-semibold tracking-tight">Performance</h2>
-        <div role="group" aria-label="Date range" className="flex rounded-field bg-line/80 p-[3px]">
+        <div role="group" aria-label="Date range" className="flex rounded-full border border-line bg-field p-[3px]">
           {RANGES.map((r) => (
             <button
               key={r} type="button" aria-pressed={r === range} onClick={() => setRange(r)}
-              className={cn("min-h-8 rounded-md px-1.5 text-[13px] font-medium whitespace-nowrap transition-colors pointer-coarse:min-h-11 min-[360px]:px-3 min-[360px]:text-sm sm:px-3.5", r === range ? "bg-surface text-ink shadow-xs" : "text-muted hover:text-ink")}
+              className={cn("min-h-8 rounded-full px-1.5 text-[13px] font-medium whitespace-nowrap transition-colors pointer-coarse:min-h-11 min-[360px]:px-3 min-[360px]:text-sm sm:px-3.5", r === range ? "bg-accent text-on-accent" : "text-muted hover:text-ink")}
             >{r} days</button>
           ))}
         </div>
@@ -192,7 +192,7 @@ function Performance({ orders, mixed, published }: { orders: Order[]; mixed: boo
             <div className="flex items-center justify-between gap-3 px-5 pt-5">
               <h3 className="text-sm font-semibold">Revenue from paid orders</h3>
               {currencies.length > 1 && (
-                <select aria-label="Currency" value={currency} onChange={(e) => setPicked(e.target.value)} className="-my-1 rounded-md border border-line bg-surface px-2 py-1 text-[13px] pointer-coarse:min-h-11">
+                <select aria-label="Currency" value={currency} onChange={(e) => setPicked(e.target.value)} className="-my-1 rounded-field border border-field-line bg-field px-2 py-1 text-[13px] pointer-coarse:min-h-11">
                   {currencies.map((c) => <option key={c}>{c}</option>)}
                 </select>
               )}

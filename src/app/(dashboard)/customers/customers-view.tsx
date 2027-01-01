@@ -100,7 +100,7 @@ export function CustomersView() {
   }
 
   const failed = error ?? ordersError;
-  const select = "h-11 rounded-field border border-line bg-surface px-3 text-sm sm:h-10 pointer-coarse:h-11";
+  const select = "h-11 rounded-field border border-field-line bg-field px-3 text-sm focus-visible:border-field-focus sm:h-10 pointer-coarse:h-11";
   const tiles = totals && ([["total", "all"], ["new", "new"], ["returning", "returning"], ["multiple", "multiple"], ["due", "due"]] as const);
 
   return (
@@ -129,7 +129,7 @@ export function CustomersView() {
             <ul className="grid grid-cols-3 gap-2 sm:gap-3 xl:grid-cols-6">
               {tiles.map(([key, segment]) => (
                 <li key={key}>
-                  <button type="button" aria-pressed={filter.segment === segment} onClick={() => showGroup(segment)} className={cn("flex size-full flex-col justify-between rounded-card border bg-surface p-3 text-left shadow-xs transition-colors hover:border-field-line sm:p-4", filter.segment === segment && segment !== "all" ? "border-ink" : "border-line")}>
+                  <button type="button" aria-pressed={filter.segment === segment} onClick={() => showGroup(segment)} className={cn("flex size-full flex-col justify-between rounded-card border bg-surface p-3 text-left shadow-xs transition-colors hover:border-field-line sm:p-4", filter.segment === segment && segment !== "all" ? "border-accent" : "border-line")}>
                     <span className="block text-xs text-muted">{t.totals[key]}</span><span className="mt-1 block text-xl font-semibold tabular-nums sm:text-2xl">{totals[key]}</span>
                   </button>
                 </li>

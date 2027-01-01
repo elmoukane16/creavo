@@ -12,7 +12,7 @@ export function ChoiceChips<T extends string | number>({ value, options, onChang
         <button
           key={String(o.value)} type="button" role="radio" aria-checked={value === o.value} disabled={o.disabled} onClick={() => onChange(o.value)}
           className={cn(
-            "rounded-field border px-3 py-1.5 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-40",
+            "rounded-full border px-3 py-1.5 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-40",
             value === o.value ? "border-accent bg-accent text-on-accent" : "border-line hover:bg-cream",
           )}
         >

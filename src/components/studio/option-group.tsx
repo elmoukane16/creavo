@@ -12,7 +12,7 @@ export function OptionGroup({ name, options, defaultValue, className }: {
       {options.map((o) => (
         <label key={o.value} className="cursor-pointer">
           <input type="radio" name={name} value={o.value} defaultChecked={o.value === (defaultValue ?? options[0]?.value)} className="peer sr-only" />
-          <span className="block rounded-field border border-line px-3 py-1.5 text-sm transition-colors hover:bg-cream peer-checked:border-accent peer-checked:bg-accent peer-checked:text-on-accent peer-focus-visible:outline-2 peer-focus-visible:outline-accent">
+          <span className="block rounded-full border border-line px-3 py-1.5 text-sm transition-colors hover:bg-cream peer-checked:border-accent peer-checked:bg-accent peer-checked:text-on-accent peer-focus-visible:outline-2 peer-focus-visible:outline-accent">
             {o.label}
           </span>
         </label>

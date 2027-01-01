@@ -20,7 +20,7 @@ import { today, useCrm } from "./use-crm";
 export type Save = (action: () => Promise<void>, done: string) => Promise<boolean>;
 
 const title = "text-base font-semibold";
-const chip = "min-h-11 rounded-field border px-3.5 text-sm font-medium";
+const chip = "min-h-11 rounded-full border px-3.5 text-sm font-medium";
 
 export function FollowUpCard({ customer: c, busy, onPlan, onDone }: { customer: CrmCustomer; busy: boolean; onPlan: (on: string, note: string) => Promise<boolean>; onDone: () => void }) {
   const { t, date } = useCrm();
@@ -115,7 +115,7 @@ export function HistoryCard({ notes, busy, onAdd, onDelete }: { notes: CustomerN
       </form>
       {notes.length > 0 && (
         <div className="mt-5 flex gap-2">
-          {([[false, t.history.all], [true, t.history.followUps]] as const).map(([value, label]) => <button key={label} type="button" aria-pressed={only === value} onClick={() => setOnly(value)} className={cn("min-h-9 rounded-field px-3 text-sm font-medium pointer-coarse:min-h-11", only === value ? "bg-cream text-ink" : "text-muted")}>{label}</button>)}
+          {([[false, t.history.all], [true, t.history.followUps]] as const).map(([value, label]) => <button key={label} type="button" aria-pressed={only === value} onClick={() => setOnly(value)} className={cn("min-h-9 rounded-full px-3 text-sm font-medium pointer-coarse:min-h-11", only === value ? "bg-accent text-on-accent" : "text-muted hover:text-ink")}>{label}</button>)}
         </div>
       )}
       {shown.length === 0 ? <p className="mt-4 text-sm text-muted">{only ? t.history.noFollowUps : t.history.none}</p> : (

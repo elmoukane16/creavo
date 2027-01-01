@@ -56,10 +56,10 @@ export function AnimaticPreview({ scenes, images, ratio, motion, captions }: {
       <div className="mt-3 flex items-center gap-2">
         <Button type="button" variant="outline" size="sm" onClick={toggle} disabled={!scenes.length}>{playing ? <Pause /> : <Play />}{playing ? "Pause" : "Play"}</Button>
         <Button type="button" variant="ghost" size="sm" onClick={() => { setPlaying(false); setIndex(0); }} aria-label="Restart preview"><RotateCcw /></Button>
-        <div className="ml-auto flex gap-1">
+        <div className="ml-auto flex">
           {scenes.map((s, i) => (
             <button key={s.id} type="button" onClick={() => { setPlaying(false); setIndex(i); }} aria-label={`Show scene ${i + 1}`} aria-current={i === safe}
-              className={cn("h-2 rounded-full transition-all", i === safe ? "w-5 bg-accent" : "w-2 bg-line")} />
+              className="grid h-6 min-w-6 place-items-center"><span aria-hidden className={cn("h-2 rounded-full transition-all duration-200", i === safe ? "w-5 bg-accent" : "w-2 bg-field-line")} /></button>
           ))}
         </div>
       </div>

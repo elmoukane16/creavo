@@ -55,7 +55,7 @@ export function ProductPanel({ products, selected, loading, error, linkedProduct
           <div><dt className="text-xs text-muted">Benefits</dt><dd>{selected.benefits.length ? selected.benefits.join(", ") : "—"}</dd></div>
         </dl>
       </details>
-      <Link href={`/products/${selected.id}`} className="mt-3 inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink">View product workspace <ExternalLink className="size-3.5" /></Link>
+      <Link href={`/products/${selected.id}`} className="mt-3 inline-flex min-h-6 items-center gap-1.5 text-sm text-muted hover:text-ink">View product workspace <ExternalLink className="size-3.5" /></Link>
     </div>
   );
 }

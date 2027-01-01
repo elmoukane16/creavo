@@ -11,7 +11,7 @@ export function Breadcrumbs({ items }: { items: Crumb[] }) {
           const last = i === items.length - 1;
           return (
             <li key={`${c.label}-${i}`} className="flex min-w-0 items-center gap-1.5">
-              {c.href && !last ? <Link href={c.href} className="hover:text-ink">{c.label}</Link> : <span aria-current={last ? "page" : undefined} className={last ? "max-w-[16rem] truncate text-ink" : ""}>{c.label}</span>}
+              {c.href && !last ? <Link href={c.href} className="inline-flex min-h-6 items-center hover:text-ink">{c.label}</Link> : <span aria-current={last ? "page" : undefined} className={last ? "max-w-[16rem] truncate text-ink" : ""}>{c.label}</span>}
               {!last && <ChevronRight className="size-3.5 shrink-0" aria-hidden />}
             </li>
           );

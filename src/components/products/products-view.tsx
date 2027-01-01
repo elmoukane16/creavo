@@ -124,9 +124,9 @@ export function ProductsView() {
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search products" className="pl-9" aria-label="Search products" />
           </div>
-          <div className="inline-flex rounded-field border border-line p-0.5" role="group" aria-label="View">
+          <div className="inline-flex rounded-full border border-line bg-field p-0.5" role="group" aria-label="View">
             {([["grid", LayoutGrid, "Grid view"], ["list", List, "List view"]] as const).map(([v, Icon, label]) => (
-              <button key={v} onClick={() => changeView(v)} aria-label={label} aria-pressed={view === v} className={cn("grid size-9 place-items-center rounded-md transition-colors", view === v ? "bg-ink text-paper" : "text-muted hover:text-ink")}>
+              <button key={v} onClick={() => changeView(v)} aria-label={label} aria-pressed={view === v} className={cn("grid size-9 place-items-center rounded-full transition-colors", view === v ? "bg-accent text-on-accent" : "text-muted hover:text-ink")}>
                 <Icon className="size-4" />
               </button>
             ))}
