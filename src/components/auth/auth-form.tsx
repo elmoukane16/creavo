@@ -9,6 +9,7 @@ import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/notice";
+import { cn } from "@/lib/utils";
 import { browserClient } from "@/lib/supabase/client";
 import { googleEnabled, supabaseEnabled } from "@/lib/supabase/env";
 
@@ -20,7 +21,7 @@ const submitLabel: Record<AuthMode, string> = {
   "forgot-password": "Send reset link",
   "reset-password": "Save new password",
 };
-const link = "font-medium text-ink underline decoration-field-line underline-offset-4 transition-colors hover:text-accent-ink";
+const link = "inline-flex min-h-6 items-center font-medium text-ink underline-offset-4 transition-colors hover:text-accent-ink hover:underline";
 
 /** Where to go after signing in. */
 function wantedPath() {
@@ -68,7 +69,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
     if (e) setError("Google sign-in is not available right now.");
   }
 
-  if (sent) return <Notice tone="success">{tr(sent)} <Link href="/sign-in" className={link}>{tr("Back to sign in")}</Link></Notice>;
+  if (sent) return <Notice tone="success">{tr(sent)} <Link href="/sign-in" className={cn(link, "underline")}>{tr("Back to sign in")}</Link></Notice>;
 
   const needsPassword = mode !== "forgot-password";
   return (
@@ -91,9 +92,9 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           {submitLabel[mode]}
         </Button>
       </form>
-      <p className="text-center text-sm text-muted">
+      <p className={cn("flex flex-wrap gap-x-4 gap-y-2 text-sm", mode === "sign-in" ? "justify-between" : "justify-center")}>
         {mode === "sign-in" ? (
-          <><Link href="/forgot-password" className={link}>{tr("Forgot password?")}</Link> <span aria-hidden>·</span> <Link href="/sign-up" className={link}>{tr("Create account")}</Link></>
+          <><Link href="/forgot-password" className={link}>{tr("Forgot password?")}</Link><Link href="/sign-up" className={link}>{tr("Create account")}</Link></>
         ) : mode === "reset-password" ? null : (
           <Link href="/sign-in" className={link}>{tr("Back to sign in")}</Link>
         )}

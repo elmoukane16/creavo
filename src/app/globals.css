@@ -68,13 +68,17 @@
   --logo-tile: #ffffff;
   --logo-ink: #161316;
   --logo-dot: #ff6d29;
-  /* Sign-in and account pages only: glass over a night-blue sphere. */
-  --glass: rgb(42 53 80 / 0.62);
-  --sphere-light: #3a4a73;
-  --sphere-mid: #1f2a46;
-  --sphere-dark: #0f1524;
-  --sphere-edge: rgb(200 159 91 / 0.7);
-  --sphere-glow: rgb(200 159 91 / 0.28);
+  --primary: linear-gradient(95deg, #ddbb7c, #c89f5b 55%, #b68a48);
+  --corner-light: rgb(200 159 91 / 0.08);
+  /* Sign-in and account pages only: two lights that melt into the night, and a see-through card. */
+  --night: #0f1524;
+  --gold-light: rgb(200 159 91 / 0.85) 0%, rgb(168 122 66 / 0.62) 18%, rgb(116 82 58 / 0.4) 38%, rgb(66 58 70 / 0.2) 58%, rgb(20 27 45 / 0) 80%;
+  --blue-light: rgb(58 74 116 / 0.75) 0%, rgb(42 53 80 / 0.45) 40%, rgb(20 27 45 / 0) 78%;
+  --glass: linear-gradient(155deg, rgb(185 193 214 / 0.11), rgb(20 27 45 / 0.28) 60%, rgb(200 159 91 / 0.1));
+  --glass-line: rgb(244 241 234 / 0.13);
+  --glass-field: rgb(10 14 25 / 0.45);
+  --glass-field-line: rgb(244 241 234 / 0.28);
+  --title-gradient: linear-gradient(95deg, #f4f1ea, #e2c48e 45%, #c89f5b);
 }
 
 /* Customers' shops and product pages, and their previews inside the builders. */
@@ -94,6 +98,7 @@ html:has([data-storefront-page]) {
   --ink: #171717;
   --muted: #6b6862;
   --accent: #f07842;
+  --primary: none;
   --accent-hover: #f07842;
   --accent-text: #b8470f;
   --accent-soft: #fdeee6;
@@ -108,28 +113,46 @@ html:has([data-storefront-page]) {
   color: var(--ink);
 }
 
-/* See-through card over the sphere. */
+/* Gold from the bottom left and blue from the top right, fading to nothing so no edge shows between them. */
+@utility melted {
+  background:
+    radial-gradient(85% 80% at 0% 112%, var(--gold-light)),
+    radial-gradient(75% 85% at 100% 0%, var(--blue-light)),
+    var(--night);
+  @media (width < 48rem) {
+    background:
+      radial-gradient(130% 52% at 20% 108%, var(--gold-light)),
+      radial-gradient(120% 55% at 100% 0%, var(--blue-light)),
+      var(--night);
+  }
+}
+
+/* See-through card over the melted background. Its fields are see-through too. */
 @utility glass {
+  --field: var(--glass-field);
+  --field-line: var(--glass-field-line);
   background: var(--glass);
-  border: 1px solid var(--line);
-  backdrop-filter: blur(12px);
+  border: 1px solid var(--glass-line);
+  backdrop-filter: blur(24px);
   @media (prefers-reduced-transparency: reduce) {
     background: var(--surface);
     backdrop-filter: none;
   }
 }
 
-/* Decoration behind the sign-in pages: a night-blue sphere with a thin gold edge. Drawn without images or filters. */
-@utility sphere {
-  border-radius: 9999px;
-  border: 1px solid var(--sphere-edge);
-  background: radial-gradient(circle at 34% 26%, var(--sphere-light), var(--sphere-mid) 44%, var(--sphere-dark) 82%);
-  box-shadow:
-    0 0 4.5rem -0.75rem var(--sphere-glow),
-    inset 0 0 3.5rem -1.25rem var(--sphere-glow);
+/* The brand name inside a large title. */
+@utility text-gold {
+  background: var(--title-gradient);
+  background-clip: text;
+  color: transparent;
   @media (forced-colors: active) {
-    display: none;
+    color: CanvasText;
   }
+}
+
+/* The dashboard stays plain, with one very faint light in its top right corner. */
+@utility corner-light {
+  background: radial-gradient(44rem 28rem at 100% 0, var(--corner-light), transparent 72%) no-repeat;
 }
 
 /* A round icon holder. */

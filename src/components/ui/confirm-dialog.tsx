@@ -31,7 +31,7 @@ export function ConfirmDialog({ open, title, description, confirmLabel = "Delete
         {error && <p role="alert" className="mt-3 text-sm text-danger">{tr(error)}</p>}
         <div className="mt-6 flex justify-end gap-2">
           <Button ref={cancelRef} variant="outline" onClick={onCancel} disabled={busy}>{cancelLabel}</Button>
-          <Button onClick={onConfirm} disabled={busy} className="bg-danger hover:bg-danger/85">
+          <Button onClick={onConfirm} disabled={busy} className="bg-danger bg-none hover:bg-danger/85">
             {busy && <Loader2 className="animate-spin" />}{confirmLabel}
           </Button>
         </div>

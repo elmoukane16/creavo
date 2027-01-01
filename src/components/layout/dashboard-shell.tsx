@@ -95,7 +95,7 @@ export function DashboardShell({ children, user }: { children: React.ReactNode; 
         )}
       </AnimatePresence>
 
-      <div className="min-w-0 lg:pl-(--sidebar,60px)" inert={open}>
+      <div className="corner-light min-w-0 lg:pl-(--sidebar,60px)" inert={open}>
         <Topbar onMenuClick={() => setOpen(true)} />
         <main id="main" tabIndex={-1} className="outline-none mx-auto w-full min-w-0 max-w-7xl overflow-x-clip px-4 pt-6 pb-(--tab-space) sm:px-6 sm:pt-8 lg:px-8 lg:pb-[max(2rem,var(--badge-space))]">
           {children}
