@@ -23,7 +23,7 @@ before(async () => {
     const session = { access_token: token, refresh_token: "none", token_type: "bearer", expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, user: { id: OWNER.id }, ...more };
     const cookie = `sb-${new URL(supabase.url).hostname.split(".")[0]}-auth-token=base64-${Buffer.from(JSON.stringify(session)).toString("base64url")}`;
     const answer = await proxy(new NextRequest(`https://app.test${path}`, { headers: token ? { cookie } : {} }));
-    return answer.headers.get("location")?.replace("https://app.test", "") ?? "page";
+    return answer.headers.get("location")?.replace("https://app.test", "") ?? (answer.status === 503 ? "way out" : "page");
   };
 });
 after(() => supabase.stop());
@@ -55,4 +55,22 @@ test("a session that has ended is refused when it cannot be renewed", async () =
 test("public pages stay open, and a signed-in merchant skips the sign-in page", async () => {
   for (const path of ["/sign-in", "/p/lamp", "/s/shop", "/terms"]) assert.equal(await visit(path), "page", path);
   assert.equal(await visit("/sign-in", tokenFor(OWNER.id)), "/");
+});
+
+test("a damaged session goes to sign in, never to an endless wait", async () => {
+  assert.equal(await visit("/", "rubbish"), "/sign-in");
+});
+
+// Last, because it freezes Supabase for good.
+test("when Supabase never answers, the way out comes within 8 seconds and nobody is signed out", async () => {
+  const real = globalThis.fetch;
+  const ended = { expires_at: Math.floor(Date.now() / 1000) - 60 };
+  try {
+    globalThis.fetch = (() => new Promise(() => {})) as typeof fetch;
+    const from = Date.now();
+    assert.equal(await visit("/", tokenFor(OWNER.id, "", -60), ended), "way out");
+    assert.ok(Date.now() - from < 8000);
+    globalThis.fetch = (() => Promise.reject(new TypeError("fetch failed"))) as typeof fetch;
+    assert.equal(await visit("/", tokenFor(OWNER.id, "", -60), ended), "way out");
+  } finally { globalThis.fetch = real; }
 });

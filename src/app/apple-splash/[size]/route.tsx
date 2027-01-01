@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { MARK } from "@/lib/app-icon";
+import { MARK } from "@/lib/mark";
 import { SCREENS } from "@/lib/home-screen";
 
 export const dynamic = "force-static";

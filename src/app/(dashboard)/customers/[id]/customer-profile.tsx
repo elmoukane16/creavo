@@ -84,7 +84,7 @@ export function CustomerProfile({ id }: { id: string }) {
     </div>
   );
   if (error) return <div lang={language}>{back}<Card><EmptyState icon={AlertTriangle} title={t.profileFailed} description={crmError(error, language)}><Button variant="outline" onClick={() => void load()}>{t.retry}</Button></EmptyState></Card></div>;
-  if (!data) return <div lang={language}>{back}<div role="status" aria-label={t.loading} className="space-y-3"><Skeleton className="h-16" /><Skeleton className="h-12" /><Skeleton className="h-40" /><Skeleton className="h-40" /></div></div>;
+  if (!data) return <div lang={language}>{back}<div role="status" data-skeleton aria-label={t.loading} className="space-y-3"><Skeleton className="h-16" /><Skeleton className="h-12" /><Skeleton className="h-40" /><Skeleton className="h-40" /></div></div>;
   if (!data.customer) return <div lang={language}>{back}<Card><EmptyState icon={UserX} title={t.notFound} description={t.notFoundText} /></Card></div>;
 
   const c = data.customer;

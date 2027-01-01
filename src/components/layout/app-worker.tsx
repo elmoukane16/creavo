@@ -6,7 +6,7 @@ import * as React from "react";
 export function AppWorker() {
   React.useEffect(() => {
     if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
-    const register = () => void navigator.serviceWorker.register("/sw.js").catch(() => {});
+    const register = () => void navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).then((r) => r.update()).catch(() => {});
     if (document.readyState === "complete") register();
     else {
       window.addEventListener("load", register, { once: true });

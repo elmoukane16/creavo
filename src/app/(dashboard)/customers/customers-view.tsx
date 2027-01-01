@@ -120,7 +120,7 @@ export function CustomersView() {
       {failed ? (
         <Card><EmptyState icon={AlertTriangle} title={t.loadFailed} description={crmError(failed, language)}><Button variant="outline" onClick={() => { void refresh(); void refreshOrders(); }}>{t.retry}</Button></EmptyState></Card>
       ) : !rows || !totals || !tiles ? (
-        <div role="status" aria-label={t.loading} className="space-y-3"><div className="grid grid-cols-3 gap-2 sm:gap-3 xl:grid-cols-6">{[0, 1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-20" />)}</div>{[0, 1, 2].map((i) => <Skeleton key={i} className="h-24" />)}</div>
+        <div role="status" data-skeleton aria-label={t.loading} className="space-y-3"><div className="grid grid-cols-3 gap-2 sm:gap-3 xl:grid-cols-6">{[0, 1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-20" />)}</div>{[0, 1, 2].map((i) => <Skeleton key={i} className="h-24" />)}</div>
       ) : totals.total === 0 ? (
         <Card><EmptyState icon={Users} title={t.empty} description={t.emptyText}><Button onClick={() => setAdding(true)}><Plus /> {t.add}</Button></EmptyState></Card>
       ) : (

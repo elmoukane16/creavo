@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
+import { workerSource } from "../src/lib/worker.ts";
 
 /** Loads public/sw.js with a stand-in for the browser, and records what it did. */
 function load(windows: { url: string }[] = []) {
@@ -17,7 +17,7 @@ function load(windows: { url: string }[] = []) {
       matchAll: async () => windows.map((w) => ({ ...w, focus: async () => {}, navigate: async (url: string) => { done.moved.push(url); return {}; } })),
     },
   };
-  runInNewContext(readFileSync("public/sw.js", "utf8"), { self, URL });
+  runInNewContext(workerSource(false), { self, URL });
   const fire = async (name: string, event: object) => {
     let pending: Promise<unknown> = Promise.resolve();
     handlers[name]({ ...event, waitUntil: (p: Promise<unknown>) => { pending = p; } });
@@ -53,44 +53,88 @@ test("a click never leaves the site", async () => {
 });
 
 /** The same file, with a stand-in for the network and for the files kept on the device. */
-function start(open: string[] = []) {
+function start({ open = [], network = "ok", aside, off = false }: { open?: string[]; network?: "ok" | "cut" | "frozen"; aside?: number; off?: boolean } = {}) {
   const handlers: Record<string, (event: object) => void> = {};
-  const asked: string[] = [], kept = new Map<string, Response>();
+  const asked: string[] = [], dropped: string[] = [], kept = new Map<string, Response>();
   const files = { match: async (r: Request) => kept.get(r.url)?.clone(), put: async (r: Request, a: Response) => void kept.set(r.url, a), keys: async () => [...kept.keys()].map((u) => new Request(u)), delete: async (r: Request) => kept.delete(r.url) };
   const self = {
     location: { origin: "https://app.test" }, skipWaiting() {}, registration: {},
     addEventListener: (name: string, handler: (event: object) => void) => { handlers[name] = handler; },
     clients: { claim: async () => {}, matchAll: async () => open.map((url) => ({ url })) },
   };
-  const fetch = async (r: { url: string }) => {
+  const world = { network };
+  const fetch = (r: { url: string }) => {
     asked.push(r.url);
-    const answer = new Response("from the network");
+    if (world.network === "frozen") return new Promise(() => {});
+    if (world.network === "cut") return Promise.reject(new TypeError("Failed to fetch"));
+    const answer = new Response("from the network", { headers: { "content-type": "text/javascript" } });
     Object.defineProperty(answer, "type", { value: "basic" });
-    return answer;
+    return Promise.resolve(answer);
   };
-  runInNewContext(readFileSync("public/sw.js", "utf8"), { self, URL, Response, Request, fetch, caches: { open: async () => files, keys: async () => [], delete: async () => true }, Date, Math });
+  const waits: number[] = [];
+  // Time passes at once, but only when the network has had its chance.
+  const setTimeout = (f: () => void, ms: number) => { waits.push(ms); if (world.network === "frozen") setImmediate(f); };
+  const mark = { match: async () => new Response(String(Date.now() - (aside ?? 0))) };
+  const caches = { open: async (n: string) => (n === "storavid-aside" ? mark : files), has: async (n: string) => aside !== undefined && n === "storavid-aside", keys: async () => ["storavid-files-1", "storavid-files-2", "storavid-aside"], delete: async (n: string) => { dropped.push(n); return true; } };
+  runInNewContext(workerSource(off), { self, URL, Response, Request, fetch, caches, Date, Math, Promise, setTimeout });
   const get = async (path: string, mode = "navigate") => {
     let answer: Promise<Response> | null = null;
-    const request = Object.assign(new Request(new URL(path, self.location.origin)), {});
+    const request = new Request(new URL(path, self.location.origin));
     Object.defineProperty(request, "mode", { value: mode });
-    handlers.fetch({ request, respondWith: (r: Promise<Response>) => { answer = r; } });
+    handlers.fetch?.({ request, respondWith: (r: Promise<Response>) => { answer = r; } });
     const found = answer as Promise<Response> | null;
     return found && (await found).text();
   };
-  return { get, asked, kept };
+  const activate = async () => { let work: Promise<unknown> | undefined; handlers.activate({ waitUntil: (p: Promise<unknown>) => { work = p; } }); await work; return dropped; };
+  return { get, asked, kept, world, waits, activate, handlers };
 }
+const LOGO = /window\.storavid\.show\("slow"\)|location\.reload\(\)\},0/, WAY_OUT = /window\.storavid\.show\("slow"\)<\/script>/;
 
 test("opening the app shows the logo at once, and the real page is asked for only once", async () => {
   const app = start();
   const first = await app.get("/");
-  assert.match(first!, /data-splash/);
+  assert.match(first!, LOGO);
+  assert.doesNotMatch(first!, WAY_OUT);
   assert.doesNotMatch(first!, /<script src|<link|url\(/, "the start screen needs nothing else");
   assert.equal(await app.get("/"), "from the network");
   assert.deepEqual(app.asked, ["https://app.test/"]);
 });
 
 test("moving between pages never shows the start screen", async () => {
-  assert.equal(await start(["https://app.test/"]).get("/orders"), "from the network");
+  assert.equal(await start({ open: ["https://app.test/"] }).get("/orders"), "from the network");
+});
+
+test("a page that never comes, or a cut network, ends with the way out, every time", async () => {
+  for (const network of ["frozen", "cut"] as const) {
+    const app = start({ network });
+    assert.match((await app.get("/"))!, LOGO);
+    assert.match((await app.get("/"))!, WAY_OUT, `${network}, after the start screen`);
+    const moving = start({ network, open: ["https://app.test/"] });
+    assert.match((await moving.get("/orders"))!, WAY_OUT, `${network}, between pages`);
+    moving.world.network = "ok";
+    assert.equal(await moving.get("/orders"), "from the network", "and it recovers");
+    assert.ok(moving.waits.every((ms) => ms <= 8000) && app.waits.every((ms) => ms <= 8000));
+  }
+});
+
+test("after a clean start the worker does the least for ten minutes, but a wait still ends", async () => {
+  const app = start({ aside: 60_000 });
+  assert.equal(await app.get("/"), "from the network");
+  await app.get("/_next/static/a.js", "no-cors");
+  assert.equal(app.kept.size, 0);
+  assert.match((await start({ aside: 60_000, network: "frozen" }).get("/"))!, WAY_OUT);
+  assert.match((await start({ aside: 11 * 60_000 }).get("/"))!, LOGO, "then all is as before");
+});
+
+test("a new version removes the files and marks of older ones, and keeps its own", async () => {
+  assert.deepEqual(await start().activate(), ["storavid-files-1", "storavid-aside"]);
+});
+
+test("switched off, it touches no page and no file, removes what was kept, and still shows notifications", async () => {
+  const app = start({ off: true });
+  assert.equal(app.handlers.fetch, undefined);
+  assert.deepEqual(await app.activate(), ["storavid-files-1", "storavid-files-2", "storavid-aside"]);
+  assert.ok(app.handlers.push && app.handlers.notificationclick);
 });
 
 test("buyers' pages, sign-in links and the API are left alone", async () => {
@@ -102,7 +146,7 @@ test("buyers' pages, sign-in links and the API are left alone", async () => {
 });
 
 test("only the app's own files are kept, never a page", async () => {
-  const app = start(["https://app.test/"]);
+  const app = start({ open: ["https://app.test/"] });
   await app.get("/"); await app.get("/orders");
   assert.equal(app.kept.size, 0);
   await app.get("/_next/static/a.js", "no-cors"); await new Promise((r) => setTimeout(r));

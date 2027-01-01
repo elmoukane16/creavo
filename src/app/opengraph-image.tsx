@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { MARK } from "@/lib/app-icon";
+import { MARK } from "@/lib/mark";
 
 export const alt = "STORAVID — Create. Market. Sell.";
 export const size = { width: 1200, height: 630 };

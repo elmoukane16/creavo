@@ -1,8 +1,14 @@
 import { createServerClient } from "@supabase/ssr";
+import type { AuthError } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
+import { standalone } from "@/lib/recovery";
 import { cookieOptions, supabaseEnabled, supabaseKey, supabaseUrl } from "@/lib/supabase/env";
 
 const PUBLIC = ["/sign-in", "/sign-up", "/forgot-password", "/privacy", "/terms", "/auth/", "/p/", "/s/"];
+/** Shorter than the way out on the phone, which then shows this answer instead of its own guess. */
+const SESSION_PATIENCE = 5000;
+/** Supabase could not be asked, which says nothing about the session. A refused session has its own errors. */
+const noAnswer = (error: AuthError) => /Retryable|Unknown/.test(error.name) || (error.status ?? 0) >= 500;
 const SIGNED_OUT_ONLY = ["/sign-in", "/sign-up", "/forgot-password"];
 
 /** Refreshes the session and keeps the dashboard private once Supabase is configured. */
@@ -23,8 +29,13 @@ export async function proxy(request: NextRequest) {
   });
   // getClaims() checks the token's signature and its end time with Supabase's public key, so an edited, forged or expired
   // cookie is refused. It does so here, without asking Supabase on every page, and renews an ended session like before.
-  const { data } = await supabase.auth.getClaims();
-  const user = data?.claims;
+  // When Supabase does not answer, nobody can be told apart: no page is sent, nobody is signed out, and the way out is shown.
+  const checked = await Promise.race([
+    supabase.auth.getClaims().then(({ data, error }) => (error && noAnswer(error) ? null : { user: data?.claims }), () => null),
+    new Promise<null>((done) => setTimeout(() => done(null), SESSION_PATIENCE)),
+  ]);
+  if (!checked) return new NextResponse(standalone("stuck"), { status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+  const { user } = checked;
 
   const path = request.nextUrl.pathname;
   const redirect = (to: string) => {
