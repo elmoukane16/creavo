@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   description: "AI-powered ecommerce platform: UGC videos, product videos, ad creatives, copy and landing pages.",
 };
 
-export const viewport: Viewport = { themeColor: "#161316" };
+export const viewport: Viewport = { themeColor: "#141b2d" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

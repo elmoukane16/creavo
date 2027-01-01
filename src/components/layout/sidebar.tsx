@@ -15,7 +15,9 @@ import { signOut } from "./sign-out";
 const owner: NavGroup = { label: "Owner", items: [ownerItem] };
 // Icons sit at the same place open or closed, so nothing moves sideways while the width changes.
 const row = "relative flex min-h-9 w-full items-center gap-3 overflow-hidden whitespace-nowrap rounded-field px-[13px] text-sm font-medium transition-colors pointer-coarse:min-h-11 [&>svg]:size-[18px] [&>svg]:shrink-0";
-const idle = "hover:bg-cream hover:text-ink";
+const idle = "hover:bg-surface/50 hover:text-ink";
+/** A gold line at the left marks the open page. */
+const current = "bg-surface font-semibold text-ink before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-accent";
 const fade = "transition-opacity duration-200 motion-reduce:transition-none";
 
 export function SidebarContent({ collapsed = false, onNavigate }: { collapsed?: boolean; onNavigate?: () => void }) {
@@ -31,10 +33,10 @@ export function SidebarContent({ collapsed = false, onNavigate }: { collapsed?: 
   const label = cn(fade, collapsed && "opacity-0");
 
   return (
-    <div className="flex h-full min-h-0 flex-col border-r border-line bg-paper text-mist">
+    <div className="flex h-full min-h-0 flex-col border-r border-line bg-menu text-mist">
       <Link href="/" onClick={onNavigate} aria-label={tr("STORAVID home")} className="flex h-16 shrink-0 items-center gap-3 overflow-hidden whitespace-nowrap px-3.5 text-ink">
-        <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-lg bg-ink text-sm font-bold text-paper">
-          <span>S<span className="text-accent">.</span></span>
+        <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-lg bg-logo-tile text-sm font-bold text-logo-ink">
+          <span>S<span className="text-logo-dot">.</span></span>
         </span>
         <span className={cn("text-[15px] font-bold tracking-[0.16em]", label)}>{tr("STORAVID")}</span>
       </Link>
@@ -60,17 +62,17 @@ export function SidebarContent({ collapsed = false, onNavigate }: { collapsed?: 
                       onClick={onNavigate}
                       aria-current={active ? "page" : undefined}
                       title={collapsed ? tr(item.label) : undefined}
-                      className={cn(row, active ? "bg-accent font-semibold text-on-accent" : idle)}
+                      className={cn(row, active ? current : idle)}
                     >
                       <item.icon aria-hidden />
                       <span className={label}>{tr(item.label)}</span>
                       {badge && (
                         <>
-                          <span className={cn("ml-auto rounded-full px-2 text-xs leading-5 tabular-nums", active ? "bg-on-accent text-ink" : "bg-cream text-ink", label)}>
+                          <span className={cn("ml-auto rounded-full bg-cream px-2 text-xs leading-5 text-ink tabular-nums", label)}>
                             {count}<span className="sr-only"> {tr("new")}</span>
                           </span>
                           {collapsed && (
-                            <span aria-hidden className={cn("absolute left-6 top-1 min-w-4 rounded-full px-1 text-center text-[10px] font-semibold leading-4 tabular-nums", active ? "bg-on-accent text-ink" : "bg-accent text-on-accent")}>{count}</span>
+                            <span aria-hidden className="absolute left-6 top-1 min-w-4 rounded-full bg-accent px-1 text-center text-[10px] font-semibold leading-4 text-on-accent tabular-nums">{count}</span>
                           )}
                         </>
                       )}
@@ -89,7 +91,7 @@ export function SidebarContent({ collapsed = false, onNavigate }: { collapsed?: 
           <span className={label}>{tr("Credits")}</span>
           <span className={cn("ml-auto font-semibold text-ink tabular-nums", label)}>{credits}</span>
         </Link>
-        <Link href="/settings" onClick={onNavigate} title={collapsed ? user.fullName : undefined} className="flex min-h-12 items-center gap-3 overflow-hidden whitespace-nowrap rounded-field px-1.5 transition-colors hover:bg-cream">
+        <Link href="/settings" onClick={onNavigate} title={collapsed ? user.fullName : undefined} className="flex min-h-12 items-center gap-3 overflow-hidden whitespace-nowrap rounded-field px-1.5 transition-colors hover:bg-surface/50">
           <Avatar name={user.fullName} className="size-8 shrink-0 bg-cream" />
           <span className={cn("min-w-0 leading-tight", label)}>
             <span className="block truncate text-sm font-medium text-ink">{user.fullName}</span>

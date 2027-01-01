@@ -8,6 +8,7 @@ import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Notice } from "@/components/ui/notice";
 import { browserClient } from "@/lib/supabase/client";
 import { googleEnabled, supabaseEnabled } from "@/lib/supabase/env";
 
@@ -19,7 +20,7 @@ const submitLabel: Record<AuthMode, string> = {
   "forgot-password": "Send reset link",
   "reset-password": "Save new password",
 };
-const link = "font-medium text-ink underline decoration-accent underline-offset-4 transition-colors hover:text-accent-ink";
+const link = "font-medium text-ink underline decoration-field-line underline-offset-4 transition-colors hover:text-accent-ink";
 
 /** Where to go after signing in. */
 function wantedPath() {
@@ -40,7 +41,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   if (!supabaseEnabled) {
     return (
       <div className="space-y-4">
-        <p role="status" className="rounded-field bg-accent-soft p-3.5 text-sm text-accent-ink">{tr("Accounts are not open yet. You can explore STORAVID without signing in.")}</p>
+        <Notice tone="info">{tr("Accounts are not open yet. You can explore STORAVID without signing in.")}</Notice>
         <Button asChild variant="accent" size="lg" className="w-full"><Link href="/">{tr("Explore STORAVID")}</Link></Button>
       </div>
     );
@@ -67,7 +68,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
     if (e) setError("Google sign-in is not available right now.");
   }
 
-  if (sent) return <p role="status" className="rounded-field bg-accent-soft p-3.5 text-sm text-accent-ink">{sent} <Link href="/sign-in" className={link}>{tr("Back to sign in")}</Link></p>;
+  if (sent) return <Notice tone="success">{tr(sent)} <Link href="/sign-in" className={link}>{tr("Back to sign in")}</Link></Notice>;
 
   const needsPassword = mode !== "forgot-password";
   return (
@@ -84,7 +85,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
             <Input className="mt-2 h-12" name="password" type="password" required minLength={mode === "sign-in" ? undefined : 8} autoComplete={mode === "sign-in" ? "current-password" : "new-password"} />
           </label>
         )}
-        {error && <p role="alert" className="rounded-field bg-danger-soft p-3.5 text-sm text-danger">{tr(error)}</p>}
+        {error && <Notice tone="danger">{tr(error)}</Notice>}
         <Button type="submit" variant="accent" size="lg" className="w-full" disabled={busy || !hydrated}>
           {busy && <Loader2 className="animate-spin" />}
           {submitLabel[mode]}

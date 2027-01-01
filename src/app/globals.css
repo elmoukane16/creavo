@@ -5,6 +5,10 @@
 @theme inline {
   --color-paper: var(--paper);
   --color-canvas: var(--paper);
+  --color-menu: var(--menu);
+  --color-logo-tile: var(--logo-tile);
+  --color-logo-ink: var(--logo-ink);
+  --color-logo-dot: var(--logo-dot);
   --color-surface: var(--surface);
   --color-raised: var(--raised);
   --color-field: var(--field);
@@ -29,41 +33,48 @@
   --color-chart-revenue: var(--chart-second);
   --radius-field: var(--field-radius);
   --radius-card: 1.25rem;
-  --radius-panel: 1.5rem;
+  --radius-panel: 1.375rem;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-playfair), ui-serif, Georgia, serif;
 }
 
 :root {
   color-scheme: dark;
-  --paper: #161316;
-  --surface: #2b201e; /* #453027 at 45% over the page */
-  --raised: #33261f;
-  --field: #1f1919;
-  --field-line: #9c7663; /* 3:1 or more, so an empty field is visible */
-  --field-focus: #ff6d29;
+  --paper: #141b2d;
+  --menu: #0f1524;
+  --surface: #2a3550;
+  --raised: #313d5b;
+  --field: #141b2d;
+  --field-line: rgb(255 255 255 / 0.46); /* 3:1 or more, so an empty field is visible */
+  --field-focus: #c89f5b;
   --field-radius: 0.875rem;
-  --field-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23bababa' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  --subtle: #3c2a24;
-  --line: #453027;
-  --ink: #ffffff;
-  --muted: #bababa;
-  --accent: #ff6d29;
-  --accent-hover: #ff8f5a;
-  --accent-text: #ff8f5a; /* the accent, light enough for small text on brown */
-  --accent-soft: #4d2c20;
-  --on-accent: #161316;
-  --success: #7dd6a0;
-  --success-soft: #22362a;
+  --field-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b9c1d6' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --subtle: #35415f;
+  --line: rgb(255 255 255 / 0.14);
+  --ink: #f4f1ea;
+  --muted: #b9c1d6;
+  --accent: #c89f5b;
+  --accent-hover: #d8b374;
+  --accent-text: #d8b374; /* the accent, light enough for small text on a card */
+  --accent-soft: #404452;
+  --on-accent: #141b2d;
+  --success: #6ee7a8;
+  --success-soft: #344e5c;
   --danger: #ff9c9c;
-  --danger-soft: #46232a;
-  --scrim: rgb(10 8 10 / 0.72);
-  --chart-second: #bababa;
-  /* Glass and glow: login, account pages and headers only. */
-  --glass: rgb(42 30 27 / 0.72);
-  --glass-line: rgb(255 181 145 / 0.28);
-  --glow-strong: rgb(255 109 41 / 0.5);
-  --glow-soft: rgb(255 109 41 / 0.2);
-  --title-from: #ffd9c6;
+  --danger-soft: #48435b;
+  --scrim: rgb(8 11 20 / 0.72);
+  --chart-second: #b9c1d6;
+  /* The mark keeps its own colours, whatever the theme. */
+  --logo-tile: #ffffff;
+  --logo-ink: #161316;
+  --logo-dot: #ff6d29;
+  /* Sign-in and account pages only: glass over a night-blue sphere. */
+  --glass: rgb(42 53 80 / 0.62);
+  --sphere-light: #3a4a73;
+  --sphere-mid: #1f2a46;
+  --sphere-dark: #0f1524;
+  --sphere-edge: rgb(200 159 91 / 0.7);
+  --sphere-glow: rgb(200 159 91 / 0.28);
 }
 
 /* Customers' shops and product pages, and their previews inside the builders. */
@@ -97,49 +108,38 @@ html:has([data-storefront-page]) {
   color: var(--ink);
 }
 
-/* Brown glass over a glow. */
+/* See-through card over the sphere. */
 @utility glass {
   background: var(--glass);
-  border: 1px solid var(--glass-line);
-  backdrop-filter: blur(14px);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(12px);
   @media (prefers-reduced-transparency: reduce) {
     background: var(--surface);
     backdrop-filter: none;
   }
 }
 
-/* Orange light behind a page. Painted as gradients, which cost a phone far less than blurred shapes. */
-@utility halo {
-  background:
-    radial-gradient(60rem 34rem at 8% 108%, var(--glow-strong), transparent 68%),
-    radial-gradient(44rem 30rem at 104% -8%, var(--glow-soft), transparent 70%),
-    var(--paper);
-}
-
-/* A faint light under the top bar, behind the page title. It ends before tables and forms begin. */
-@utility header-halo {
-  background: radial-gradient(38rem 9rem at 82% 0, var(--glow-soft), transparent 100%) 0 4rem / 100% 10rem no-repeat;
-}
-
-/* The one key word of a large title. */
-@utility text-glow {
-  background: linear-gradient(95deg, var(--title-from), var(--accent) 72%);
-  background-clip: text;
-  color: transparent;
+/* Decoration behind the sign-in pages: a night-blue sphere with a thin gold edge. Drawn without images or filters. */
+@utility sphere {
+  border-radius: 9999px;
+  border: 1px solid var(--sphere-edge);
+  background: radial-gradient(circle at 34% 26%, var(--sphere-light), var(--sphere-mid) 44%, var(--sphere-dark) 82%);
+  box-shadow:
+    0 0 4.5rem -0.75rem var(--sphere-glow),
+    inset 0 0 3.5rem -1.25rem var(--sphere-glow);
   @media (forced-colors: active) {
-    color: CanvasText;
+    display: none;
   }
 }
 
-/* A round icon holder with a soft glow. */
+/* A round icon holder. */
 @utility orb {
   display: grid;
   place-items: center;
   border-radius: 9999px;
-  border: 1px solid var(--accent);
-  color: var(--accent-text);
-  background: var(--accent-soft);
-  box-shadow: 0 0 1.5rem -0.25rem var(--glow-strong);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  background: var(--subtle);
 }
 
 @layer base {

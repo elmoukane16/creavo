@@ -8,14 +8,14 @@ export const contentType = "image/png";
 export default function OpenGraphImage() {
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: "#161316", backgroundImage: "radial-gradient(circle at 10% 110%, #8a4222 0%, #161316 60%)", color: "#ffffff" }}>
+      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: "#141b2d", backgroundImage: "radial-gradient(circle at 10% 110%, #3a4a73 0%, #141b2d 60%)", color: "#f4f1ea" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 36 }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 132, height: 132, borderRadius: 30, background: "#ffffff", color: "#161316", fontSize: 72, fontWeight: 700 }}>
             S<span style={{ color: "#FF6D29" }}>.</span>
           </div>
           <div style={{ display: "flex", fontSize: 96, fontWeight: 700, letterSpacing: 14 }}>STORAVID</div>
         </div>
-        <div style={{ display: "flex", marginTop: 48, fontSize: 38, color: "#bababa" }}>Create. Market. Sell.</div>
+        <div style={{ display: "flex", marginTop: 48, fontSize: 38, color: "#b9c1d6" }}>Create. Market. Sell.</div>
       </div>
     ),
     size,
