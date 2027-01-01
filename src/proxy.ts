@@ -21,8 +21,10 @@ export async function proxy(request: NextRequest) {
       },
     },
   });
-  // getUser() checks the token with Supabase, so an edited cookie is not trusted.
-  const { data: { user } } = await supabase.auth.getUser();
+  // getClaims() checks the token's signature and its end time with Supabase's public key, so an edited, forged or expired
+  // cookie is refused. It does so here, without asking Supabase on every page, and renews an ended session like before.
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims;
 
   const path = request.nextUrl.pathname;
   const redirect = (to: string) => {
@@ -39,5 +41,5 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   // API routes check the session themselves and answer with a status code instead of a redirect.
-  matcher: ["/((?!_next/static|_next/image|api/|sw.js|manifest.webmanifest|icon|apple-icon|opengraph-image|favicon.ico).*)"],
+  matcher: ["/((?!_next/static|_next/image|api/|sw.js|manifest.webmanifest|icon|apple-icon|apple-splash|opengraph-image|favicon.ico).*)"],
 };

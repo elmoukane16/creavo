@@ -3,6 +3,7 @@
  * It applies the real files in supabase/migrations to an in-process Postgres (PGlite), so table limits and
  * Row Level Security are the real ones. Only sign-in, file storage and the REST layer are imitated.
  */
+import { generateKeyPairSync, sign, verify } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { createServer, type IncomingMessage } from "node:http";
 import { PGlite, type Transaction } from "@electric-sql/pglite";
@@ -36,10 +37,20 @@ const ident = (name: string) => {
   return `"${name}"`;
 };
 const b64 = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
-const tokenFor = (id: string) => `${b64({ alg: "none", typ: "JWT" })}.${b64({ sub: id, exp: Math.floor(Date.now() / 1000) + 86_400 })}.local`;
+/** Signed like the live project's sessions (ES256), so the app's own signature check is the one under test. */
+const keys = generateKeyPairSync("ec", { namedCurve: "P-256" });
+const JWK = { ...keys.publicKey.export({ format: "jwk" }), kid: "local", alg: "ES256", use: "sig", key_ops: ["verify"] };
+export const tokenFor = (id: string, email = "", seconds = 86_400) => {
+  const now = Math.floor(Date.now() / 1000);
+  const body = `${b64({ alg: "ES256", typ: "JWT", kid: "local" })}.${b64({ sub: id, email, role: "authenticated", aud: "authenticated", iat: now, exp: now + seconds })}`;
+  return `${body}.${sign("sha256", Buffer.from(body), { key: keys.privateKey, dsaEncoding: "ieee-p1363" }).toString("base64url")}`;
+};
+/** Like the live project: only a token with the right signature that has not ended belongs to anyone. */
 const userOf = (req: IncomingMessage) => {
-  const token = (req.headers.authorization ?? "").replace("Bearer ", "");
-  return USERS.find((u) => token.split(".")[1] && JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString()).sub === u.id);
+  const [head, body, signature] = (req.headers.authorization ?? "").replace("Bearer ", "").split(".");
+  if (!signature || !verify("sha256", Buffer.from(`${head}.${body}`), { key: keys.publicKey, dsaEncoding: "ieee-p1363" }, Buffer.from(signature, "base64url"))) return undefined;
+  const claims = JSON.parse(Buffer.from(body, "base64url").toString());
+  return claims.exp * 1000 > Date.now() ? USERS.find((u) => claims.sub === u.id) : undefined;
 };
 
 /** Filters such as `id=eq.5`, turned into a parameterised WHERE. */
@@ -88,11 +99,12 @@ export async function startLocalSupabase(port = 0, upTo = "9999") {
     try {
       if (req.method === "OPTIONS") return send(204);
 
+      if (url.pathname === "/auth/v1/.well-known/jwks.json") return send(200, { keys: [JWK] });
       if (url.pathname === "/auth/v1/token") {
         const body = json();
         const found = body.refresh_token ? USERS.find((u) => u.id === body.refresh_token) : USERS.find((u) => u.email === body.email && body.password === LOCAL_PASSWORD);
         if (!found) return send(400, { code: "invalid_credentials", message: "Invalid login credentials" });
-        return send(200, { access_token: tokenFor(found.id), refresh_token: found.id, token_type: "bearer", expires_in: 86_400, expires_at: Math.floor(Date.now() / 1000) + 86_400, user: { ...found, aud: "authenticated", app_metadata: {}, user_metadata: {} } });
+        return send(200, { access_token: tokenFor(found.id, found.email), refresh_token: found.id, token_type: "bearer", expires_in: 86_400, expires_at: Math.floor(Date.now() / 1000) + 86_400, user: { ...found, aud: "authenticated", app_metadata: {}, user_metadata: {} } });
       }
       if (url.pathname === "/auth/v1/user") return user ? send(200, { ...user, aud: "authenticated", app_metadata: {}, user_metadata: {} }) : send(401, { message: "Not signed in" });
       if (url.pathname === "/auth/v1/logout") return send(204);

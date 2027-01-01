@@ -2,12 +2,12 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Banknote, CircleAlert, Clapperboard, Film, ImageIcon, type LucideIcon, Package, Plus, RefreshCw, Rocket, ShoppingBag } from "lucide-react";
+import { Banknote, CircleAlert, Film, type LucideIcon, Package, RefreshCw, ShoppingBag } from "lucide-react";
 import { translate } from "@/lib/i18n/translate";
 import { currentLanguage, currentLocale } from "@/lib/language-store";
 import { useT } from "@/lib/i18n/use-t";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { DashboardLoading, QuickActions } from "./dashboard-skeleton";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { ProductImage } from "@/components/products/product-image";
 import { useUser } from "@/components/providers/user-provider";
@@ -27,13 +27,6 @@ const card = "min-w-0 rounded-card border border-line bg-surface shadow-xs";
 const headline = (value: number, currency: string, mixed: boolean) => value < 1e9 ? money(value, currency, mixed)
   : formatAmount(value, currency, currentLocale(), { code: true, compact: true });
 
-const actions = [
-  { label: "Launch a product", href: "/launch", icon: Rocket },
-  { label: "Add product", href: "/products/new", icon: Plus },
-  { label: "Create UGC video", href: "/ugc-studio", icon: Clapperboard },
-  { label: "Create image ad", href: "/image-studio", icon: ImageIcon },
-  { label: "View orders", href: "/orders", icon: ShoppingBag },
-];
 
 export function DashboardView() {
   const tr = useT();
@@ -48,39 +41,17 @@ export function DashboardView() {
 
   return (
     <div className="space-y-4 sm:space-y-5">
-      <nav aria-label={tr("Quick actions")} className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-2.5">
-        {actions.map((a, i) => (
-          <Link
-            key={a.href} href={a.href}
-            className={cn(
-              "inline-flex min-h-12 items-center justify-center gap-1.5 rounded-full border px-2.5 text-xs text-center font-medium leading-tight sm:whitespace-nowrap min-[360px]:gap-2 min-[360px]:px-3 min-[360px]:text-[13px] transition-[color,background-color,border-color,filter] sm:min-h-[42px] sm:px-4 sm:text-sm",
-              i === 0 ? "col-span-2 border-transparent bg-accent bg-(image:--primary) bg-origin-border text-on-accent hover:brightness-110" : "border-field-line hover:border-ink hover:bg-surface",
-            )}
-          >
-            <a.icon className={cn("size-[18px] shrink-0", i > 0 && "text-muted")} /> {tr(a.label)}
-          </Link>
-        ))}
-      </nav>
+      <QuickActions />
       {error && !data ? (
         <section className={cn(card, "pt-4")} role="alert">
           <CircleAlert aria-hidden className="mb-1 ml-5 size-5 text-danger" />
           <Empty title={tr("Could not load your dashboard")} text={tr(error)}><Button variant="outline" onClick={() => void refresh()}><RefreshCw /> {tr("Try again")}</Button></Empty>
         </section>
-      ) : loading || !data ? <Loading /> : <Content data={data} />}
+      ) : loading || !data ? <DashboardLoading /> : <Content data={data} />}
     </div>
   );
 }
 
-function Loading() {
-  const tr = useT();
-  return (
-    <div role="status" aria-label={tr("Loading dashboard")} className="space-y-5">
-      <Skeleton className="h-32 rounded-card" />
-      <div className="grid gap-5 lg:grid-cols-5"><Skeleton className="h-72 lg:col-span-3 rounded-card" /><Skeleton className="h-72 lg:col-span-2 rounded-card" /></div>
-      <Skeleton className="h-64 rounded-card" />
-    </div>
-  );
-}
 
 function Empty({ title, text, children }: { title: string; text: string; children?: React.ReactNode }) {
   const tr = useT();

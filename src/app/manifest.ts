@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "AI-powered ecommerce workspace for products, creative and landing pages.",
     start_url: "/",
     display: "standalone",
-    background_color: "#141b2d",
-    theme_color: "#141b2d",
+    background_color: "#0f1524",
+    theme_color: "#0f1524",
     icons: [
       { src: "/icon/192", sizes: "192x192", type: "image/png" },
       { src: "/icon/512", sizes: "512x512", type: "image/png" },

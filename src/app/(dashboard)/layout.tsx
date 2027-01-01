@@ -1,7 +1,13 @@
+import { preconnect } from "react-dom";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
-import { getCurrentUser } from "@/lib/user";
+import { homeScreen } from "@/lib/home-screen";
+import { supabaseUrl } from "@/lib/supabase/env";
 
-export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const user = await getCurrentUser();
-  return <DashboardShell user={user}>{children}</DashboardShell>;
+export const metadata = { appleWebApp: homeScreen };
+
+/** A frame with nothing private in it, so it is made once and sent as a file. See components/providers/user-provider. */
+export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+  // The database connection opens while the page's code loads, instead of after it.
+  if (supabaseUrl) preconnect(supabaseUrl, { crossOrigin: "anonymous" });
+  return <DashboardShell>{children}</DashboardShell>;
 }

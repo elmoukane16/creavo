@@ -6,11 +6,13 @@ import { useT } from "@/lib/i18n/use-t";
 import { findNavItem, phoneTabs } from "@/config/nav";
 import { useUnreadOrders } from "@/lib/commerce/unread";
 import { useLanguage } from "@/lib/language";
+import { usePrefetch } from "@/lib/use-prefetch";
 import { cn } from "@/lib/utils";
 
 /** The main pages in reach of the thumb on phones, each with its name under its icon. */
 export function TabBar() {
   const tr = useT();
+  const prefetch = usePrefetch();
   const current = findNavItem(usePathname())?.href;
   const unread = useUnreadOrders();
   const language = useLanguage();
@@ -24,7 +26,7 @@ export function TabBar() {
           const count = href === "/orders" ? unread : 0;
           return (
             <li key={href} className="flex">
-              <Link
+              <Link prefetch={prefetch}
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={cn("relative flex min-w-12 flex-col items-center justify-center gap-1 rounded-card px-1.5 text-[11px] leading-none font-medium transition-colors max-[374px]:min-w-11 max-[374px]:px-1 max-[374px]:text-[10px]", active ? "bg-surface text-ink before:absolute before:inset-x-3 before:top-0 before:h-[3px] before:rounded-full before:bg-accent" : "text-mist active:bg-surface/50")}

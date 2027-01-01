@@ -51,3 +51,62 @@ test("a click never leaves the site", async () => {
   await click("https://attacker.example/x");
   assert.deepEqual(done.opened, ["https://shop.test/orders"]);
 });
+
+/** The same file, with a stand-in for the network and for the files kept on the device. */
+function start(open: string[] = []) {
+  const handlers: Record<string, (event: object) => void> = {};
+  const asked: string[] = [], kept = new Map<string, Response>();
+  const files = { match: async (r: Request) => kept.get(r.url)?.clone(), put: async (r: Request, a: Response) => void kept.set(r.url, a), keys: async () => [...kept.keys()].map((u) => new Request(u)), delete: async (r: Request) => kept.delete(r.url) };
+  const self = {
+    location: { origin: "https://app.test" }, skipWaiting() {}, registration: {},
+    addEventListener: (name: string, handler: (event: object) => void) => { handlers[name] = handler; },
+    clients: { claim: async () => {}, matchAll: async () => open.map((url) => ({ url })) },
+  };
+  const fetch = async (r: { url: string }) => {
+    asked.push(r.url);
+    const answer = new Response("from the network");
+    Object.defineProperty(answer, "type", { value: "basic" });
+    return answer;
+  };
+  runInNewContext(readFileSync("public/sw.js", "utf8"), { self, URL, Response, Request, fetch, caches: { open: async () => files, keys: async () => [], delete: async () => true }, Date, Math });
+  const get = async (path: string, mode = "navigate") => {
+    let answer: Promise<Response> | null = null;
+    const request = Object.assign(new Request(new URL(path, self.location.origin)), {});
+    Object.defineProperty(request, "mode", { value: mode });
+    handlers.fetch({ request, respondWith: (r: Promise<Response>) => { answer = r; } });
+    const found = answer as Promise<Response> | null;
+    return found && (await found).text();
+  };
+  return { get, asked, kept };
+}
+
+test("opening the app shows the logo at once, and the real page is asked for only once", async () => {
+  const app = start();
+  const first = await app.get("/");
+  assert.match(first!, /data-splash/);
+  assert.doesNotMatch(first!, /<script src|<link|url\(/, "the start screen needs nothing else");
+  assert.equal(await app.get("/"), "from the network");
+  assert.deepEqual(app.asked, ["https://app.test/"]);
+});
+
+test("moving between pages never shows the start screen", async () => {
+  assert.equal(await start(["https://app.test/"]).get("/orders"), "from the network");
+});
+
+test("buyers' pages, sign-in links and the API are left alone", async () => {
+  const app = start();
+  for (const path of ["/p/lamp", "/s/shop", "/s/shop/cart", "/api/auth/me", "/auth/callback?code=x"]) assert.equal(await app.get(path), null, path);
+  assert.equal(await app.get("/api/auth/me", "cors"), null);
+  assert.equal(await app.get("/orders?_rsc=1", "cors"), null);
+  assert.equal(await app.get("https://db.test/rest/v1/orders", "cors"), null);
+});
+
+test("only the app's own files are kept, never a page", async () => {
+  const app = start(["https://app.test/"]);
+  await app.get("/"); await app.get("/orders");
+  assert.equal(app.kept.size, 0);
+  await app.get("/_next/static/a.js", "no-cors"); await new Promise((r) => setTimeout(r));
+  await app.get("/_next/static/a.js", "no-cors");
+  assert.deepEqual([...app.kept.keys()], ["https://app.test/_next/static/a.js"]);
+  assert.equal(app.asked.filter((u) => u.endsWith("a.js")).length, 1);
+});

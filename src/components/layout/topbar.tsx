@@ -32,7 +32,7 @@ export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
         {pathname in headerTitles ? (
           <>
             <h1 className="truncate text-lg font-semibold leading-tight tracking-tight sm:text-xl sm:leading-tight">{label}</h1>
-            <p className="truncate text-xs text-muted sm:text-[13px]">{tr(headerTitles[pathname]) || tr("Welcome back, {firstName}", { firstName: user.firstName })}</p>
+            <p className="truncate text-xs text-muted sm:text-[13px]">{tr(headerTitles[pathname]) || (user.firstName ? tr("Welcome back, {firstName}", { firstName: user.firstName }) : "\u00a0")}</p>
           </>
         ) : <p className="truncate text-sm font-medium">{label}</p>}
       </div>

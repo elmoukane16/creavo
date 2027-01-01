@@ -9,6 +9,7 @@ import { useAccount } from "@/components/providers/account-provider";
 import { useUser } from "@/components/providers/user-provider";
 import { Avatar } from "@/components/shared/avatar";
 import { useUnreadOrders } from "@/lib/commerce/unread";
+import { usePrefetch } from "@/lib/use-prefetch";
 import { cn, formatNumber } from "@/lib/utils";
 import { signOut } from "./sign-out";
 
@@ -25,6 +26,7 @@ export function SidebarContent({ collapsed = false, onNavigate }: { collapsed?: 
   const pathname = usePathname();
   const account = useAccount();
   const user = useUser();
+  const prefetch = usePrefetch();
   const unread = useUnreadOrders();
   const groups = account?.isOwner ? [...navGroups, owner] : navGroups;
   const credits = account?.isOwner ? tr("Unlimited") : account ? formatNumber(account.balance ?? 0) : "—";
@@ -57,7 +59,7 @@ export function SidebarContent({ collapsed = false, onNavigate }: { collapsed?: 
                 const badge = item.href === "/orders" && unread > 0;
                 return (
                   <li key={item.href}>
-                    <Link
+                    <Link prefetch={prefetch}
                       href={item.href}
                       onClick={onNavigate}
                       aria-current={active ? "page" : undefined}
@@ -86,12 +88,12 @@ export function SidebarContent({ collapsed = false, onNavigate }: { collapsed?: 
       </nav>
 
       <div className="shrink-0 space-y-0.5 border-t border-line px-2 pt-2 pb-2 max-sm:pb-[max(0.5rem,var(--badge-space))]">
-        <Link href="/billing" onClick={onNavigate} title={collapsed ? tr("Credits: {credits}", { credits }) : undefined} className={cn(row, idle)}>
+        <Link prefetch={prefetch} href="/billing" onClick={onNavigate} title={collapsed ? tr("Credits: {credits}", { credits }) : undefined} className={cn(row, idle)}>
           <Coins aria-hidden />
           <span className={label}>{tr("Credits")}</span>
           <span className={cn("ml-auto font-semibold text-ink tabular-nums", label)}>{credits}</span>
         </Link>
-        <Link href="/settings" onClick={onNavigate} title={collapsed ? user.fullName : undefined} className="flex min-h-12 items-center gap-3 overflow-hidden whitespace-nowrap rounded-field px-1.5 transition-colors hover:bg-surface/50">
+        <Link prefetch={prefetch} href="/settings" onClick={onNavigate} title={collapsed ? user.fullName : undefined} className="flex min-h-12 items-center gap-3 overflow-hidden whitespace-nowrap rounded-field px-1.5 transition-colors hover:bg-surface/50">
           <Avatar name={user.fullName} className="size-8 shrink-0 bg-cream" />
           <span className={cn("min-w-0 leading-tight", label)}>
             <span className="block truncate text-sm font-medium text-ink">{user.fullName}</span>

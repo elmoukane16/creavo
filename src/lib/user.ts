@@ -1,23 +1,14 @@
 import { supabaseEnabled } from "@/lib/supabase/env";
 import { serverClient } from "@/lib/supabase/server";
+import { DEMO_USER, profileOf, type UserProfile } from "./user-profile";
 
-export interface UserProfile {
-  id: string;
-  fullName: string;
-  firstName: string;
-  email: string;
-  avatarUrl: string | null;
-}
+export type { UserProfile } from "./user-profile";
 
-/** The signed-in user. Without Supabase the app is a demo and a placeholder profile is returned. */
+/** The signed-in user, from a token whose signature is checked. Without Supabase the app is a demo with a placeholder profile. */
 export async function getCurrentUser(): Promise<UserProfile> {
   if (supabaseEnabled) {
-    const { data: { user } } = await (await serverClient()).auth.getUser();
-    if (user) {
-      const email = user.email ?? "";
-      const fullName = String(user.user_metadata?.full_name || email.split("@")[0]);
-      return { id: user.id, fullName, firstName: fullName.split(" ")[0], email, avatarUrl: null };
-    }
+    const { data } = await (await serverClient()).auth.getClaims();
+    if (data) return profileOf(data.claims.sub, data.claims.email, data.claims.user_metadata);
   }
-  return { id: "demo-user", fullName: "Demo User", firstName: "Demo", email: "demo@example.com", avatarUrl: null };
+  return DEMO_USER;
 }

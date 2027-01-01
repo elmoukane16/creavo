@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { usePathname } from "next/navigation";
-import { AnimatePresence, domAnimation, LazyMotion, m, useReducedMotion } from "framer-motion";
+import { AnimatePresence, LazyMotion, m, useReducedMotion } from "framer-motion";
 import { X } from "lucide-react";
 import { SidebarContent } from "./sidebar";
 import { PageLanguage } from "./page-language";
@@ -11,9 +11,14 @@ import { Topbar } from "./topbar";
 import { useT } from "@/lib/i18n/use-t";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { UserProvider } from "@/components/providers/user-provider";
+import { UserProvider, useUserReady } from "@/components/providers/user-provider";
 import { AccountProvider } from "@/components/providers/account-provider";
-import type { UserProfile } from "@/lib/user";
+import { AppWorker } from "./app-worker";
+import { DashboardSkeleton } from "@/components/dashboard/dashboard-skeleton";
+import { PageSkeleton } from "@/components/shared/page-skeleton";
+
+/** The moving parts load after the page is drawn. */
+const motion = () => import("@/lib/motion-features").then((m) => m.default);
 
 const COLLAPSED = "60px";
 const EXPANDED = "300px";
@@ -26,7 +31,13 @@ const watchHover = (onChange: () => void) => {
   return () => query.removeEventListener("change", onChange);
 };
 
-export function DashboardShell({ children, user }: { children: React.ReactNode; user: UserProfile }) {
+/** A page needs to know whose it is, so until then its outline holds the place. */
+function Page({ children }: { children: React.ReactNode }) {
+  const home = usePathname() === "/";
+  return useUserReady() ? children : home ? <DashboardSkeleton /> : <PageSkeleton />;
+}
+
+export function DashboardShell({ children }: { children: React.ReactNode }) {
   const tr = useT();
   const [open, setOpen] = React.useState(false);
   const pathname = usePathname();
@@ -59,9 +70,9 @@ export function DashboardShell({ children, user }: { children: React.ReactNode; 
   }, [open]);
 
   return (
-    <UserProvider user={user}>
+    <UserProvider>
     <AccountProvider>
-    <LazyMotion features={domAnimation} strict>
+    <LazyMotion features={motion} strict>
     {/* One animated width drives both the menu and the room the page leaves for it, so they cannot drift apart. */}
     <m.div
       initial={false}
@@ -98,9 +109,10 @@ export function DashboardShell({ children, user }: { children: React.ReactNode; 
       <div className="corner-light min-w-0 lg:pl-(--sidebar,60px)" inert={open}>
         <Topbar onMenuClick={() => setOpen(true)} />
         <main id="main" tabIndex={-1} className="outline-none mx-auto w-full min-w-0 max-w-7xl overflow-x-clip px-4 pt-6 pb-(--tab-space) sm:px-6 sm:pt-8 lg:px-8 lg:pb-[max(2rem,var(--badge-space))]">
-          {children}
+          <Page>{children}</Page>
         </main>
         <TabBar />
+        <AppWorker />
         <PageLanguage />
       </div>
     </m.div>

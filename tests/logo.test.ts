@@ -11,3 +11,13 @@ test("the logo has the same colours on screen and in its icons", () => {
     assert.equal(new RegExp(`${name}: "([^"]+)"`).exec(icon)?.[1], onScreen);
   }
 });
+
+test("the start screen and the app's surroundings use the same colours", () => {
+  const icon = readFileSync("src/lib/app-icon.tsx", "utf8"), night = /night: "([^"]+)"/.exec(icon)![1];
+  const worker = readFileSync("public/sw.js", "utf8"), tile = /tile: "([^"]+)"/.exec(icon)![1];
+  assert.ok(worker.includes(`background:${tile}`));
+  assert.ok(worker.includes(`<meta name="theme-color" content="${night}">`));
+  const manifest = readFileSync("src/app/manifest.ts", "utf8");
+  for (const key of ["background_color", "theme_color"]) assert.ok(manifest.includes(`${key}: "${night}"`), key);
+  assert.ok(readFileSync("src/app/layout.tsx", "utf8").includes(`themeColor: "${night}"`));
+});
