@@ -1,5 +1,6 @@
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
+import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const badgeVariants = cva(
@@ -8,7 +9,8 @@ const badgeVariants = cva(
     variants: {
       tone: {
         neutral: "bg-cream text-ink",
-        accent: "bg-accent-soft text-accent-ink",
+        /** Waiting for the merchant. Gold stays for main buttons and the open page. */
+        accent: "border border-field-line text-ink",
         success: "bg-success-soft text-success",
         outline: "border border-field-line text-muted",
         dark: "bg-ink text-paper",
@@ -20,6 +22,7 @@ const badgeVariants = cva(
 
 export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement>, VariantProps<typeof badgeVariants> {}
 
-export function Badge({ className, tone, ...props }: BadgeProps) {
-  return <span className={cn(badgeVariants({ tone }), className)} {...props} />;
+/** Success always carries a tick, so it does not rest on colour alone. */
+export function Badge({ className, tone, children, ...props }: BadgeProps) {
+  return <span className={cn(badgeVariants({ tone }), className)} {...props}>{tone === "success" && <Check aria-hidden className="size-3 shrink-0" strokeWidth={3} />}{children}</span>;
 }

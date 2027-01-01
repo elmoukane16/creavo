@@ -72,7 +72,7 @@ export function SidebarContent({ collapsed = false, onNavigate }: { collapsed?: 
                             {count}<span className="sr-only"> {tr("new")}</span>
                           </span>
                           {collapsed && (
-                            <span aria-hidden className="absolute left-6 top-1 min-w-4 rounded-full bg-accent px-1 text-center text-[10px] font-semibold leading-4 text-on-accent tabular-nums">{count}</span>
+                            <span aria-hidden className="absolute left-6 top-1 min-w-4 rounded-full bg-ink px-1 text-center text-[10px] font-semibold leading-4 text-on-accent tabular-nums">{count}</span>
                           )}
                         </>
                       )}

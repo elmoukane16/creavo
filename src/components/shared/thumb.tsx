@@ -1,7 +1,7 @@
 import { Package } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const tints = ["bg-cream", "bg-raised", "bg-accent-soft", "bg-field", "bg-line"];
+const tints = ["bg-cream", "bg-raised", "bg-menu", "bg-field", "bg-line"];
 
 /** Placeholder product/asset tile until real media is wired in. */
 export function Thumb({ seed = 0, className, label }: { seed?: number; className?: string; label?: string }) {

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Banknote, Clapperboard, Film, ImageIcon, Package, Plus, RefreshCw, Rocket, ShoppingBag, type LucideIcon } from "lucide-react";
+import { Banknote, CircleAlert, Clapperboard, Film, ImageIcon, type LucideIcon, Package, Plus, RefreshCw, Rocket, ShoppingBag } from "lucide-react";
 import { translate } from "@/lib/i18n/translate";
 import { currentLanguage, currentLocale } from "@/lib/language-store";
 import { useT } from "@/lib/i18n/use-t";
@@ -53,16 +53,17 @@ export function DashboardView() {
           <Link
             key={a.href} href={a.href}
             className={cn(
-              "inline-flex min-h-12 items-center justify-center gap-1.5 rounded-field border px-1.5 text-xs text-center font-medium leading-tight sm:whitespace-nowrap min-[360px]:gap-2 min-[360px]:px-2 min-[360px]:text-[13px] transition-colors sm:min-h-[42px] sm:px-4 sm:text-sm",
-              i === 0 ? "col-span-2 border-accent bg-accent text-on-accent hover:bg-accent-hover" : "border-line bg-surface hover:border-field-line",
+              "inline-flex min-h-12 items-center justify-center gap-1.5 rounded-full border px-2.5 text-xs text-center font-medium leading-tight sm:whitespace-nowrap min-[360px]:gap-2 min-[360px]:px-3 min-[360px]:text-[13px] transition-[color,background-color,border-color,filter] sm:min-h-[42px] sm:px-4 sm:text-sm",
+              i === 0 ? "col-span-2 border-transparent bg-accent bg-(image:--primary) bg-origin-border text-on-accent hover:brightness-110" : "border-field-line hover:border-ink hover:bg-surface",
             )}
           >
-            <a.icon className={cn("size-[18px] shrink-0", i > 0 && "text-accent-ink")} /> {tr(a.label)}
+            <a.icon className={cn("size-[18px] shrink-0", i > 0 && "text-muted")} /> {tr(a.label)}
           </Link>
         ))}
       </nav>
       {error && !data ? (
-        <section className={card} role="alert">
+        <section className={cn(card, "pt-4")} role="alert">
+          <CircleAlert aria-hidden className="mb-1 ml-5 size-5 text-danger" />
           <Empty title={tr("Could not load your dashboard")} text={tr(error)}><Button variant="outline" onClick={() => void refresh()}><RefreshCw /> {tr("Try again")}</Button></Empty>
         </section>
       ) : loading || !data ? <Loading /> : <Content data={data} />}
@@ -74,9 +75,9 @@ function Loading() {
   const tr = useT();
   return (
     <div role="status" aria-label={tr("Loading dashboard")} className="space-y-5">
-      <Skeleton className="h-32" />
-      <div className="grid gap-5 lg:grid-cols-5"><Skeleton className="h-72 lg:col-span-3" /><Skeleton className="h-72 lg:col-span-2" /></div>
-      <Skeleton className="h-64" />
+      <Skeleton className="h-32 rounded-card" />
+      <div className="grid gap-5 lg:grid-cols-5"><Skeleton className="h-72 lg:col-span-3 rounded-card" /><Skeleton className="h-72 lg:col-span-2 rounded-card" /></div>
+      <Skeleton className="h-64 rounded-card" />
     </div>
   );
 }
@@ -139,7 +140,7 @@ function Overview({ stats }: { stats: Stat[] }) {
         <Link key={s.label} href={s.href} className={cn("min-w-0 bg-surface px-4 py-3.5 transition-colors hover:bg-cream/50 sm:px-5 sm:py-5", stats.length === 3 && i === 2 && "col-span-2 sm:col-span-1")}>
           <span className="flex items-center justify-between text-sm font-medium text-muted">{tr(s.label)}<s.icon className="hidden size-[18px] sm:block" /></span>
           <span title={s.full} className="mt-1 block truncate text-[clamp(1.0625rem,5.4vw,1.5rem)] leading-tight font-semibold tracking-tight tabular-nums sm:mt-2 sm:text-[28px]">{s.value}</span>
-          <span className={cn("mt-0.5 block text-[13px]", s.urgent ? "font-semibold text-accent-ink" : "text-muted")}>{tr(s.hint)}</span>
+          <span className={cn("mt-0.5 block text-[13px]", s.urgent ? "font-semibold text-ink" : "text-muted")}>{tr(s.hint)}</span>
         </Link>
       ))}
     </section>
@@ -232,7 +233,7 @@ function OrderStages({ orders }: { orders: Order[] }) {
         <h3 id="stages" className="text-sm font-semibold">{tr("Where your orders stand")}</h3>
         {(n("pending") > 0 || ended) && (
           <p className="text-[13px] text-muted">
-            {n("pending") > 0 && <strong className="font-semibold text-accent-ink">{tr("{x} to confirm by phone", { x: formatNumber(n("pending")) })}</strong>}
+            {n("pending") > 0 && <strong className="font-semibold text-ink">{tr("{x} to confirm by phone", { x: formatNumber(n("pending")) })}</strong>}
             {n("pending") > 0 && ended && ", "}{ended}
           </p>
         )}
@@ -244,9 +245,9 @@ function OrderStages({ orders }: { orders: Order[] }) {
           return (
             <li key={status} className="relative pt-5">
               {i < stages.length - 1 && <span aria-hidden className="absolute inset-x-0 top-[5px] h-0.5 bg-line" />}
-              <span aria-hidden className={cn("absolute top-0 left-0 size-3 rounded-full border-2", call ? "border-accent bg-accent ring-4 ring-accent-soft" : total ? "border-ink bg-ink" : "border-mist bg-surface")} />
+              <span aria-hidden className={cn("absolute top-0 left-0 size-3 rounded-full border-2", call ? "border-accent bg-accent" : total ? "border-ink bg-ink" : "border-mist bg-surface")} />
               <span className="block text-lg leading-tight font-semibold tracking-tight tabular-nums sm:text-xl">{formatNumber(total)}</span>
-              <span className={cn("block text-[10px] capitalize min-[360px]:text-[11px] sm:text-[13px]", call ? "font-semibold text-accent-ink" : "text-muted")}>{tr(status)}</span>
+              <span className={cn("block text-[10px] first-letter:uppercase min-[360px]:text-[11px] sm:text-[13px]", call ? "font-semibold text-ink" : "text-muted")}>{tr(status)}</span>
             </li>
           );
         })}

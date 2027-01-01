@@ -64,7 +64,7 @@ export function NotificationsMenu() {
       panelClassName="w-[min(22rem,calc(100vw-5rem))]"
       trigger={<>
         <Bell className="size-[18px]" />
-        {count > 0 && <span className="absolute right-0.5 top-0.5 min-w-4 rounded-full bg-accent px-1 text-[10px] font-semibold leading-4 text-on-accent">{count > 99 ? "99+" : count}</span>}
+        {count > 0 && <span className="absolute right-0.5 top-0.5 min-w-4 rounded-full bg-ink px-1 text-[10px] font-semibold leading-4 text-on-accent">{count > 99 ? "99+" : count}</span>}
       </>}
     >
       {(close) => (
