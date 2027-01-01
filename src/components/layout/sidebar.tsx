@@ -31,7 +31,7 @@ export function SidebarContent({ collapsed = false, onNavigate }: { collapsed?: 
   return (
     <div className="flex h-full min-h-0 flex-col border-r border-line bg-paper text-mist">
       <Link href="/" onClick={onNavigate} aria-label="STORAVID home" className="flex h-16 shrink-0 items-center gap-3 overflow-hidden whitespace-nowrap px-3.5 text-ink">
-        <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-field bg-ink text-sm font-bold text-paper">
+        <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-lg bg-ink text-sm font-bold text-paper">
           <span>S<span className="text-accent">.</span></span>
         </span>
         <span className={cn("text-[15px] font-bold tracking-[0.16em]", label)}>STORAVID</span>
