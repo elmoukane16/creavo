@@ -13,8 +13,10 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { UserProvider, useUserReady } from "@/components/providers/user-provider";
 import { AccountProvider } from "@/components/providers/account-provider";
+import { isHidden } from "@/config/hidden";
 import { AppWorker } from "./app-worker";
 import { DashboardSkeleton } from "@/components/dashboard/dashboard-skeleton";
+import { ComingSoon } from "@/components/shared/coming-soon";
 import { PageSkeleton } from "@/components/shared/page-skeleton";
 
 /** The moving parts load after the page is drawn. */
@@ -33,7 +35,8 @@ const watchHover = (onChange: () => void) => {
 
 /** A page needs to know whose it is, so until then its outline holds the place. */
 function Page({ children }: { children: React.ReactNode }) {
-  const home = usePathname() === "/";
+  const path = usePathname(), home = path === "/";
+  if (isHidden(path)) return <ComingSoon />;
   return useUserReady() ? children : home ? <DashboardSkeleton /> : <PageSkeleton />;
 }
 

@@ -5,7 +5,8 @@ import { cn } from "@/lib/utils";
 
 /**
  * Keeps the price and the order button in reach on phones. It steps aside while the main
- * order button or the form is on screen. Sticky rather than fixed, so it also stays inside the editor's preview.
+ * order button or the form is on screen. It has its own room at the end of the page, so it never lies over the last lines.
+ * Sticky rather than fixed, so it also stays inside the editor's preview.
  */
 export function OrderBar({ price, note, label }: { price: string; note: string; label: string }) {
   const bar = React.useRef<HTMLDivElement>(null);
@@ -29,13 +30,10 @@ export function OrderBar({ price, note, label }: { price: string; note: string; 
   }, []);
 
   return (
-    <div ref={bar} className="sticky bottom-0 z-10 h-0 @3xl:hidden">
+    <div ref={bar} className={cn("sticky bottom-0 z-10 @3xl:hidden", !shown && "invisible")}>
       <div
         inert={!shown}
-        className={cn(
-          "absolute inset-x-0 bottom-0 flex items-center justify-between gap-4 border-t border-line bg-white px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom),var(--badge-space))] transition duration-200 motion-reduce:transition-none",
-          shown ? "opacity-100" : "translate-y-2 opacity-0",
-        )}
+        className="flex items-center justify-between gap-4 border-t border-line bg-white px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom),var(--badge-space))]"
       >
         <p className="min-w-0 leading-tight">
           <span className="block text-lg font-semibold whitespace-nowrap">{price}</span>

@@ -7,6 +7,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { inflateSync } from "node:zlib";
 import { ANON_KEY, OWNER, SERVICE_KEY, startLocalSupabase, tokenFor } from "../support/local-supabase.ts";
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -15,12 +16,13 @@ const SITE = 3298, DB = 54399;
 export const ORIGIN = `http://127.0.0.1:${SITE}`;
 
 /** What stands between the phone and the world. */
-export const world = { app: 0, site: "ok", db: "ok", script: "ok", asked: [] };
+export const world = { app: 0, site: "ok", db: "ok", script: "ok", slowStyle: 0, asked: [] };
 const opened = [];
 
 function gate(port, to, mode) {
   const sockets = new Set();
-  const server = http.createServer((q, r) => {
+  const server = http.createServer(async (q, r) => {
+    if (world.slowStyle && /\.css/.test(q.url)) await sleep(world.slowStyle);
     world.asked.push(`${port === DB ? "db" : "site"} ${q.url}`);
     const now = mode(q);
     if (now === "gone") { r.writeHead(404, { "content-type": "text/html" }); return r.end("<html>Not found</html>"); }
@@ -59,6 +61,33 @@ export async function startWorld() {
   return supabase;
 }
 
+/** How bright a PNG of the screen is on average, from 0 (black) to 255 (white). */
+export function light(base64) {
+  const b = Buffer.from(base64, "base64"), data = [];
+  let at = 8, w = 0, h = 0, c = 3;
+  while (at < b.length) {
+    const size = b.readUInt32BE(at), type = b.toString("latin1", at + 4, at + 8);
+    if (type === "IHDR") { w = b.readUInt32BE(at + 8); h = b.readUInt32BE(at + 12); c = b[at + 17] === 6 ? 4 : 3; }
+    if (type === "IDAT") data.push(b.subarray(at + 8, at + 8 + size));
+    at += 12 + size;
+  }
+  const raw = inflateSync(Buffer.concat(data)), line = w * c;
+  let before = Buffer.alloc(line), sum = 0, seen = 0;
+  for (let y = 0; y < h; y++) {
+    const filter = raw[y * (line + 1)], row = Buffer.from(raw.subarray(y * (line + 1) + 1, (y + 1) * (line + 1)));
+    for (let x = 0; x < line; x++) {
+      const a = x >= c ? row[x - c] : 0, u = before[x], d = x >= c ? before[x - c] : 0;
+      let v = 0;
+      if (filter === 1) v = a; else if (filter === 2) v = u; else if (filter === 3) v = (a + u) >> 1;
+      else if (filter === 4) { const e = a + u - d, pa = Math.abs(e - a), pb = Math.abs(e - u), pc = Math.abs(e - d); v = pa <= pb && pa <= pc ? a : pb <= pc ? u : d; }
+      row[x] = (row[x] + v) & 255;
+    }
+    if (y % 9 === 0) for (let x = 0; x < line; x += c * 7) { sum += (row[x] + row[x + 1] + row[x + 2]) / 3; seen++; }
+    before = row;
+  }
+  return Math.round(sum / seen);
+}
+
 /** What a person would say is on the screen. */
 const LOOK = `(() => {
   const shown = (e) => e && e.getClientRects().length > 0;
@@ -69,7 +98,7 @@ const LOOK = `(() => {
   if (location.pathname === "/sign-in" && shown(d.querySelector("[name=password]"))) return "sign in";
   if (main?.querySelector("[role=status] .animate-pulse, [data-skeleton]")) return "outline";
   if (main && text) return "page";
-  return text ? "other" : "white";
+  return text ? "other" : "nothing yet";
 })()`;
 
 export class Phone {
@@ -82,11 +111,15 @@ export class Phone {
     const phone = new Phone();
     phone.socket = new WebSocket(info.webSocketDebuggerUrl);
     await new Promise((r) => { phone.socket.onopen = r; });
-    phone.waiting = new Map(); phone.id = 0; phone.version = info.Browser; phone.loads = 0; phone.faults = [];
+    phone.waiting = new Map(); phone.id = 0; phone.version = info.Browser; phone.loads = 0; phone.faults = []; phone.frames = [];
     phone.socket.onmessage = ({ data }) => {
       const m = JSON.parse(data);
       if (m.id) { phone.waiting.get(m.id)?.(m); phone.waiting.delete(m.id); return; }
       if (m.method === "Page.frameNavigated" && m.sessionId === phone.session && !m.params.frame.parentId) phone.loads++;
+      if (m.method === "Page.screencastFrame") {
+        phone.frames.push([Date.now() - phone.at, m.params.data]);
+        phone.socket.send(JSON.stringify({ id: ++phone.id, method: "Page.screencastFrameAck", params: { sessionId: m.params.sessionId }, sessionId: m.sessionId }));
+      }
       if (m.method === "Runtime.exceptionThrown") phone.faults.push(m.params.exceptionDetails.exception?.description?.split("\n")[0]);
     };
     await phone.send("Target.setDiscoverTargets", { discover: true });
@@ -98,7 +131,7 @@ export class Phone {
     return Promise.race([new Promise((r) => this.waiting.set(id, (m) => r(m.result ?? { error: m.error }))), sleep(ms).then(() => ({ late: true }))]);
   }
   /** Closes the app, then taps its icon: nothing of it is open when the page is asked for. */
-  async launch(path = "/") {
+  async launch(path = "/", film = false) {
     const { targetInfos } = await this.send("Target.getTargets");
     const keep = (await this.send("Target.createTarget", { url: "about:blank" })).targetId;
     for (const t of targetInfos) if (t.type === "page") await this.send("Target.closeTarget", { targetId: t.targetId });
@@ -108,6 +141,7 @@ export class Phone {
     await this.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true }, this.session);
     await this.send("Page.addScriptToEvaluateOnNewDocument", { source: 'try{localStorage.getItem("storavid-language")||localStorage.setItem("storavid-language","fr")}catch(e){}' }, this.session);
     this.loads = 0; this.faults = []; world.asked = [];
+    if (film) { await this.film(); await sleep(300); this.frames = []; }
     this.at = Date.now();
     void this.send("Page.navigate", { url: ORIGIN + path }, this.session, 60_000);
   }
@@ -129,6 +163,8 @@ export class Phone {
   }
   tap(name) { return this.run(`(()=>{const b=[...document.querySelectorAll("button,a")].find(x=>${name}.test(x.textContent)&&x.getClientRects().length);b?.click();return !!b})()`); }
   offline(off) { return this.send("Network.emulateNetworkConditions", { offline: off, latency: 0, downloadThroughput: -1, uploadThroughput: -1 }, this.session); }
+  /** Films the screen: every picture Edge really draws, with its time. */
+  film() { this.frames = []; return this.send("Page.startScreencast", { format: "png", everyNthFrame: 1 }, this.session); }
   async picture(name) {
     const shot = await this.send("Page.captureScreenshot", { format: "png" }, this.session, 8000);
     if (shot.data && process.env.PICTURES) { mkdirSync(process.env.PICTURES, { recursive: true }); writeFileSync(join(process.env.PICTURES, `${name}.png`), Buffer.from(shot.data, "base64")); }

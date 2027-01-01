@@ -11,6 +11,10 @@ import { LanguageSelect } from "@/components/settings/language-select";
 import { PushSettings } from "@/components/settings/push-settings";
 import { supabaseEnabled } from "@/lib/supabase/env";
 import { getCurrentUser, type UserProfile } from "@/lib/user";
+import { isHidden } from "@/config/hidden";
+
+/** STORAVID sends no email about orders yet, so its switches are not shown. */
+const EMAILS_SENT: boolean = false;
 
 export const metadata = { title: "Settings" };
 
@@ -25,15 +29,12 @@ function Section({ title, description, children }: { title: string; description:
 
 const profile = (user: UserProfile) => (
   <Section title="Profile" description="Your personal details.">
-    <div className="mb-6 flex items-center gap-4"><Avatar name={user.fullName} className="size-14 text-base" /><Button variant="outline" size="sm" disabled><T>{"Change photo"}</T></Button></div>
+    <div className="mb-6 flex items-center gap-4"><Avatar name={user.fullName} className="size-14 text-base" /></div>
     <div className="grid gap-4 sm:grid-cols-2">
-      <div><Label htmlFor="name"><T>{"Full name"}</T></Label><Input id="name" defaultValue={user.fullName} /></div>
-      <div><Label htmlFor="email"><T>{"Email"}</T></Label><Input id="email" type="email" defaultValue={user.email} /></div>
+      <div><Label htmlFor="name"><T>{"Full name"}</T></Label><Input id="name" defaultValue={user.fullName} readOnly /></div>
+      <div><Label htmlFor="email"><T>{"Email"}</T></Label><Input id="email" type="email" defaultValue={user.email} readOnly /></div>
       <LanguageSelect />
-      <div><Label htmlFor="tz"><T>{"Timezone"}</T></Label><Select id="tz"><option><T>{"UTC+01:00 Casablanca"}</T></option><option><T>{"UTC+00:00 London"}</T></option><option><T>{"UTC-05:00 New York"}</T></option></Select></div>
     </div>
-    <Button className="mt-6" disabled><T>{"Save changes"}</T></Button>
-    <p className="mt-2 text-xs text-muted"><T>{"Editing your profile is not available yet."}</T></p>
   </Section>
 );
 
@@ -71,6 +72,7 @@ const notifications = (
   <Section title="New orders on this device" description="Free browser notifications.">
     <PushSettings />
   </Section>
+  {EMAILS_SENT && (
   <Section title="Email" description="Email notifications are not sent yet, so these cannot be changed.">
     <ul className="divide-y divide-line">
       {[
@@ -86,6 +88,7 @@ const notifications = (
       ))}
     </ul>
   </Section>
+  )}
   </div>
 );
 
@@ -93,11 +96,11 @@ export default async function SettingsPage() {
   const user = await getCurrentUser();
   return (
     <>
-      <PageHeader title="Settings" description="Manage your profile, brand kit, integrations and notifications." />
+      <PageHeader title="Settings" description="Your profile, language and notifications." />
       <Tabs items={[
         { id: "profile", label: "Profile", content: profile(user) },
-        { id: "brand", label: "Brand kit", content: brand },
-        { id: "integrations", label: "Integrations", content: integrations },
+        // Both only serve the AI tools, and come back with them.
+        ...(isHidden("/image-studio") ? [] : [{ id: "brand", label: "Brand kit", content: brand }, { id: "integrations", label: "Integrations", content: integrations }]),
         { id: "notifications", label: "Notifications", content: notifications },
       ]} />
     </>

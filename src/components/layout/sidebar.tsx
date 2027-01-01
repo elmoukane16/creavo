@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Coins, LogOut } from "lucide-react";
 import { useT } from "@/lib/i18n/use-t";
+import { isHidden } from "@/config/hidden";
 import { navGroups, ownerItem, type NavGroup } from "@/config/nav";
 import { useAccount } from "@/components/providers/account-provider";
 import { useUser } from "@/components/providers/user-provider";
@@ -28,7 +29,7 @@ export function SidebarContent({ collapsed = false, onNavigate }: { collapsed?: 
   const user = useUser();
   const prefetch = usePrefetch();
   const unread = useUnreadOrders();
-  const groups = account?.isOwner ? [...navGroups, owner] : navGroups;
+  const groups = account?.isOwner && !isHidden(ownerItem.href) ? [...navGroups, owner] : navGroups;
   const credits = account?.isOwner ? tr("Unlimited") : account ? formatNumber(account.balance ?? 0) : "—";
   const count = unread > 99 ? "99+" : unread;
   // Hidden from sight only: screen readers still read the labels of a collapsed menu.
@@ -88,11 +89,13 @@ export function SidebarContent({ collapsed = false, onNavigate }: { collapsed?: 
       </nav>
 
       <div className="shrink-0 space-y-0.5 border-t border-line px-2 pt-2 pb-2 max-sm:pb-[max(0.5rem,var(--badge-space))]">
-        <Link prefetch={prefetch} href="/billing" onClick={onNavigate} title={collapsed ? tr("Credits: {credits}", { credits }) : undefined} className={cn(row, idle)}>
-          <Coins aria-hidden />
-          <span className={label}>{tr("Credits")}</span>
-          <span className={cn("ml-auto font-semibold text-ink tabular-nums", label)}>{credits}</span>
-        </Link>
+        {!isHidden("/billing") && (
+          <Link prefetch={prefetch} href="/billing" onClick={onNavigate} title={collapsed ? tr("Credits: {credits}", { credits }) : undefined} className={cn(row, idle)}>
+            <Coins aria-hidden />
+            <span className={label}>{tr("Credits")}</span>
+            <span className={cn("ml-auto font-semibold text-ink tabular-nums", label)}>{credits}</span>
+          </Link>
+        )}
         <Link prefetch={prefetch} href="/settings" onClick={onNavigate} title={collapsed ? user.fullName : undefined} className="flex min-h-12 items-center gap-3 overflow-hidden whitespace-nowrap rounded-field px-1.5 transition-colors hover:bg-surface/50">
           <Avatar name={user.fullName} className="size-8 shrink-0 bg-cream" />
           <span className={cn("min-w-0 leading-tight", label)}>

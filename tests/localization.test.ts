@@ -96,3 +96,10 @@ test("orders: the closed tab, and the database's words for several products", ()
   assert.equal(orderItems(tr, "Lampe + 2 more"), "Lampe + 2 de plus");
   assert.equal(orderItems(tr, "Video"), "Video");
 });
+
+test("no whole sentence on an open merchant screen is left without French", () => {
+  const closed = /\/(shop|storefront|crm|ugc|video|studio|launch|owner|billing)\//;
+  const missing = files.filter((f) => /^src\/(app\/\(dashboard\)|components)\//.test(f) && !closed.test(f)).flatMap((f) =>
+    [...readFileSync(f, "utf8").matchAll(/"([A-Z][^"\n{}<>=]{2,140}[.!?…])"/g)].map((m) => m[1]).filter((text) => text !== "YouCan, Shopify…" && translate("fr", text) === text).map((text) => `${f}: ${text}`));
+  assert.deepEqual(missing, []);
+});

@@ -8,6 +8,7 @@ import { Avatar } from "@/components/shared/avatar";
 import { useUser } from "@/components/providers/user-provider";
 import { useAccount } from "@/components/providers/account-provider";
 import { signOut } from "./sign-out";
+import { isHidden } from "@/config/hidden";
 
 const itemClass = "flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm transition-colors hover:bg-cream/60";
 
@@ -37,7 +38,7 @@ export function ProfileMenu() {
           </div>
           <div className="py-1">
             <Link href="/settings" role="menuitem" onClick={close} className={itemClass}><Settings className="size-4 text-muted" /> {tr("Settings")}</Link>
-            <Link href="/billing" role="menuitem" onClick={close} className={itemClass}><CreditCard className="size-4 text-muted" /> {tr("Billing & credits")}</Link>
+            {!isHidden("/billing") && <Link href="/billing" role="menuitem" onClick={close} className={itemClass}><CreditCard className="size-4 text-muted" /> {tr("Billing & credits")}</Link>}
           </div>
           <div className="border-t border-line py-1">
             {account?.signedIn ? (

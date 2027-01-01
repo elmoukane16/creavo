@@ -162,7 +162,7 @@ export function OrdersView() {
       {error && orders && <p role="alert" className="rounded-field bg-danger-soft px-4 py-2.5 text-sm font-medium text-danger">{tr(error)} {tr("The list may be out of date.")} <button type="button" className="underline underline-offset-4" onClick={() => void refresh()}>{tr("Try again")}</button></p>}
 
       {orders === null ? (error ? (
-        <section role="alert" className={card}><Message bad title={tr("Could not load your orders")} text={tr(error)}><Button variant="outline" onClick={() => void refresh()}>{tr("Try again")}</Button></Message></section>
+        <section role="alert" className={card}><Message bad title={tr("Could not load your orders")} text={error.startsWith("Could not load") ? tr("Check your connection, then try again.") : tr(error)}><Button variant="outline" onClick={() => void refresh()}>{tr("Try again")}</Button></Message></section>
       ) : <div role="status" aria-label={tr("Loading orders")} className="space-y-5"><Skeleton className="hidden h-24 sm:block" /><Skeleton className="h-80" /></div>
       ) : orders.length === 0 ? (
         <section className={card}>

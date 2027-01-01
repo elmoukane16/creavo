@@ -25,11 +25,14 @@ export interface Sale { order: Order; channel: Channel; country: string; items: 
 export function toSales(orders: Order[], { products, pages, lines }: Sources): Sale[] {
   const product = new Map(products.map((p) => [p.id, p]));
   const page = new Map(pages.map((p) => [p.id, p.productId]));
+  // An order written by hand has a name only. When it is the name of exactly one product, it is an order for that product.
+  const named = Map.groupBy(products, (p) => p.name.trim().toLowerCase());
+  const idOf = (name: string) => { const found = named.get(name.trim().toLowerCase()); return found?.length === 1 ? found[0].id : ""; };
   const byOrder = Map.groupBy(lines, (l) => l.orderId);
   return orders.map((order) => {
     const own = byOrder.get(order.id);
-    const pageProduct = (order.pageId && page.get(order.pageId)) || "";
-    const items: Sold[] = own?.map((l) => ({ productId: l.productId ?? "", name: (l.productId && product.get(l.productId)?.name) || l.name, quantity: l.quantity, amount: l.unitPrice * l.quantity }))
+    const pageProduct = (order.pageId && page.get(order.pageId)) || idOf(order.productName ?? "");
+    const items: Sold[] = own?.map((l) => ({ productId: l.productId || idOf(l.name), name: (l.productId && product.get(l.productId)?.name) || l.name, quantity: l.quantity, amount: l.unitPrice * l.quantity }))
       ?? [{ productId: pageProduct, name: product.get(pageProduct)?.name || order.productName || "", quantity: order.items, amount: order.total }];
     const country = items.map((i) => product.get(i.productId)?.targetCountry).find(Boolean) ?? NO_COUNTRY;
     return { order, channel: channelOf(order), country, items };

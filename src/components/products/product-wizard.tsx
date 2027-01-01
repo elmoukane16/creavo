@@ -114,7 +114,7 @@ export function ProductWizard({ product }: { product?: Product }) {
         <CardContent className="p-5 sm:p-8">
           {errorKeys.length > 0 && step < 3 && (
             <p role="alert" className="mb-6 flex items-center gap-2 rounded-field bg-danger-soft px-3 py-2 text-sm text-danger">
-              <AlertCircle className="size-4 shrink-0" /> {tr("Please correct what is marked above to continue.")}
+              <AlertCircle className="size-4 shrink-0" /> {tr("Please correct what is marked below to continue.")}
             </p>
           )}
           {step === 0 && <ImagesStep draft={draft} errors={errors} set={set} />}

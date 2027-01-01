@@ -8,7 +8,7 @@ export default function NewProductPage() {
   return (
     <>
       <Breadcrumbs items={[{ label: "Products", href: "/products" }, { label: "Add product" }]} />
-      <PageHeader title="Add product" description="Four quick steps. Everything you enter here powers your AI tools." />
+      <PageHeader title="Add product" description="Four quick steps to a product you can sell in your shops and sales pages." />
       <ProductWizard />
     </>
   );

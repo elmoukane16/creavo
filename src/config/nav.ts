@@ -2,6 +2,7 @@ import {
   LayoutDashboard, Package, Clapperboard, Film, Globe, ImageIcon, PenLine,
   FileText, ShieldCheck, Store, ShoppingBag, Users, CreditCard, Settings, Rocket, Telescope, Images, BarChart3, type LucideIcon,
 } from "lucide-react";
+import { isHidden } from "./hidden.ts";
 
 export interface NavItem {
   label: string;
@@ -14,7 +15,7 @@ export interface NavGroup {
   items: NavItem[];
 }
 
-export const navGroups: NavGroup[] = [
+const everyGroup: NavGroup[] = [
   {
     items: [
       { label: "Dashboard", href: "/", icon: LayoutDashboard, description: "Overview of your orders, products and videos" },
@@ -43,6 +44,9 @@ export const navGroups: NavGroup[] = [
   },
 ];
 
+/** What the menu, the search and the phone bar show. */
+export const navGroups: NavGroup[] = everyGroup.map((g) => ({ ...g, items: g.items.filter((i) => !isHidden(i.href)) })).filter((g) => g.items.length > 0);
+
 /** Only listed for the owner account. The page and its data check that again on the server. */
 export const ownerItem: NavItem = { label: "AI usage", href: "/owner", icon: ShieldCheck, description: "AI use and cost" };
 
@@ -57,7 +61,7 @@ export const allNavItems = navGroups.flatMap((g) => g.items);
 /** The tab bar on phones, in order, with names short enough for the smallest screen. */
 export const phoneTabs = ([
   ["/", "Home", "Accueil"], ["/orders", "Orders", "Commandes"], ["/customers", "Customers", "Clients"],
-  ["/products", "Products", "Produits"], ["/ugc-studio", "Studio", "Studio"], ["/landing-pages", "Pages", "Pages"],
+  ["/products", "Products", "Produits"], ["/landing-pages", "Pages", "Pages"], ["/stores", "Shops", "Boutiques"],
 ] as const).map(([href, en, fr]) => ({ ...allNavItems.find((i) => i.href === href)!, tab: { en, fr } }));
 
 export function findNavItem(pathname: string) {

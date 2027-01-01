@@ -126,7 +126,7 @@ export function PageEditor({ id }: { id: string }) {
         <div className="space-y-4">
           <Card className="grid gap-4 p-5 sm:grid-cols-2">
             <div className="sm:col-span-2"><Label htmlFor="title">{tr("Title")}</Label><Input id="title" maxLength={120} value={page.title} onChange={(e) => change({ title: e.target.value })} /></div>
-            <div className="sm:col-span-2"><Label htmlFor="headline">{tr("Headline")}</Label><Input id="headline" maxLength={200} value={page.headline} onChange={(e) => change({ headline: e.target.value })} placeholder={tr("One line under the title")} /></div>
+            <div className="sm:col-span-2"><Label htmlFor="headline">{tr("Subtitle")}</Label><Input id="headline" maxLength={200} value={page.headline} onChange={(e) => change({ headline: e.target.value })} placeholder={tr("One line under the title")} /></div>
             <div className="sm:col-span-2"><Label htmlFor="slug">{tr("Page address (after /p/)")}</Label><Input id="slug" maxLength={80} value={page.slug} onChange={(e) => change({ slug: e.target.value.toLowerCase().replace(/\s+/g, "-") })} /></div>
             <div><Label htmlFor="price">{tr("Price ({currency})", { currency: page.currency })}</Label><Input id="price" type="number" min={0} step="0.01" value={page.price || ""} onChange={(e) => change({ price: Number(e.target.value) })} /></div>
             <div><Label htmlFor="compare">{tr("Crossed-out price")}</Label><Input id="compare" type="number" min={0} step="0.01" placeholder={tr("Optional")} value={page.compareAtPrice ?? ""} onChange={(e) => change({ compareAtPrice: e.target.value ? Number(e.target.value) : null })} /></div>

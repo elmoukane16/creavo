@@ -13,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/shared/empty-state";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Thumb } from "@/components/shared/thumb";
+import { isHidden } from "@/config/hidden";
 import { AiToolGrid } from "./ai-tool-grid";
 import { ProductHistory } from "./product-history";
 import { VariantsCard } from "./variants-card";
@@ -140,8 +141,11 @@ export function ProductWorkspace({ id }: { id: string }) {
 
       {supabaseEnabled && <div className="mt-6"><VariantsCard key={product.id} product={product} /></div>}
 
-      <div className="mt-10"><AiToolGrid productId={product.id} /></div>
-      <div className="mt-10"><ProductHistory productId={product.id} /></div>
+      {/* Both are about the AI tools, so they come back with them. */}
+      {!isHidden("/ugc-studio") && <>
+        <div className="mt-10"><AiToolGrid productId={product.id} /></div>
+        <div className="mt-10"><ProductHistory productId={product.id} /></div>
+      </>}
 
       <ConfirmDialog
         open={confirm} busy={busy} error={deleteError} title={tr("Delete this product?")}

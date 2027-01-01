@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { LanguageToggle } from "@/components/crm/language-toggle";
+import { Night } from "@/components/layout/night";
 import { PageLanguage } from "@/components/layout/page-language";
 import { useT } from "@/lib/i18n/use-t";
 import { Logo } from "@/components/layout/logo";
@@ -11,6 +12,7 @@ export function LegalDraft({ title, children }: { title: string; children: React
   const tr = useT();
   return (
     <main className="min-h-dvh px-5 pt-6 pb-[max(2.5rem,var(--badge-space))] sm:px-10 sm:pt-8">
+      <Night />
       <PageLanguage />
       <div className="flex items-center justify-between gap-4"><Logo className="w-fit" /><LanguageToggle /></div>
       <div className="mx-auto mt-14 max-w-2xl sm:mt-20">

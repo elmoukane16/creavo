@@ -3,7 +3,7 @@
  * It applies the real files in supabase/migrations to an in-process Postgres (PGlite), so table limits and
  * Row Level Security are the real ones. Only sign-in, file storage and the REST layer are imitated.
  */
-import { generateKeyPairSync, sign, verify } from "node:crypto";
+import { generateKeyPairSync, randomUUID, sign, verify } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { createServer, type IncomingMessage } from "node:http";
 import { PGlite, type Transaction } from "@electric-sql/pglite";
@@ -14,7 +14,8 @@ export const OWNER = { id: "00000000-0000-4000-8000-00000000000a", email: "owner
 export const MERCHANT = { id: "00000000-0000-4000-8000-00000000000b", email: "merchant@test.local" };
 /** Works only on this stand-in. */
 export const LOCAL_PASSWORD = "local-test-only";
-const USERS = [OWNER, MERCHANT];
+/** People who sign up during a test are added here, with their own password, and must open the link in their email first. */
+const USERS: { id: string; email: string; password?: string; confirmed?: boolean; user_metadata?: object }[] = [OWNER, MERCHANT];
 
 const PLATFORM = `
   create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
@@ -102,10 +103,20 @@ export async function startLocalSupabase(port = 0, upTo = "9999") {
       if (url.pathname === "/auth/v1/.well-known/jwks.json") return send(200, { keys: [JWK] });
       if (url.pathname === "/auth/v1/token") {
         const body = json();
-        const found = body.refresh_token ? USERS.find((u) => u.id === body.refresh_token) : USERS.find((u) => u.email === body.email && body.password === LOCAL_PASSWORD);
+        const found = body.refresh_token ? USERS.find((u) => u.id === body.refresh_token) : USERS.find((u) => u.email === body.email && body.password === (u.password ?? LOCAL_PASSWORD));
         if (!found) return send(400, { code: "invalid_credentials", message: "Invalid login credentials" });
+        if (found.confirmed === false) return send(400, { code: "email_not_confirmed", message: "Email not confirmed" });
         return send(200, { access_token: tokenFor(found.id, found.email), refresh_token: found.id, token_type: "bearer", expires_in: 86_400, expires_at: Math.floor(Date.now() / 1000) + 86_400, user: { ...found, aud: "authenticated", app_metadata: {}, user_metadata: {} } });
       }
+      if (url.pathname === "/auth/v1/signup") {
+        const body = json();
+        const person = { id: randomUUID(), email: String(body.email), password: String(body.password), confirmed: false, user_metadata: body.data ?? {} };
+        USERS.push(person);
+        await db.query("insert into auth.users (id, email) values ($1, $2)", [person.id, person.email]);
+        return send(200, { id: person.id, email: person.email, aud: "authenticated", confirmation_sent_at: new Date().toISOString(), app_metadata: {}, user_metadata: person.user_metadata, identities: [{ id: person.id }] });
+      }
+      // What opening the link in the email does.
+      if (url.pathname === "/test/confirm") { for (const u of USERS) if (u.email === url.searchParams.get("email")) u.confirmed = true; return send(200, {}); }
       if (url.pathname === "/auth/v1/user") return user ? send(200, { ...user, aud: "authenticated", app_metadata: {}, user_metadata: {} }) : send(401, { message: "Not signed in" });
       if (url.pathname === "/auth/v1/logout") return send(204);
 

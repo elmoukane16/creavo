@@ -198,9 +198,9 @@ export function OrderDetails({ order, storeName, otherOrders, mixed, next, focus
           </Select>
           {picked && picked !== status && (
             <div className="mt-2">
-              {paymentEffect(picked) && <p className="mb-2 text-[13px] text-muted">{paymentEffect(picked)}</p>}
+              {paymentEffect(picked) && <p className="mb-2 text-[13px] text-muted">{tr(paymentEffect(picked))}</p>}
               <div className="grid grid-cols-2 gap-2">
-                <Button className="min-h-11 whitespace-normal" disabled={busy} onClick={() => change(picked)}>{tr("Change to {picked}", { picked: capital(picked) })}</Button>
+                <Button className="min-h-11 whitespace-normal" disabled={busy} onClick={() => change(picked)}>{tr("Change to {picked}", { picked: tr(capital(picked)) })}</Button>
                 <Button variant="outline" className="min-h-11" disabled={busy} onClick={() => setPicked(null)}>{tr("Keep {status}", { status: tr(capital(status)) })}</Button>
               </div>
             </div>

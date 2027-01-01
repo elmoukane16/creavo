@@ -4,7 +4,7 @@
  * Rules checked in every case: a way out, or the app, within 8 seconds; never white or the logo for good; no chain of reloads.
  */
 import { fileURLToPath } from "node:url";
-import { Phone, sleep, startVersion, startWorld, stop, tell, world } from "./bench.mjs";
+import { light, Phone, sleep, startVersion, startWorld, stop, tell, world } from "./bench.mjs";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const results = [];
@@ -39,8 +39,18 @@ try {
   let seen = await open(6); check("first opening after the update, old worker and old cache in place", seen, phone.loads, at(seen, ["page"]) < 8);
   await sleep(1500); let now = await phone.workers();
   seen = await open(6); check("second opening", seen, phone.loads, at(seen, ["page"]) < 8 && seen.some(([, n]) => n === "logo"));
-  now = await phone.workers(); results.push(now.caches.join() === "storavid-files-2");
+  now = await phone.workers(); check("the old cache is gone and only the new one is left", [["0.0", now.caches.join() === "storavid-files-2" ? "page" : "nothing yet"]], 0, true);
   console.log("      after: ", JSON.stringify(now), "\n");
+
+  // Filmed: every picture Edge draws from the tap on the icon to the page, with and without a slow style file.
+  for (const slow of [0, 1500]) {
+    world.slowStyle = slow;
+    if (slow) { await phone.run(`caches.keys().then(l=>Promise.all(l.map(n=>caches.delete(n))))`); await phone.send("Network.clearBrowserCache", {}, phone.session); }
+    await phone.launch("/", true); await sleep(3500 + slow);
+    const brightest = Math.max(0, ...phone.frames.map(([, png]) => light(png))), fine = phone.frames.length > 2 && brightest < 110;
+    results.push(fine); console.log(`${fine ? "PASS" : "FAIL"}  no white flash${slow ? ", style file 1.5 s late" : ""}: brightest of ${phone.frames.length} pictures is ${brightest} of 255`);
+  }
+  world.slowStyle = 0; console.log("");
 
   console.log("2. A second update, with the old JavaScript files deleted");
   world.app = next; world.cut();

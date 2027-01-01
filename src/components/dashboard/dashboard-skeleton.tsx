@@ -1,19 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { Clapperboard, ImageIcon, Plus, Rocket, ShoppingBag } from "lucide-react";
+import { Clapperboard, FileText, ImageIcon, Plus, Rocket, ShoppingBag, Store } from "lucide-react";
+import { isHidden } from "@/config/hidden";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useT } from "@/lib/i18n/use-t";
 import { usePrefetch } from "@/lib/use-prefetch";
 import { cn } from "@/lib/utils";
 
 const actions = [
-  { label: "Launch a product", href: "/launch", icon: Rocket },
   { label: "Add product", href: "/products/new", icon: Plus },
+  { label: "Launch a product", href: "/launch", icon: Rocket },
+  { label: "View orders", href: "/orders", icon: ShoppingBag },
+  { label: "Landing Pages", href: "/landing-pages", icon: FileText },
+  { label: "My stores", href: "/stores", icon: Store },
   { label: "Create UGC video", href: "/ugc-studio", icon: Clapperboard },
   { label: "Create image ad", href: "/image-studio", icon: ImageIcon },
-  { label: "View orders", href: "/orders", icon: ShoppingBag },
-];
+].filter((a) => !isHidden(a.href));
 
 export function QuickActions() {
   const tr = useT();

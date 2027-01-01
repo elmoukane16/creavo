@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { LanguageToggle } from "@/components/crm/language-toggle";
+import { Night } from "@/components/layout/night";
 import { PageLanguage } from "@/components/layout/page-language";
 import { useT } from "@/lib/i18n/use-t";
 import { Logo } from "@/components/layout/logo";
@@ -18,6 +19,7 @@ export function AuthShell({ title, intro, children }: { title: string; intro: st
   const tr = useT();
   return (
     <main className={cn(playfair.variable, "melted flex min-h-dvh flex-col px-5 pt-6 pb-[max(1.5rem,var(--badge-space))] sm:px-10 sm:pt-8")}>
+      <Night />
       <PageLanguage />
       <div className="flex items-center justify-between gap-4"><Logo /><LanguageToggle /></div>
       <div className="mx-auto grid w-full max-w-md flex-1 content-center gap-7 py-10 lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_26rem] lg:items-center lg:gap-20">

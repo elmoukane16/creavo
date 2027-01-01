@@ -75,7 +75,7 @@ export function ShopBuilder({ storeId }: { storeId: string }) {
   const published = saved.status === "published";
   const productOf = (e: ShopEntry) => products.find((p) => p.id === e.productId);
   const onSale = entries.filter((e) => { const p = productOf(e); return p && !hiddenReason(p, e, store.currency); });
-  const outdated = published ? entries.filter((e) => { const p = productOf(e); return p && mediaPlan(e, p, !hiddenReason(p, e, store.currency)).changed; }) : [];
+  const outdated = published ? entries.filter((e) => { const p = productOf(e); return p && mediaPlan(e, p, !hiddenReason(p, e, store.currency)).make.length > 0; }) : [];
   const missing = missingToPublish(shop, store, onSale.length);
   const change = (patch: Partial<Storefront>) => { setShop({ ...shop, ...patch }); setNotice(""); };
 
@@ -192,7 +192,7 @@ export function ShopBuilder({ storeId }: { storeId: string }) {
           {published ? <Button variant="outline" disabled={busy} onClick={() => void unpublish()}>{tr("Close shop")}</Button> : <Button disabled={busy} onClick={() => void publish()}>{tr("Publish")}</Button>}
         </>}
       />
-      <div role="status">{(working || notice) && <p className="mb-4 rounded-field bg-cream p-3 text-sm">{working || tr(notice)}</p>}</div>
+      <div role="status">{(working || notice) && <p className="mb-4 rounded-field bg-cream p-3 text-sm">{tr(working) || tr(notice)}</p>}</div>
       {error && <p role="alert" className="mb-4 rounded-field bg-danger-soft p-3 text-sm text-danger">{tr(error)}</p>}
       {outdated.length > 0 && !busy && <p className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-field bg-cream p-3 text-sm text-ink">{outdated.length === 1 ? tr("1 product has photos that buyers do not see yet.") : tr("{n} products have photos that buyers do not see yet.", { n: outdated.length })} <Button size="sm" variant="outline" onClick={() => void updatePhotos()}><RefreshCw /> {tr("Update photos")}</Button></p>}
       {published ? (

@@ -8,6 +8,7 @@ import { currentLanguage, currentLocale } from "@/lib/language-store";
 import { useT } from "@/lib/i18n/use-t";
 import { Button } from "@/components/ui/button";
 import { DashboardLoading, QuickActions } from "./dashboard-skeleton";
+import { isHidden } from "@/config/hidden";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { ProductImage } from "@/components/products/product-image";
 import { useUser } from "@/components/providers/user-provider";
@@ -77,8 +78,8 @@ function Content({ data }: { data: DashboardData }) {
   const stats: Stat[] = [
     { label: "Total products", icon: Package, href: "/products", value: formatNumber(products.length), hint: tr("{n} active", { n: formatNumber(products.filter((p) => p.status === "active").length) }) },
     { label: "Total orders", icon: ShoppingBag, href: "/orders", value: formatNumber(orders.length), hint: !orders.length ? "None yet" : toFulfil ? `${formatNumber(toFulfil)} to fulfil` : "All handled", urgent: toFulfil > 0 },
-    { label: "Videos created", icon: Film, href: "/ugc-studio", value: formatNumber(videos), hint: projects === 1 ? tr("1 project") : projects ? tr("{n} projects", { n: projects }) : "No projects yet" },
   ];
+  if (!isHidden("/ugc-studio")) stats.push({ label: "Videos created", icon: Film, href: "/ugc-studio", value: formatNumber(videos), hint: projects === 1 ? tr("1 project") : projects ? tr("{n} projects", { n: projects }) : "No projects yet" });
   if (main) {
     stats.push({
       label: "Revenue", icon: Banknote, href: "/orders", value: headline(main.total, main.currency, mixed), full: money(main.total, main.currency, mixed),
@@ -91,10 +92,10 @@ function Content({ data }: { data: DashboardData }) {
       <Overview stats={stats} />
       <Performance orders={orders} mixed={mixed} published={data.pages.some((p) => p.status === "published")} />
       {orders.length > 0 && <OrderStages orders={orders} />}
-      <div className="grid gap-4 sm:gap-5 lg:grid-cols-2 xl:grid-cols-[1.35fr_1fr_1fr]">
+      <div className={cn("grid gap-4 sm:gap-5 lg:grid-cols-2", !isHidden("/ugc-studio") && "xl:grid-cols-[1.35fr_1fr_1fr]")}>
         <RecentOrders orders={orders} mixed={mixed} />
         <RecentProducts data={data} mixed={mixed} />
-        <RecentVideos data={data} />
+        {!isHidden("/ugc-studio") && <RecentVideos data={data} />}
       </div>
     </>
   );

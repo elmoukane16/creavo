@@ -51,6 +51,13 @@ test("an order with several products counts for each, and two variants count onc
   assert.deepEqual(rows.map((r) => [r.label, r.orders, r.units, r.expected[0].amount, r.deliveryRate]), [["Gone", 1, 1, 100, 1], ["Lampe", 1, 3, 300, 1]]);
 });
 
+test("an order written by hand is counted with the product it names, and a name two products share is not guessed", () => {
+  const sales = toSales([order({ pageId: "g1", productName: "Robe" }), order({ productName: " robe " }), order({ productName: "Autre" })], sources);
+  assert.deepEqual(groupSales(sales, "product").map((g) => [g.label, g.orders]), [["Robe", 2], ["Autre", 1]]);
+  const twins = { ...sources, products: [...sources.products, { id: "p3", name: "Robe", targetCountry: "Mali" }] };
+  assert.equal(groupSales(toSales([order({ productName: "Robe" })], twins), "product")[0].key, "name:robe");
+});
+
 test("periods include both ends, and quiet days are kept", () => {
   assert.deepEqual(periodOf(7, "2027-01-07"), { from: "2027-01-01", to: "2027-01-07" });
   const sales = toSales(["2026-12-31", "2027-01-01", "2027-01-07"].map((orderedOn) => order({ orderedOn })), sources);

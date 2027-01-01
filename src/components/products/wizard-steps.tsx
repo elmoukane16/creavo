@@ -26,7 +26,7 @@ export function ImagesStep({ draft, errors, set }: StepProps) {
   return (
     <div>
       <h2 className="text-lg font-semibold tracking-tight">{tr("Product images")}</h2>
-      <p className="mb-6 mt-1 text-sm text-muted">{tr("Clear photos on a plain background give the AI studios the best results. The first image is your main image.")}</p>
+      <p className="mb-6 mt-1 text-sm text-muted">{tr("Clear photos on a plain background give the best results. The first image is your main image.")}</p>
       <ImageUploader value={draft.images} onChange={(v) => set("images", v)} error={errors.images} />
     </div>
   );

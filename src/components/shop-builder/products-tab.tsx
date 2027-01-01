@@ -26,7 +26,7 @@ export function ProductsTab({ products, entries, pages, currency, busy, onAdd, o
     <div className="space-y-4">
       <Card className="p-5">
         <h2 className="mb-3 text-sm font-semibold">{tr("Add a product")}</h2>
-        {rest.length === 0 ? <p className="text-sm text-muted">{products.length ? tr("Every product is already in this shop.") : tr("You have no products yet.")} <Link href="/launch" className="underline underline-offset-2">{tr("Launch a product")}</Link></p> : (
+        {rest.length === 0 ? <p className="text-sm text-muted">{products.length ? tr("Every product is already in this shop.") : tr("You have no products yet.")} <Link href="/products/new" className="underline underline-offset-2">{tr("Add product")}</Link></p> : (
           <div className="flex flex-col gap-3 sm:flex-row">
             <Select aria-label={tr("Product to add")} value={pick?.id ?? ""} onChange={(e) => setChosen(e.target.value)}>{rest.map((p) => <option key={p.id} value={p.id}>{p.name} · {formatCurrency(p.price, p.currency)}</option>)}</Select>
             <Button type="button" disabled={busy || !pick} onClick={() => pick && onAdd(pick)}><Plus /> {tr("Add")}</Button>
