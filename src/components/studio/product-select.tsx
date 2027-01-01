@@ -23,10 +23,10 @@ function Inner({ label }: { label: string }) {
   const router = useRouter();
 
   if (loading) return <Skeleton className="h-24" />;
-  if (error) return <p role="alert" className="rounded-lg bg-accent-soft p-3 text-sm text-accent-ink">{error}</p>;
+  if (error) return <p role="alert" className="rounded-field bg-danger-soft p-3 text-sm text-danger">{error}</p>;
   if (!products || products.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-line bg-cream/40 p-5 text-center">
+      <div className="rounded-card border border-dashed border-line bg-cream/40 p-5 text-center">
         <p className="text-sm font-medium">Create a product first</p>
         <p className="mx-auto mt-1 max-w-xs text-xs text-muted">STORAVID tools work from a saved product profile, so everything you generate stays on-brand.</p>
         <Button asChild size="sm" variant="accent" className="mt-4"><Link href="/products/new"><Plus /> Add product</Link></Button>
@@ -43,7 +43,7 @@ function Inner({ label }: { label: string }) {
       <Select id="product-select" name="product" value={selected.id} onChange={(e) => router.replace(`${pathname}?product=${encodeURIComponent(e.target.value)}`, { scroll: false })}>
         {products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
       </Select>
-      <Link href={`/products/${selected.id}`} className="mt-3 flex items-center gap-3 rounded-lg bg-cream/60 p-3 transition-colors hover:bg-cream">
+      <Link href={`/products/${selected.id}`} className="mt-3 flex items-center gap-3 rounded-field bg-cream/60 p-3 transition-colors hover:bg-cream">
         <ProductImage product={selected} className="size-12 shrink-0 rounded-md" />
         <span className="min-w-0 text-xs text-muted">
           <span className="block truncate text-sm font-medium text-ink">{selected.name}</span>

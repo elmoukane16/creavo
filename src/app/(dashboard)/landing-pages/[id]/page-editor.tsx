@@ -108,8 +108,8 @@ export function PageEditor({ id }: { id: string }) {
         </>}
       />
 
-      {error && <p role="alert" className="mb-4 rounded-lg bg-accent-soft p-3 text-sm text-accent-ink">{error}</p>}
-      {notice && <p role="status" className="mb-4 rounded-lg bg-cream p-3 text-sm">{notice}</p>}
+      {error && <p role="alert" className="mb-4 rounded-field bg-danger-soft p-3 text-sm text-danger">{error}</p>}
+      {notice && <p role="status" className="mb-4 rounded-field bg-cream p-3 text-sm">{notice}</p>}
       {published && (
         <Card className="mb-6 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="min-w-0 truncate text-sm font-medium">{typeof window === "undefined" ? "" : window.location.origin}/p/{page.slug}</p>
@@ -155,7 +155,7 @@ export function PageEditor({ id }: { id: string }) {
 
         <div>
           <h2 className="mb-3 text-sm font-semibold">Preview</h2>
-          <div className="max-h-[80dvh] overflow-y-auto rounded-xl border border-line">
+          <div className="max-h-[80dvh] overflow-y-auto rounded-card border border-line">
             <PageView page={draft} images={images} storeName={stores?.find((s) => s.id === page.storeId)?.name}>
               <CheckoutForm slug={page.slug} price={page.price} currency={page.currency} language={page.language} preview />
             </PageView>

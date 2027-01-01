@@ -20,7 +20,7 @@ import { today, useCrm } from "./use-crm";
 export type Save = (action: () => Promise<void>, done: string) => Promise<boolean>;
 
 const title = "text-base font-semibold";
-const chip = "min-h-11 rounded-lg border px-3.5 text-sm font-medium";
+const chip = "min-h-11 rounded-field border px-3.5 text-sm font-medium";
 
 export function FollowUpCard({ customer: c, busy, onPlan, onDone }: { customer: CrmCustomer; busy: boolean; onPlan: (on: string, note: string) => Promise<boolean>; onDone: () => void }) {
   const { t, date } = useCrm();
@@ -76,9 +76,9 @@ export function TagsCard({ customer: c, groups, suggestions, busy, onTags }: { c
       {c.tags.length === 0 ? <p className="mt-2 text-sm text-muted">{t.noTags}</p> : (
         <ul className="mt-3 flex flex-wrap gap-2">
           {c.tags.map((tag) => (
-            <li key={tag} className="flex max-w-full items-center rounded-lg bg-cream pl-3 text-sm font-medium">
+            <li key={tag} className="flex max-w-full items-center rounded-field bg-cream pl-3 text-sm font-medium">
               <span className="truncate">{tag}</span>
-              <button type="button" aria-label={t.removeTag(tag)} disabled={busy} onClick={() => void onTags(c.tags.filter((x) => x !== tag))} className="grid size-9 shrink-0 place-items-center rounded-lg text-muted hover:text-ink pointer-coarse:size-11"><X className="size-4" /></button>
+              <button type="button" aria-label={t.removeTag(tag)} disabled={busy} onClick={() => void onTags(c.tags.filter((x) => x !== tag))} className="grid size-9 shrink-0 place-items-center rounded-field text-muted hover:text-ink pointer-coarse:size-11"><X className="size-4" /></button>
             </li>
           ))}
         </ul>
@@ -89,7 +89,7 @@ export function TagsCard({ customer: c, groups, suggestions, busy, onTags }: { c
             <Input value={text} maxLength={30} onChange={(e) => setText(e.target.value)} placeholder={t.addTag} aria-label={t.addTag} className="h-11 min-w-0" />
             <Button type="submit" variant="outline" className="h-11 shrink-0" disabled={busy || !text.trim()}><Plus /> {t.addTagButton}</Button>
           </form>
-          {offered.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{offered.map((s) => <button key={s} type="button" aria-label={t.suggest(s)} disabled={busy} onClick={() => void add(s)} className="inline-flex min-h-9 max-w-full items-center gap-1 rounded-lg border border-dashed border-muted/60 px-3 text-sm text-muted hover:border-ink hover:text-ink pointer-coarse:min-h-11"><Plus className="size-3.5 shrink-0" /><span className="truncate">{s}</span></button>)}</div>}
+          {offered.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{offered.map((s) => <button key={s} type="button" aria-label={t.suggest(s)} disabled={busy} onClick={() => void add(s)} className="inline-flex min-h-9 max-w-full items-center gap-1 rounded-field border border-dashed border-muted/60 px-3 text-sm text-muted hover:border-field-line hover:text-ink pointer-coarse:min-h-11"><Plus className="size-3.5 shrink-0" /><span className="truncate">{s}</span></button>)}</div>}
         </>
       )}
       {groups.length > 0 && <><h3 className="mt-5 text-xs text-muted">{t.groups}</h3><p className="mt-2 flex flex-wrap gap-1.5">{groups.map((g) => <Badge key={g} tone="neutral">{g}</Badge>)}</p></>}
@@ -115,7 +115,7 @@ export function HistoryCard({ notes, busy, onAdd, onDelete }: { notes: CustomerN
       </form>
       {notes.length > 0 && (
         <div className="mt-5 flex gap-2">
-          {([[false, t.history.all], [true, t.history.followUps]] as const).map(([value, label]) => <button key={label} type="button" aria-pressed={only === value} onClick={() => setOnly(value)} className={cn("min-h-9 rounded-lg px-3 text-sm font-medium pointer-coarse:min-h-11", only === value ? "bg-cream text-ink" : "text-muted")}>{label}</button>)}
+          {([[false, t.history.all], [true, t.history.followUps]] as const).map(([value, label]) => <button key={label} type="button" aria-pressed={only === value} onClick={() => setOnly(value)} className={cn("min-h-9 rounded-field px-3 text-sm font-medium pointer-coarse:min-h-11", only === value ? "bg-cream text-ink" : "text-muted")}>{label}</button>)}
         </div>
       )}
       {shown.length === 0 ? <p className="mt-4 text-sm text-muted">{only ? t.history.noFollowUps : t.history.none}</p> : (

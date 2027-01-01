@@ -19,7 +19,7 @@ import { cn, formatDate, formatNumber } from "@/lib/utils";
 import { NEW_ORDERS_EVENT } from "@/components/layout/notifications-menu";
 import { BarSeries } from "./bar-series";
 
-const card = "min-w-0 rounded-xl border border-line bg-surface shadow-xs";
+const card = "min-w-0 rounded-card border border-line bg-surface shadow-xs";
 /** From a billion up the full amount no longer fits a card, so it is shortened; the full one is in the tooltip. */
 const headline = (value: number, currency: string, mixed: boolean) => value < 1e9 ? money(value, currency, mixed)
   : formatAmount(value, currency, "en-US", { code: true, compact: true });
@@ -50,8 +50,8 @@ export function DashboardView() {
           <Link
             key={a.href} href={a.href}
             className={cn(
-              "inline-flex min-h-12 items-center justify-center gap-1.5 rounded-lg border px-1.5 text-xs font-medium whitespace-nowrap min-[360px]:gap-2 min-[360px]:px-2 min-[360px]:text-[13px] transition-colors sm:min-h-[42px] sm:px-4 sm:text-sm",
-              i === 0 ? "col-span-2 border-accent bg-accent text-on-accent hover:brightness-90" : "border-line bg-surface hover:border-ink",
+              "inline-flex min-h-12 items-center justify-center gap-1.5 rounded-field border px-1.5 text-xs font-medium whitespace-nowrap min-[360px]:gap-2 min-[360px]:px-2 min-[360px]:text-[13px] transition-colors sm:min-h-[42px] sm:px-4 sm:text-sm",
+              i === 0 ? "col-span-2 border-accent bg-accent text-on-accent hover:bg-accent-hover" : "border-line bg-surface hover:border-field-line",
             )}
           >
             <a.icon className={cn("size-[18px] shrink-0", i > 0 && "text-accent-ink")} /> {a.label}
@@ -127,9 +127,9 @@ interface Stat { label: string; icon: LucideIcon; href: string; value: string; h
 /** One panel split by hairlines. The 1px gaps over a line-coloured background draw them at any column count. */
 function Overview({ stats }: { stats: Stat[] }) {
   return (
-    <section aria-label="Overview" className={cn("grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line shadow-xs", stats.length === 4 ? "lg:grid-cols-4" : "sm:grid-cols-3")}>
+    <section aria-label="Overview" className={cn("grid grid-cols-2 gap-px overflow-hidden rounded-card border border-line bg-line shadow-xs", stats.length === 4 ? "lg:grid-cols-4" : "sm:grid-cols-3")}>
       {stats.map((s, i) => (
-        <Link key={s.label} href={s.href} className={cn("min-w-0 bg-surface px-4 py-3.5 transition-colors hover:bg-canvas sm:px-5 sm:py-5", stats.length === 3 && i === 2 && "col-span-2 sm:col-span-1")}>
+        <Link key={s.label} href={s.href} className={cn("min-w-0 bg-surface px-4 py-3.5 transition-colors hover:bg-cream/50 sm:px-5 sm:py-5", stats.length === 3 && i === 2 && "col-span-2 sm:col-span-1")}>
           <span className="flex items-center justify-between text-sm font-medium text-muted">{s.label}<s.icon className="hidden size-[18px] sm:block" /></span>
           <span title={s.full} className="mt-1 block truncate text-[clamp(1.0625rem,5.4vw,1.5rem)] leading-tight font-semibold tracking-tight tabular-nums sm:mt-2 sm:text-[28px]">{s.value}</span>
           <span className={cn("mt-0.5 block text-[13px]", s.urgent ? "font-semibold text-accent-ink" : "text-muted")}>{s.hint}</span>
@@ -161,7 +161,7 @@ function Performance({ orders, mixed, published }: { orders: Order[]; mixed: boo
     <section aria-labelledby="performance" className="space-y-4 pt-1">
       <div className="flex items-center justify-between gap-2 sm:gap-4">
         <h2 id="performance" className="font-semibold tracking-tight">Performance</h2>
-        <div role="group" aria-label="Date range" className="flex rounded-lg bg-line/80 p-[3px]">
+        <div role="group" aria-label="Date range" className="flex rounded-field bg-line/80 p-[3px]">
           {RANGES.map((r) => (
             <button
               key={r} type="button" aria-pressed={r === range} onClick={() => setRange(r)}
@@ -258,7 +258,7 @@ function Panel({ title, link, className, children }: { title: string; link?: { l
   );
 }
 
-const line = "flex items-center gap-3 px-5 py-2.5 text-sm transition-colors hover:bg-canvas";
+const line = "flex items-center gap-3 px-5 py-2.5 text-sm transition-colors hover:bg-cream/50";
 
 function RecentOrders({ orders, mixed }: { orders: Order[]; mixed: boolean }) {
   return (
@@ -297,7 +297,7 @@ function RecentProducts({ data: { products }, mixed }: { data: DashboardData; mi
           {products.slice(0, 5).map((p, i) => (
             <li key={p.id}>
               <Link href={`/products/${p.id}`} className={line}>
-                <ProductImage product={p} seed={i} className="size-10 shrink-0 rounded-lg" />
+                <ProductImage product={p} seed={i} className="size-10 shrink-0 rounded-field" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{p.name}</span>
                   <span className="block truncate text-[13px] text-muted">{money(p.price, p.currency, mixed)}{p.isDemo ? ", sample" : ""}</span>
@@ -338,7 +338,7 @@ function RecentVideos({ data }: { data: DashboardData }) {
           {videos.map((v) => (
             <li key={v.id}>
               <Link href={v.href} className={line}>
-                <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-canvas text-muted"><Film className="size-[18px]" /></span>
+                <span className="grid size-10 shrink-0 place-items-center rounded-field bg-canvas text-muted"><Film className="size-[18px]" /></span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{v.title}</span>
                   <span className="block truncate text-[13px] text-muted">{v.product}, {v.kind}</span>

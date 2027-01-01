@@ -30,9 +30,9 @@ export function VoicePanel({ creators, draft, onChange }: { creators: AiCreator[
       </div>
 
       {!creator ? (
-        <p className="flex items-start gap-2 rounded-lg bg-cream/60 p-3 text-sm text-muted"><Info className="mt-0.5 size-4 shrink-0" /> Choose a creator to see the voices available for {langLabel}.</p>
+        <p className="flex items-start gap-2 rounded-field bg-cream/60 p-3 text-sm text-muted"><Info className="mt-0.5 size-4 shrink-0" /> Choose a creator to see the voices available for {langLabel}.</p>
       ) : available.length === 0 && !creator.voiceAvailable ? (
-        <p role="status" className="rounded-lg bg-accent-soft p-3 text-sm text-accent-ink">{creator.name} has no voice available. Pick another creator.</p>
+        <p role="status" className="rounded-field bg-accent-soft p-3 text-sm text-accent-ink">{creator.name} has no voice available. Pick another creator.</p>
       ) : (
         <>
           <div>
@@ -40,7 +40,7 @@ export function VoicePanel({ creators, draft, onChange }: { creators: AiCreator[
             <ChoiceChips label="Voice gender" value={draft.voiceGender} onChange={(voiceGender) => onChange({ voiceGender })} options={[{ value: "female", label: "Female" }, { value: "male", label: "Male" }]} />
           </div>
           {available.length === 0 ? (
-            <p role="status" className="rounded-lg bg-accent-soft p-3 text-sm text-accent-ink">No {draft.voiceGender} voice is available for {langLabel} with {creator.name}. Try the other voice gender or another creator.</p>
+            <p role="status" className="rounded-field bg-accent-soft p-3 text-sm text-accent-ink">No {draft.voiceGender} voice is available for {langLabel} with {creator.name}. Try the other voice gender or another creator.</p>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2">
               <div>

@@ -116,6 +116,11 @@ html:has([data-storefront-page]) {
     var(--paper);
 }
 
+/* A faint light under the top bar, behind the page title. It ends before tables and forms begin. */
+@utility header-halo {
+  background: radial-gradient(38rem 9rem at 82% 0, var(--glow-soft), transparent 100%) 0 4rem / 100% 10rem no-repeat;
+}
+
 /* The one key word of a large title. */
 @utility text-glow {
   background: linear-gradient(95deg, var(--title-from), var(--accent) 72%);

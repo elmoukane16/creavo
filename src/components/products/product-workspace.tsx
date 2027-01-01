@@ -65,7 +65,7 @@ export function ProductWorkspace({ id }: { id: string }) {
       <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="break-words text-2xl font-semibold tracking-tight sm:text-[28px]">{product.name}</h1>
+            <h1 className="break-words text-3xl font-semibold leading-tight tracking-[-0.035em] sm:text-4xl">{product.name}</h1>
             <StatusBadge status={product.status} />
             {product.isDemo && <Badge tone="accent">Demo</Badge>}
           </div>
@@ -81,7 +81,7 @@ export function ProductWorkspace({ id }: { id: string }) {
         <Card className="overflow-hidden p-4">
           {hero ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={hero.url} alt={product.name} className="aspect-square w-full rounded-lg bg-cream object-cover" />
+            <img src={hero.url} alt={product.name} className="aspect-square w-full rounded-field bg-cream object-cover" />
           ) : (
             <Thumb className="aspect-square w-full" label="No product image" />
           )}
@@ -89,7 +89,7 @@ export function ProductWorkspace({ id }: { id: string }) {
             <ul className="mt-3 grid grid-cols-5 gap-2 sm:grid-cols-6">
               {product.images.map((img, i) => (
                 <li key={img.id}>
-                  <button onClick={() => setActive(i)} aria-label={`Show image ${i + 1}`} aria-pressed={i === active} className={cn("block w-full overflow-hidden rounded-lg border-2", i === active ? "border-accent" : "border-transparent")}>
+                  <button onClick={() => setActive(i)} aria-label={`Show image ${i + 1}`} aria-pressed={i === active} className={cn("block w-full overflow-hidden rounded-field border-2", i === active ? "border-accent" : "border-transparent")}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={img.url} alt="" className="aspect-square w-full object-cover" />
                   </button>

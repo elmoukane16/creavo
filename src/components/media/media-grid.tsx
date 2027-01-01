@@ -13,10 +13,10 @@ export function MediaGrid({ items, onOpen, picked }: { items: MediaItem[]; onOpe
         return (
           <li key={m.id}>
             <button type="button" onClick={() => onOpen(m)} aria-pressed={picked ? on : undefined} aria-label={picked ? m.name : `Open ${m.name}`}
-              className={cn("block w-full overflow-hidden rounded-lg border bg-white text-left transition-colors", on ? "border-accent ring-2 ring-accent" : "border-line hover:border-ink")}>
+              className={cn("block w-full overflow-hidden rounded-field border bg-surface text-left transition-colors", on ? "border-accent ring-2 ring-accent" : "border-line hover:border-field-line")}>
               <span className="relative grid aspect-square place-items-center bg-cream">
                 {m.thumbUrl ? <img src={m.thumbUrl} alt="" loading="lazy" className="size-full object-contain" /> : m.kind === "video" ? <Film className="size-8 text-muted" /> : <ImageIcon className="size-8 text-muted" />}
-                {m.kind === "video" && <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-ink/80 px-2 py-0.5 text-xs text-white"><Play className="size-3" />{m.seconds === null ? "Video" : `${Math.round(m.seconds)} s`}</span>}
+                {m.kind === "video" && <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-ink/80 px-2 py-0.5 text-xs text-paper"><Play className="size-3" />{m.seconds === null ? "Video" : `${Math.round(m.seconds)} s`}</span>}
               </span>
               <span className="block truncate px-3 py-2 text-xs">{m.name}</span>
             </button>

@@ -121,7 +121,7 @@ export function CustomerProfile({ id }: { id: string }) {
     <div lang={language}>
       {back}
       <header className="mb-4">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5"><h1 className="min-w-0 break-words text-2xl font-semibold tracking-tight sm:text-[28px]">{c.name}</h1><StatusPill stats={stats} /></div>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5"><h1 className="min-w-0 break-words text-3xl font-semibold leading-tight tracking-[-0.035em] sm:text-4xl">{c.name}</h1><StatusPill stats={stats} /></div>
         <p className="mt-1 text-sm text-muted">{c.phone} · {t.since(date(c.createdAt))}</p>
       </header>
       <div className="mb-4 grid grid-cols-2 gap-2 sm:flex">
@@ -130,7 +130,7 @@ export function CustomerProfile({ id }: { id: string }) {
       </div>
       {/* Stays in sight on phones, wherever in the page the change was made. */}
       <div className="sticky top-18 z-20">
-        {message && <p role={message.bad ? "alert" : "status"} className={cn("mb-4 rounded-lg px-4 py-3 text-sm font-medium shadow-sm", message.bad ? "bg-accent-soft text-accent-ink" : "bg-ink text-paper")}>{message.text}</p>}
+        {message && <p role={message.bad ? "alert" : "status"} className={cn("mb-4 rounded-field px-4 py-3 text-sm font-medium shadow-sm", message.bad ? "bg-accent-soft text-accent-ink" : "bg-ink text-paper")}>{message.text}</p>}
       </div>
 
       <dl className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">

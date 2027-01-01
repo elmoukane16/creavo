@@ -111,7 +111,7 @@ export function ProductWizard({ product }: { product?: Product }) {
       <Card>
         <CardContent className="p-5 sm:p-8">
           {errorKeys.length > 0 && step < 3 && (
-            <p role="alert" className="mb-6 flex items-center gap-2 rounded-lg bg-accent-soft px-3 py-2 text-sm text-accent-ink">
+            <p role="alert" className="mb-6 flex items-center gap-2 rounded-field bg-danger-soft px-3 py-2 text-sm text-danger">
               <AlertCircle className="size-4 shrink-0" /> Please fix the highlighted field{errorKeys.length > 1 ? "s" : ""} to continue.
             </p>
           )}
@@ -119,7 +119,7 @@ export function ProductWizard({ product }: { product?: Product }) {
           {step === 1 && <InformationStep draft={draft} errors={errors} set={set} saved={product} />}
           {step === 2 && <MarketStep draft={draft} errors={errors} set={set} />}
           {step === 3 && <ReviewStep draft={draft} set={set} goTo={goTo} />}
-          {saveError && <p role="alert" className="mt-6 rounded-lg bg-accent-soft px-3 py-2 text-sm text-accent-ink">{saveError}</p>}
+          {saveError && <p role="alert" className="mt-6 rounded-field bg-danger-soft px-3 py-2 text-sm text-danger">{saveError}</p>}
         </CardContent>
       </Card>
 

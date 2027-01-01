@@ -77,7 +77,7 @@ export function StartStep({ draft, errors, set, available, analyzing, aiError, o
                 <FormField id="notes" label="Facts about the product" hint={`Optional · ${notes.length}/${MAX_NOTES}`}>
                   <Textarea id="notes" rows={3} maxLength={MAX_NOTES} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="e.g. Stainless steel, 500 ml, comes with a lid" />
                 </FormField>
-                <div className="rounded-xl border border-line bg-cream/40 p-4">
+                <div className="rounded-card border border-line bg-cream/40 p-4">
                   <h3 className="text-sm font-semibold">Before you send anything to Google</h3>
                   <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm">{CONSENT_POINTS.map((p) => <li key={p}>{p}</li>)}</ul>
                   <p className="mt-2 text-sm"><a href={GOOGLE_TERMS_URL} target="_blank" rel="noreferrer" className="font-medium underline underline-offset-2">Read Google&apos;s terms</a></p>
@@ -86,7 +86,7 @@ export function StartStep({ draft, errors, set, available, analyzing, aiError, o
                     {CONSENT_LABEL}
                   </label>
                 </div>
-                {aiError && <p role="alert" className="rounded-lg bg-accent-soft px-3 py-2 text-sm text-accent-ink">{aiError}</p>}
+                {aiError && <p role="alert" className="rounded-field bg-danger-soft px-3 py-2 text-sm text-danger">{aiError}</p>}
                 <div className="flex flex-col gap-3 sm:flex-row">
                   <Button type="button" disabled={!consent || analyzing} onClick={() => onAnalyze(notes)}>
                     {analyzing ? <Loader2 className="animate-spin" /> : <Sparkles />} {analyzing ? "Analysing your photos…" : "Analyse with AI"}

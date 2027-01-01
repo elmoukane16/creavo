@@ -62,7 +62,7 @@ function Details({ item, folders, products, onClose, onSaved, onDelete }: {
   const facts = [ORIGINS.find((o) => o.id === item.origin)!.label, sizeText(item.sizeBytes), item.width && `${item.width} × ${item.height}`, item.seconds !== null && `${item.seconds} seconds`, `added ${formatDate(item.createdAt)}`].filter(Boolean);
   return (
     <Dialog open title={item.name} onClose={onClose}>
-      <div className="grid max-h-[45dvh] min-h-40 place-items-center overflow-hidden rounded-lg bg-cream">
+      <div className="grid max-h-[45dvh] min-h-40 place-items-center overflow-hidden rounded-field bg-cream">
         {!url ? (problem ? null : <Loader2 className="size-6 animate-spin text-muted" aria-label="Loading" />)
           : item.kind === "video" ? <video src={url} controls playsInline className="max-h-[45dvh] w-full" onError={() => setProblem("This browser cannot play the video. You can still download it.")} />
           : <img src={url} alt={item.name} className="max-h-[45dvh] object-contain" />}
@@ -75,7 +75,7 @@ function Details({ item, folders, products, onClose, onSaved, onDelete }: {
         <FormField id="media-product" label="Product">
           <Select id="media-product" value={productId} onChange={(e) => setProductId(e.target.value)}><option value="">No product</option>{products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select>
         </FormField>
-        {problem && <p role="alert" className="text-sm text-accent-ink sm:col-span-2">{problem}</p>}
+        {problem && <p role="alert" className="text-sm text-danger sm:col-span-2">{problem}</p>}
         <div className="flex flex-wrap gap-2 sm:col-span-2">
           <Button type="submit" disabled={busy}>{busy && <Loader2 className="animate-spin" />} Save</Button>
           <Button type="button" variant="outline" onClick={() => void download()}><Download /> Download</Button>

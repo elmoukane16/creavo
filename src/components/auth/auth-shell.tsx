@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Logo } from "@/components/layout/logo";
-import { GlowTitle } from "./glow-title";
+import { GlowTitle } from "@/components/shared/glow-title";
 
 export function AuthShell({ title, intro, children }: { title: string; intro: string; children: React.ReactNode }) {
   return (

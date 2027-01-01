@@ -22,7 +22,7 @@ function Picture({ label, hint, path, busy, onPick, onClear }: { label: string; 
     <div>
       <p className="mb-1.5 text-sm font-medium">{label}</p>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      {path && <img src={mediaUrl(path)} alt="" className="mb-2 h-24 max-w-full rounded-lg border border-line object-contain" />}
+      {path && <img src={mediaUrl(path)} alt="" className="mb-2 h-24 max-w-full rounded-field border border-line object-contain" />}
       <div className="flex gap-2">
         <Button type="button" variant="outline" size="sm" disabled={busy} aria-label={`${path ? "Replace" : "Choose"} ${label.toLowerCase()}`} onClick={() => input.current?.click()}><ImagePlus /> {path ? "Replace" : "Choose photo"}</Button>
         {path && <Button type="button" variant="ghost" size="sm" disabled={busy} aria-label={`Remove ${label.toLowerCase()}`} onClick={onClear}><Trash2 /></Button>}
@@ -52,7 +52,7 @@ export function DesignTab({ shop, change, busy, onPicture }: { shop: Storefront;
           <legend className="mb-2 text-sm font-medium">Layout</legend>
           <div className="grid gap-2 sm:grid-cols-2">
             {SHOP_LAYOUTS.map((l) => (
-              <label key={l.id} className={cn("flex min-h-11 items-center gap-3 rounded-lg border px-3 py-2 text-sm", shop.layout === l.id ? "border-ink" : "border-line")}>
+              <label key={l.id} className={cn("flex min-h-11 items-center gap-3 rounded-field border px-3 py-2 text-sm", shop.layout === l.id ? "border-ink" : "border-line")}>
                 <input type="radio" name="layout" checked={shop.layout === l.id} onChange={() => change({ layout: l.id })} className="size-4 accent-accent-ink" />
                 <span><span className="block font-medium">{l.label}</span><span className="text-xs text-muted">{l.hint}</span></span>
               </label>
@@ -63,9 +63,9 @@ export function DesignTab({ shop, change, busy, onPicture }: { shop: Storefront;
           <legend className="mb-2 text-sm font-medium">Colour of buttons</legend>
           <div className="flex flex-wrap items-center gap-2">
             {ACCENTS.map(([hex, name]) => <button key={hex} type="button" aria-label={name} aria-pressed={shop.accent === hex} onClick={() => change({ accent: hex })} style={{ backgroundColor: hex }} className={cn("size-11 rounded-full", shop.accent === hex && "ring-2 ring-ink ring-offset-2")} />)}
-            <label className="flex min-h-11 items-center gap-2 text-sm">Your own <input type="color" value={shop.accent} onChange={(e) => change({ accent: e.target.value.toLowerCase() })} className="h-11 w-14 rounded-lg border border-line bg-surface p-1" /></label>
+            <label className="flex min-h-11 items-center gap-2 text-sm">Your own <input type="color" value={shop.accent} onChange={(e) => change({ accent: e.target.value.toLowerCase() })} className="h-11 w-14 rounded-field border border-line bg-surface p-1" /></label>
           </div>
-          {!isReadableAccent(shop.accent) && <p role="alert" className="mt-2 text-sm text-accent-ink">White text on this colour is hard to read. Choose a darker one.</p>}
+          {!isReadableAccent(shop.accent) && <p role="alert" className="mt-2 text-sm text-danger">White text on this colour is hard to read. Choose a darker one.</p>}
         </fieldset>
       </Card>
       <Card className="p-5">

@@ -62,7 +62,7 @@ export function VideoProjectLibrary({ ownerId, projects, jobs, assets, products,
         <p className="text-sm text-muted">{rows.length} project{rows.length === 1 ? "" : "s"}</p>
         <div className="flex flex-col gap-3 sm:flex-row"><LibraryFilters search={search} onSearch={setSearch} status={status} onStatus={setStatus} /></div>
       </div>
-      {error && <p role="alert" className="mb-4 rounded-lg bg-accent-soft p-3 text-sm text-accent-ink">{error}</p>}
+      {error && <p role="alert" className="mb-4 rounded-field bg-danger-soft p-3 text-sm text-danger">{error}</p>}
       <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
         {rows.map((p, i) => {
           const job = jobs.find((j) => j.projectId === p.id);

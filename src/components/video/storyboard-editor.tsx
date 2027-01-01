@@ -26,10 +26,10 @@ export function StoryboardEditor({ scenes, images, total, onChange, onRebuild }:
         {scenes.map((s, i) => {
           const image = images.find((x) => x.id === s.imageId);
           return (
-            <li key={s.id} className="flex flex-col gap-3 rounded-xl border border-line p-3 sm:flex-row">
+            <li key={s.id} className="flex flex-col gap-3 rounded-card border border-line p-3 sm:flex-row">
               {image ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={image.url} alt="" className="size-16 shrink-0 rounded-lg object-cover" />
+                <img src={image.url} alt="" className="size-16 shrink-0 rounded-field object-cover" />
               ) : <Thumb seed={i} className="size-16 shrink-0" />}
               <div className="min-w-0 flex-1 space-y-2">
                 <Input value={s.caption} maxLength={120} onChange={(e) => patch(i, { caption: e.target.value })} placeholder="Caption for this scene" aria-label={`Scene ${i + 1} caption`} />

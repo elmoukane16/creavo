@@ -34,7 +34,7 @@ export function CustomerCard({ row: { customer: c, stats } }: { row: CustomerRow
         </span>
         <ChevronRight className="mt-3 size-4 shrink-0 text-muted" aria-hidden />
       </Link>
-      <a href={telLink(c.phone)} aria-label={`${t.call}: ${c.name}`} className="my-3 mr-2 grid w-12 shrink-0 place-items-center rounded-lg active:bg-cream"><span className="grid size-10 place-items-center rounded-full bg-cream"><Phone className="size-4" /></span></a>
+      <a href={telLink(c.phone)} aria-label={`${t.call}: ${c.name}`} className="my-3 mr-2 grid w-12 shrink-0 place-items-center rounded-field active:bg-cream"><span className="grid size-10 place-items-center rounded-full bg-cream"><Phone className="size-4" /></span></a>
     </li>
   );
 }

@@ -59,7 +59,7 @@ export function PagesView() {
             <Button onClick={() => void create()} disabled={creating || !products?.length}><Plus /> {creating ? "Creating…" : "New page"}</Button>
           </div>
         )}
-        {createError && <p role="alert" className="mt-2 text-sm text-accent-ink">{createError}</p>}
+        {createError && <p role="alert" className="mt-2 text-sm text-danger">{createError}</p>}
       </Card>
 
       {error ? (

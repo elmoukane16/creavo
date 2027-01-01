@@ -40,14 +40,14 @@ export function MediaPicker({ max, onPick, onClose }: { max: number; onPick: (fi
 
   return createPortal(
     <Dialog open title="Choose from your media library" onClose={onClose}>
-      {error ? <div className="text-sm"><p role="alert" className="text-accent-ink">{error}</p><Button variant="outline" className="mt-4" onClick={() => void refresh()}>Try again</Button></div>
+      {error ? <div className="text-sm"><p role="alert" className="text-danger">{error}</p><Button variant="outline" className="mt-4" onClick={() => void refresh()}>Try again</Button></div>
         : !images ? <Skeleton className="h-64" />
         : !items.some((m) => m.kind === "image") ? <EmptyState icon={ImageIcon} title="No images in your library" description="Add some in the media library first."><Button asChild variant="outline"><Link href="/media">Open the media library</Link></Button></EmptyState>
         : <>
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name or folder" aria-label="Search images" className="mb-4" />
           {images.length ? <MediaGrid items={images} picked={picked} onOpen={(m) => setPicked((p) => (p.includes(m.id) ? p.filter((x) => x !== m.id) : p.length < max ? [...p, m.id] : p))} /> : <p className="py-8 text-center text-sm text-muted">Nothing matches.</p>}
-          {problem && <p role="alert" className="mt-4 text-sm text-accent-ink">{problem}</p>}
-          <div className="sticky -bottom-5 -mx-5 mt-5 flex items-center justify-between gap-3 border-t border-line bg-white px-5 py-4 sm:-bottom-6 sm:-mx-6 sm:px-6">
+          {problem && <p role="alert" className="mt-4 text-sm text-danger">{problem}</p>}
+          <div className="sticky -bottom-5 -mx-5 mt-5 flex items-center justify-between gap-3 border-t border-line bg-surface px-5 py-4 sm:-bottom-6 sm:-mx-6 sm:px-6">
             <p className="text-sm text-muted">{picked.length} of {max} chosen</p>
             <Button disabled={!picked.length || busy} onClick={() => void use()}>{busy && <Loader2 className="animate-spin" />} Use {picked.length === 1 ? "image" : "images"}</Button>
           </div>

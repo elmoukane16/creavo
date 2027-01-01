@@ -201,7 +201,7 @@ function Launch({ onRestart }: { onRestart: () => void }) {
             </h2>
             <p className="mt-2 text-sm">“{product.name}” is in your product library{page ? ", with a draft landing page. Buyers cannot see the page until you publish it." : "."}{progress.inShop && " It was also added to your online shop."}</p>
             {problems.length > 0 && (
-              <div role="alert" className="mt-4 rounded-lg bg-accent-soft p-4 text-sm text-accent-ink">
+              <div role="alert" className="mt-4 rounded-field bg-danger-soft p-4 text-sm text-danger">
                 <p>These parts were not saved. Trying again will not create anything twice.</p>
                 <ul className="mt-2 list-disc pl-5">{problems.map((p) => <li key={p}>{p}</li>)}</ul>
                 <Button type="button" variant="outline" className="mt-3" disabled={saving} onClick={() => void retry()}>{saving ? <Loader2 className="animate-spin" /> : <RefreshCw />} Try again</Button>

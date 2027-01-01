@@ -173,7 +173,7 @@ function Studio() {
               <>
                 <StudioSection step={2} title="Source images" description="Choose the product photos to use.">
                   {selected.images.length === 0 ? (
-                    <div className="rounded-lg bg-cream/60 p-4 text-sm">
+                    <div className="rounded-field bg-cream/60 p-4 text-sm">
                       <p>This product has no images yet, so a video cannot be generated.</p>
                       <Button asChild size="sm" variant="outline" className="mt-3"><Link href={`/products/${selected.id}/edit`}>Add images</Link></Button>
                     </div>
@@ -183,7 +183,7 @@ function Studio() {
                         const on = draft.imageIds.includes(img.id);
                         return (
                           <li key={img.id}>
-                            <button type="button" aria-pressed={on} aria-label={`Image ${i + 1}`} onClick={() => toggleImage(img.id)} className={cn("relative block w-full overflow-hidden rounded-lg border-2", on ? "border-ink" : "border-transparent opacity-50")}>
+                            <button type="button" aria-pressed={on} aria-label={`Image ${i + 1}`} onClick={() => toggleImage(img.id)} className={cn("relative block w-full overflow-hidden rounded-field border-2", on ? "border-ink" : "border-transparent opacity-50")}>
                               {/* eslint-disable-next-line @next/next/no-img-element */}
                               <img src={img.url} alt="" className="aspect-square w-full object-cover" />
                               {on && <span className="absolute right-1 top-1 grid size-5 place-items-center rounded-full bg-ink text-paper"><Check className="size-3" /></span>}
@@ -198,7 +198,7 @@ function Studio() {
                   <div role="radiogroup" aria-label="Video concept" className="grid gap-3 sm:grid-cols-2">
                     {concepts.map((c) => (
                       <button key={c.id} type="button" role="radio" aria-checked={draft.concept === c.id} onClick={() => changeConcept(c.id)}
-                        className={cn("rounded-xl border p-4 text-left transition-colors", draft.concept === c.id ? "border-ink ring-1 ring-ink" : "border-line hover:border-ink")}>
+                        className={cn("rounded-card border p-4 text-left transition-colors", draft.concept === c.id ? "border-accent ring-1 ring-accent" : "border-line hover:border-field-line")}>
                         <span className="block text-sm font-medium">{c.label}</span><span className="mt-1 block text-xs text-muted">{c.description}</span>
                       </button>
                     ))}
@@ -218,7 +218,7 @@ function Studio() {
                       <div><label htmlFor="music" className="mb-1.5 block text-sm font-medium">Music mood</label>
                         <Select id="music" value={draft.music} onChange={(e) => patch({ music: e.target.value })}>{musicMoods.map((m) => <option key={m}>{m}</option>)}</Select></div>
                     </div>
-                    <div className="flex items-center justify-between rounded-lg border border-line px-4 py-3">
+                    <div className="flex items-center justify-between rounded-field border border-line px-4 py-3">
                       <div><p className="text-sm font-medium">Captions</p><p className="text-xs text-muted">Show scene captions on the video</p></div>
                       <Switch checked={draft.captions} onChange={(e) => patch({ captions: e.target.checked })} aria-label="Captions" />
                     </div>
@@ -241,7 +241,7 @@ function Studio() {
               <AnimaticPreview scenes={ready ? draft.scenes : []} images={images} ratio={draft.aspectRatio} motion={draft.motion} captions={draft.captions} />
               <label htmlFor="title" className="mb-1.5 mt-5 block text-sm font-medium">Project name</label>
               <Input id="title" value={draft.title} maxLength={80} onChange={(e) => patch({ title: e.target.value })} />
-              <p role="status" className="mt-4 rounded-lg bg-accent-soft p-3 text-xs text-accent-ink">Development mode: no video provider is connected. You can build and save projects, but no video will be produced.</p>
+              <p role="status" className="mt-4 rounded-field bg-accent-soft p-3 text-xs text-accent-ink">Development mode: no video provider is connected. You can build and save projects, but no video will be produced.</p>
               {issues.length > 0 && (
                 <ul className="mt-4 space-y-1.5 text-sm" aria-label="Before you can generate">
                   {issues.map((i) => <li key={i} className="flex items-start gap-2 text-muted"><Circle className="mt-1 size-3 shrink-0" />{i}</li>)}
@@ -255,12 +255,12 @@ function Studio() {
                 </Button>
               </div>
               {message && (
-                <p role={message.kind === "error" ? "alert" : "status"} className={cn("mt-4 flex items-start gap-2 rounded-lg p-3 text-sm", message.kind === "ok" ? "bg-success-soft text-success" : "bg-accent-soft text-accent-ink")}>
+                <p role={message.kind === "error" ? "alert" : "status"} className={cn("mt-4 flex items-start gap-2 rounded-field p-3 text-sm", message.kind === "ok" ? "bg-success-soft text-success" : "bg-danger-soft text-danger")}>
                   {message.kind === "ok" ? <CheckCircle2 className="mt-0.5 size-4 shrink-0" /> : <AlertTriangle className="mt-0.5 size-4 shrink-0" />}{message.text}
                 </p>
               )}
               {job && (
-                <p role="status" className="mt-4 rounded-lg border border-line p-3 text-sm"><strong className="font-medium">{videoStatus(job)}.</strong> {job.error ?? "Saved in your video library."} <span className="text-xs text-muted">Attempt {job.attempts}.</span></p>
+                <p role="status" className="mt-4 rounded-field border border-line p-3 text-sm"><strong className="font-medium">{videoStatus(job)}.</strong> {job.error ?? "Saved in your video library."} <span className="text-xs text-muted">Attempt {job.attempts}.</span></p>
               )}
             </Card>
           </div>

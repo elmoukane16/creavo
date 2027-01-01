@@ -21,7 +21,7 @@ export function VideoSettings({ draft, onChange }: { draft: UgcDraft; onChange: 
           <label htmlFor="bg" className="mb-1.5 block text-sm font-medium">Background</label>
           <Select id="bg" value={draft.background} onChange={(e) => onChange({ background: e.target.value as BackgroundId })}>{backgrounds.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}</Select>
         </div>
-        <div className="flex items-center justify-between rounded-lg border border-line px-4">
+        <div className="flex items-center justify-between rounded-field border border-line px-4">
           <div><p className="text-sm font-medium">Subtitles</p><p className="text-xs text-muted">Burn captions into the video</p></div>
           <Switch checked={draft.subtitles} onChange={(e) => onChange({ subtitles: e.target.checked })} aria-label="Subtitles" />
         </div>

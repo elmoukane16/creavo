@@ -27,7 +27,7 @@ export function CreatorPicker({ creators, source, value, language, onChange }: {
       </div>
 
       {list.length === 0 ? (
-        <p className="rounded-lg bg-cream/60 p-4 text-sm text-muted">No creators match these filters.</p>
+        <p className="rounded-field bg-cream/60 p-4 text-sm text-muted">No creators match these filters.</p>
       ) : (
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-3">
           {list.map((c) => {
@@ -37,7 +37,7 @@ export function CreatorPicker({ creators, source, value, language, onChange }: {
               <li key={c.id}>
                 <button
                   type="button" aria-pressed={selected} disabled={!supports} onClick={() => onChange(c.id)}
-                  className={cn("flex h-full w-full flex-col overflow-hidden rounded-xl border text-left transition-colors disabled:cursor-not-allowed", selected ? "border-ink ring-1 ring-ink" : "border-line hover:border-ink disabled:hover:border-line")}
+                  className={cn("flex h-full w-full flex-col overflow-hidden rounded-card border text-left transition-colors disabled:cursor-not-allowed", selected ? "border-accent ring-1 ring-accent" : "border-line hover:border-field-line disabled:hover:border-line")}
                 >
                   <div className="relative">
                     <CreatorAvatar creator={c} className={cn("aspect-[4/5] w-full", !supports && "opacity-40")} />

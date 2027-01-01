@@ -65,8 +65,8 @@ export function ImageUploader({ value, onChange, error }: { value: ProductImage[
         onDragLeave={() => setDragging(false)}
         onDrop={(e) => { e.preventDefault(); setDragging(false); void addFiles(e.dataTransfer.files); }}
         className={cn(
-          "flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-12 text-center transition-colors",
-          dragging ? "border-accent bg-accent-soft" : "border-line bg-cream/40 hover:border-ink",
+          "flex cursor-pointer flex-col items-center justify-center rounded-card border-2 border-dashed px-6 py-12 text-center transition-colors",
+          dragging ? "border-accent bg-accent-soft" : "border-line bg-cream/40 hover:border-field-line",
           error && "border-accent",
         )}
       >
@@ -80,9 +80,9 @@ export function ImageUploader({ value, onChange, error }: { value: ProductImage[
         />
       </div>
 
-      {error && <p role="alert" className="mt-2 flex items-center gap-1.5 text-xs text-accent-ink"><AlertCircle className="size-3.5" /> {error}</p>}
+      {error && <p role="alert" className="mt-2 flex items-center gap-1.5 text-xs text-danger"><AlertCircle className="size-3.5" /> {error}</p>}
       {problems.length > 0 && (
-        <ul role="alert" className="mt-3 space-y-1 rounded-lg bg-accent-soft p-3 text-xs text-accent-ink">
+        <ul role="alert" className="mt-3 space-y-1 rounded-field bg-danger-soft p-3 text-xs text-danger">
           {problems.map((p) => <li key={p}>{p}</li>)}
         </ul>
       )}
@@ -95,7 +95,7 @@ export function ImageUploader({ value, onChange, error }: { value: ProductImage[
       {(value.length > 0 || pending.length > 0) && (
         <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
           {value.map((img, i) => (
-            <li key={img.id} className="group relative overflow-hidden rounded-lg border border-line bg-cream">
+            <li key={img.id} className="group relative overflow-hidden rounded-field border border-line bg-cream">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={img.url} alt={img.name} className="aspect-square w-full object-cover" />
               {i === 0 && <span className="absolute left-2 top-2 rounded-full bg-ink px-2 py-0.5 text-[10px] font-medium text-paper">Main</span>}
@@ -109,7 +109,7 @@ export function ImageUploader({ value, onChange, error }: { value: ProductImage[
             </li>
           ))}
           {pending.map((p) => (
-            <li key={p.id} className="flex aspect-square flex-col items-center justify-center gap-3 rounded-lg border border-line bg-cream/60 p-3" aria-label={`Uploading ${p.name}`}>
+            <li key={p.id} className="flex aspect-square flex-col items-center justify-center gap-3 rounded-field border border-line bg-cream/60 p-3" aria-label={`Uploading ${p.name}`}>
               <p className="w-full truncate text-center text-[11px] text-muted">{p.name}</p>
               <Progress value={p.progress} />
               <p className="text-[11px] text-muted">{Math.round(p.progress)}%</p>

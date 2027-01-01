@@ -52,7 +52,7 @@ export function VariantsCard({ product }: { product: Product }) {
       <CardHeader><CardTitle>Variants</CardTitle>{saved && (changed || busy) && <Button size="sm" disabled={busy} onClick={() => void save()}>{busy && <Loader2 className="animate-spin" />} Save variants</Button>}</CardHeader>
       <CardContent>
         <p className="text-sm text-muted">Colours, sizes or models. Buyers choose one in your online shop. Without a price, a variant costs the same as the product.</p>
-        {notice && <p role={notice.bad ? "alert" : "status"} className={cn("mt-3 text-sm", notice.bad ? "text-accent-ink" : "text-success")}>{notice.text}</p>}
+        {notice && <p role={notice.bad ? "alert" : "status"} className={cn("mt-3 text-sm", notice.bad ? "text-danger" : "text-success")}>{notice.text}</p>}
         {!saved ? (notice ? <Button variant="outline" size="sm" className="mt-3" onClick={() => void load()}>Try again</Button> : <Skeleton className="mt-4 h-20" />) : (
           <>
             {rows.length > 0 && (
@@ -68,7 +68,7 @@ export function VariantsCard({ product }: { product: Product }) {
                       <label className="flex h-10 items-center gap-2 text-sm pointer-coarse:h-11"><input type="checkbox" checked={r.available} onChange={(e) => edit(r.id, { available: e.target.checked })} className="size-4 accent-[var(--color-accent)]" /> In stock</label>
                       <Button variant="ghost" size="icon" aria-label={`Remove ${variantLabel(r) || "variant"}`} onClick={() => { setRows(rows.filter((x) => x.id !== r.id)); setNotice(null); }}><Trash2 /></Button>
                     </div>
-                    {errors[r.id] && <p role="alert" className="mt-2 text-xs text-accent-ink">{errors[r.id]}</p>}
+                    {errors[r.id] && <p role="alert" className="mt-2 text-xs text-danger">{errors[r.id]}</p>}
                   </li>
                 ))}
               </ul>

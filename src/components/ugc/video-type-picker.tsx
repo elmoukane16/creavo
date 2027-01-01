@@ -8,7 +8,7 @@ export function VideoTypePicker({ value, onChange }: { value: VideoTypeId; onCha
       {videoTypes.map((t) => (
         <button
           key={t.id} type="button" role="radio" aria-checked={value === t.id} onClick={() => onChange(t.id)}
-          className={cn("rounded-xl border p-4 text-left transition-colors", value === t.id ? "border-ink ring-1 ring-ink" : "border-line hover:border-ink")}
+          className={cn("rounded-card border p-4 text-left transition-colors", value === t.id ? "border-accent ring-1 ring-accent" : "border-line hover:border-field-line")}
         >
           <span className="block text-sm font-medium">{t.label}</span>
           <span className="mt-1 block text-xs text-muted">{t.description}</span>

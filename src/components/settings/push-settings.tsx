@@ -62,7 +62,7 @@ export function PushSettings() {
         </div>
       )}
       {message && <p role="status" className="text-sm">{message}</p>}
-      {error && <p role="alert" className="text-sm text-accent-ink">{error}</p>}
+      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       {devices.length > 0 && (
         <ul className="divide-y divide-line">
           {devices.map((d) => (

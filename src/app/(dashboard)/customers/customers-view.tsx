@@ -100,13 +100,13 @@ export function CustomersView() {
   }
 
   const failed = error ?? ordersError;
-  const select = "h-11 rounded-lg border border-line bg-surface px-3 text-sm sm:h-10 pointer-coarse:h-11";
+  const select = "h-11 rounded-field border border-line bg-surface px-3 text-sm sm:h-10 pointer-coarse:h-11";
   const tiles = totals && ([["total", "all"], ["new", "new"], ["returning", "returning"], ["multiple", "multiple"], ["due", "due"]] as const);
 
   return (
     <div lang={language}>
       <header className="mb-5 sm:mb-8">
-        <div className="flex items-center justify-between gap-3"><h1 className="text-2xl font-semibold tracking-tight sm:text-[28px]">{t.title}</h1><LanguageToggle /></div>
+        <div className="flex items-center justify-between gap-3"><h1 className="text-3xl font-semibold leading-tight tracking-[-0.035em] sm:text-4xl">{t.title}</h1><LanguageToggle /></div>
         <p className="mt-1.5 max-w-2xl text-sm text-muted">{t.intro}</p>
       </header>
       <input ref={file} type="file" accept=".csv,text/csv" className="sr-only" tabIndex={-1} aria-label={t.importFile} onChange={(e) => void importFile(e.target.files?.[0])} />
@@ -115,7 +115,7 @@ export function CustomersView() {
         <Button variant="outline" className="max-sm:h-11 max-sm:px-2" disabled={busy} onClick={() => file.current?.click()}><Upload /> {t.importCsv}</Button>
         <Button variant="outline" className="max-sm:h-11 max-sm:px-2" disabled={!rows?.length} onClick={exportFile}><Download /> {t.exportCsv}</Button>
       </div>
-      {notice && <p role={notice.bad ? "alert" : "status"} className={cn("mb-4 rounded-lg px-3 py-2 text-sm", notice.bad ? "bg-accent-soft text-accent-ink" : "bg-cream")}>{notice.text}</p>}
+      {notice && <p role={notice.bad ? "alert" : "status"} className={cn("mb-4 rounded-field px-3 py-2 text-sm", notice.bad ? "bg-danger-soft text-danger" : "bg-cream")}>{notice.text}</p>}
 
       {failed ? (
         <Card><EmptyState icon={AlertTriangle} title={t.loadFailed} description={crmError(failed, language)}><Button variant="outline" onClick={() => { void refresh(); void refreshOrders(); }}>{t.retry}</Button></EmptyState></Card>
@@ -129,7 +129,7 @@ export function CustomersView() {
             <ul className="grid grid-cols-3 gap-2 sm:gap-3 xl:grid-cols-6">
               {tiles.map(([key, segment]) => (
                 <li key={key}>
-                  <button type="button" aria-pressed={filter.segment === segment} onClick={() => showGroup(segment)} className={cn("flex size-full flex-col justify-between rounded-xl border bg-surface p-3 text-left shadow-xs transition-colors hover:border-ink sm:p-4", filter.segment === segment && segment !== "all" ? "border-ink" : "border-line")}>
+                  <button type="button" aria-pressed={filter.segment === segment} onClick={() => showGroup(segment)} className={cn("flex size-full flex-col justify-between rounded-card border bg-surface p-3 text-left shadow-xs transition-colors hover:border-field-line sm:p-4", filter.segment === segment && segment !== "all" ? "border-ink" : "border-line")}>
                     <span className="block text-xs text-muted">{t.totals[key]}</span><span className="mt-1 block text-xl font-semibold tabular-nums sm:text-2xl">{totals[key]}</span>
                   </button>
                 </li>

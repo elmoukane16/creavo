@@ -43,7 +43,7 @@ export function ProductsTab({ products, entries, pages, currency, busy, onAdd, o
               <li key={e.productId}><Card className="p-4">
                 <div className="flex items-start gap-3">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {p.images[0]?.url ? <img src={p.images[0].url} alt="" className="size-14 shrink-0 rounded-lg object-cover" /> : <span className="size-14 shrink-0 rounded-lg bg-cream" />}
+                  {p.images[0]?.url ? <img src={p.images[0].url} alt="" className="size-14 shrink-0 rounded-field object-cover" /> : <span className="size-14 shrink-0 rounded-field bg-cream" />}
                   <div className="min-w-0 flex-1">
                     <Link href={`/products/${p.id}`} className="line-clamp-2 font-medium hover:underline">{p.name}</Link>
                     <p className="text-sm text-muted">{formatCurrency(p.price, p.currency)}</p>
@@ -60,7 +60,7 @@ export function ProductsTab({ products, entries, pages, currency, busy, onAdd, o
                     <span key={key} className="flex items-center gap-2"><Switch checked={e[key]} disabled={busy} aria-label={`${label}: ${p.name}`} onChange={(ev) => onChange(e, { [key]: ev.target.checked })} /> {label}</span>
                   ))}
                 </div>
-                {offers.map((l) => <p key={l.id} className="mt-3 rounded-lg bg-cream px-3 py-2 text-sm">Its landing page sells it at {formatCurrency(l.price, l.currency)}. <Link href={`/landing-pages/${l.id}`} className="underline underline-offset-2">Open the page</Link></p>)}
+                {offers.map((l) => <p key={l.id} className="mt-3 rounded-field bg-cream px-3 py-2 text-sm">Its landing page sells it at {formatCurrency(l.price, l.currency)}. <Link href={`/landing-pages/${l.id}`} className="underline underline-offset-2">Open the page</Link></p>)}
               </Card></li>
             );
           })}

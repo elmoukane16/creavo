@@ -67,21 +67,21 @@ export function CsvTools({ products, onImported }: { products: Product[]; onImpo
       <input ref={input} type="file" accept=".csv,text/csv" className="sr-only" tabIndex={-1} aria-label="Products file to import" onChange={(e) => void choose(e.target.files?.[0])} />
       <Button variant="outline" onClick={() => input.current?.click()}><Upload /> Import</Button>
       <Button variant="outline" disabled={!products.length || exporting} onClick={() => void exportFile()}><Download /> Export</Button>
-      {problem && <p role="alert" className="basis-full text-sm text-accent-ink">{problem}</p>}
+      {problem && <p role="alert" className="basis-full text-sm text-danger">{problem}</p>}
       {plan && (
         <Dialog open title="Import products" onClose={progress === null ? close : () => {}}>
           {result ? (
             <div role="status" className="space-y-2 text-sm">
               <p>{result.added} {result.added === 1 ? "product" : "products"} added as drafts. Add photos before you sell them.</p>
-              {result.failed.map((f) => <p key={f} className="text-accent-ink">{f}</p>)}
+              {result.failed.map((f) => <p key={f} className="text-danger">{f}</p>)}
               <Button className="mt-3" onClick={close}>Close</Button>
             </div>
           ) : (
             <div className="space-y-5 text-sm">
               <p className="text-muted">Nothing is saved yet. New products arrive as drafts, without photos. Products you already have are not changed.</p>
-              {plan.ready.length > 0 && <section><h3 className="font-semibold">{plan.ready.length} to add</h3><ul className="mt-2 max-h-52 divide-y divide-line overflow-y-auto rounded-lg border border-line">{plan.ready.map((p) => <li key={p.line} className="flex flex-wrap justify-between gap-x-4 px-3 py-2"><span>{p.input.name}, {p.input.targetCountry}</span><span className="text-muted">{formatCurrency(p.input.price, p.input.currency)}{p.variants.length > 0 && `, ${p.variants.length} ${p.variants.length === 1 ? "variant" : "variants"}`}</span></li>)}</ul></section>}
+              {plan.ready.length > 0 && <section><h3 className="font-semibold">{plan.ready.length} to add</h3><ul className="mt-2 max-h-52 divide-y divide-line overflow-y-auto rounded-field border border-line">{plan.ready.map((p) => <li key={p.line} className="flex flex-wrap justify-between gap-x-4 px-3 py-2"><span>{p.input.name}, {p.input.targetCountry}</span><span className="text-muted">{formatCurrency(p.input.price, p.input.currency)}{p.variants.length > 0 && `, ${p.variants.length} ${p.variants.length === 1 ? "variant" : "variants"}`}</span></li>)}</ul></section>}
               {plan.duplicates.length > 0 && <section><h3 className="font-semibold">{plan.duplicates.length} skipped, already in your list</h3><ul className="mt-2 max-h-40 space-y-1 overflow-y-auto text-muted">{plan.duplicates.map((d) => <li key={d.line}>Line {d.line}, {d.name}: {d.reason}.</li>)}</ul></section>}
-              {plan.errors.length > 0 && <section><h3 className="font-semibold text-accent-ink">{plan.errors.length} {plan.errors.length === 1 ? "line" : "lines"} to correct</h3><ul className="mt-2 max-h-40 space-y-1 overflow-y-auto">{plan.errors.map((e, i) => <li key={i}>Line {e.line}: {e.message}</li>)}</ul></section>}
+              {plan.errors.length > 0 && <section><h3 className="font-semibold text-danger">{plan.errors.length} {plan.errors.length === 1 ? "line" : "lines"} to correct</h3><ul className="mt-2 max-h-40 space-y-1 overflow-y-auto">{plan.errors.map((e, i) => <li key={i}>Line {e.line}: {e.message}</li>)}</ul></section>}
               {progress !== null && <Progress value={progress} />}
               <div className="flex gap-2"><Button disabled={!plan.ready.length || progress !== null} onClick={() => void run()}>{progress !== null && <Loader2 className="animate-spin" />} Add {plan.ready.length} {plan.ready.length === 1 ? "product" : "products"}</Button><Button variant="outline" disabled={progress !== null} onClick={close}>Cancel</Button></div>
             </div>

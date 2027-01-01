@@ -41,7 +41,7 @@ export default async function BillingPage() {
   return (
     <>
       <PageHeader title="Billing & Credits" description="Your credit balance, credit history and usage." />
-      {failed && <p role="alert" className="mb-6 text-sm text-accent-ink">Could not load your billing history. Reload the page to try again.</p>}
+      {failed && <p role="alert" className="mb-6 text-sm text-danger">Could not load your billing history. Reload the page to try again.</p>}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>

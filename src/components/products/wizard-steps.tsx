@@ -111,7 +111,7 @@ export function MarketStep({ draft, errors, set }: StepProps) {
 
 function ReviewBlock({ title, onEdit, children }: { title: string; onEdit: () => void; children: React.ReactNode }) {
   return (
-    <section className="rounded-xl border border-line p-5">
+    <section className="rounded-card border border-line p-5">
       <div className="mb-4 flex items-center justify-between">
         <h3 className="text-sm font-semibold">{title}</h3>
         <Button type="button" variant="ghost" size="sm" onClick={onEdit}><Pencil /> Edit</Button>
@@ -146,7 +146,7 @@ export function ReviewStep({ draft, set, goTo }: Pick<StepProps, "draft" | "set"
         <ReviewBlock title="Images" onEdit={() => goTo(0)}>
           <ul className="grid grid-cols-4 gap-2 sm:grid-cols-6">
             {draft.images.map((img, i) => (
-              <li key={img.id} className="relative overflow-hidden rounded-lg border border-line">
+              <li key={img.id} className="relative overflow-hidden rounded-field border border-line">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={img.url} alt={img.name} className="aspect-square w-full object-cover" />
                 {i === 0 && <span className="absolute left-1 top-1 rounded-full bg-ink px-1.5 py-0.5 text-[9px] text-paper">Main</span>}

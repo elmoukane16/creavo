@@ -109,7 +109,7 @@ export function ProductsView() {
       {banner}
       {tools && <div className="mb-4 flex flex-wrap gap-2">{tools}</div>}
       {notice && (
-        <p role="status" className="mb-4 flex items-center gap-2 rounded-lg bg-success-soft px-3 py-2 text-sm text-success"><CheckCircle2 className="size-4" /> {notice}</p>
+        <p role="status" className="mb-4 flex items-center gap-2 rounded-field bg-success-soft px-3 py-2 text-sm text-success"><CheckCircle2 className="size-4" /> {notice}</p>
       )}
       <div className="mb-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <SegmentedFilter<Filter>
@@ -124,7 +124,7 @@ export function ProductsView() {
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search products" className="pl-9" aria-label="Search products" />
           </div>
-          <div className="inline-flex rounded-lg border border-line p-0.5" role="group" aria-label="View">
+          <div className="inline-flex rounded-field border border-line p-0.5" role="group" aria-label="View">
             {([["grid", LayoutGrid, "Grid view"], ["list", List, "List view"]] as const).map(([v, Icon, label]) => (
               <button key={v} onClick={() => changeView(v)} aria-label={label} aria-pressed={view === v} className={cn("grid size-9 place-items-center rounded-md transition-colors", view === v ? "bg-ink text-paper" : "text-muted hover:text-ink")}>
                 <Icon className="size-4" />
@@ -153,7 +153,7 @@ export function ProductsView() {
                 <tr key={p.id} className="hover:bg-cream/40">
                   <Td label="Product">
                     <Link href={`/products/${p.id}`} className="flex items-center gap-3">
-                      <ProductImage product={p} seed={i} className="size-11 shrink-0 rounded-lg" />
+                      <ProductImage product={p} seed={i} className="size-11 shrink-0 rounded-field" />
                       <span><span className="flex items-center gap-2 font-medium">{p.name}{p.isDemo && <Badge tone="accent">Demo</Badge>}</span><span className="text-xs text-muted">{p.category}</span></span>
                     </Link>
                   </Td>

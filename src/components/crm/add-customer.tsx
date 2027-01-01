@@ -48,7 +48,7 @@ export function AddCustomer({ open, onClose, onAdded }: { open: boolean; onClose
         {field("city", 80)}
         {field("address", 300)}
         {field("tags", 300, { placeholder: "VIP" })}
-        {error && <p role="alert" className="rounded-lg bg-accent-soft px-3 py-2 text-sm text-accent-ink sm:col-span-2">{error}</p>}
+        {error && <p role="alert" className="rounded-field bg-danger-soft px-3 py-2 text-sm text-danger sm:col-span-2">{error}</p>}
         <div className="grid grid-cols-2 gap-2 sm:col-span-2 sm:flex sm:justify-end">
           <Button type="button" variant="outline" className="max-sm:h-12" onClick={close}>{t.form.cancel}</Button>
           <Button type="submit" className="max-sm:h-12" disabled={busy}>{busy ? t.form.adding : t.add}</Button>

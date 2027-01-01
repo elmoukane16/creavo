@@ -66,7 +66,7 @@ export function DashboardShell({ children, user }: { children: React.ReactNode; 
       transition={slide}
       className={cn("min-h-dvh", "bg-paper")}
     >
-      <a href="#main" inert={open} className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-[70] focus:rounded-lg focus:bg-raised focus:px-4 focus:py-2.5 focus:text-sm focus:font-medium focus:shadow-lg">Skip to content</a>
+      <a href="#main" inert={open} className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-[70] focus:rounded-field focus:bg-raised focus:px-4 focus:py-2.5 focus:text-sm focus:font-medium focus:shadow-lg">Skip to content</a>
       <aside
         className="fixed inset-y-0 left-0 z-40 hidden h-dvh w-(--sidebar,60px) overflow-hidden lg:block"
         onPointerEnter={(e) => e.pointerType !== "touch" && setHovered(true)}
@@ -92,7 +92,7 @@ export function DashboardShell({ children, user }: { children: React.ReactNode; 
         )}
       </AnimatePresence>
 
-      <div className="min-w-0 lg:pl-(--sidebar,60px)" inert={open}>
+      <div className="header-halo min-w-0 lg:pl-(--sidebar,60px)" inert={open}>
         <Topbar onMenuClick={() => setOpen(true)} />
         <main id="main" tabIndex={-1} className="outline-none mx-auto w-full min-w-0 max-w-7xl overflow-x-clip px-4 pt-6 pb-(--tab-space) sm:px-6 sm:pt-8 lg:px-8 lg:pb-[max(2rem,var(--badge-space))]">
           {children}

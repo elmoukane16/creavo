@@ -17,7 +17,7 @@ export function ProfileMenu() {
   const email = user.email;
 
   return (
-    <Dropdown label="Account menu" triggerClassName="flex min-h-11 min-w-11 items-center justify-center gap-2.5 rounded-lg px-1 text-left transition-colors hover:bg-cream lg:pr-2" panelClassName="w-64"
+    <Dropdown label="Account menu" triggerClassName="flex min-h-11 min-w-11 items-center justify-center gap-2.5 rounded-field px-1 text-left transition-colors hover:bg-cream lg:pr-2" panelClassName="w-64"
       trigger={<>
         <Avatar name={name} className="bg-cream" />
         <span className="hidden max-w-36 leading-tight lg:block">

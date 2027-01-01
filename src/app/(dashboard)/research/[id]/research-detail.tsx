@@ -98,7 +98,7 @@ function Sources({ researchId, sources, onChange }: { researchId: string; source
         <FormField id="seen-on" label="Seen on">
           <Input id="seen-on" type="date" max={today()} value={form.seenOn} onChange={(e) => setForm({ ...form, seenOn: e.target.value })} />
         </FormField>
-        {error && <p role="alert" className="text-sm text-accent-ink sm:col-span-2">{error}</p>}
+        {error && <p role="alert" className="text-sm text-danger sm:col-span-2">{error}</p>}
         <div className="sm:col-span-2"><Button type="submit" variant="outline" disabled={busy}>{busy && <Loader2 className="animate-spin" />} Add source</Button></div>
       </form>
       {sources.length > 0 && (
@@ -201,13 +201,13 @@ export function ResearchDetail({ id }: { id: string }) {
   return (
     <>
       {back}
-      <PageHeader title={saved.name} description={`${saved.targetCountry}, prices in ${currencyLabel(saved.currency)}`} actions={<>
+      <PageHeader plain title={saved.name} description={`${saved.targetCountry}, prices in ${currencyLabel(saved.currency)}`} actions={<>
         {saved.productId
           ? <Button asChild variant="outline"><Link href={`/products/${saved.productId}`}>Open the product</Link></Button>
           : <Button variant="outline" disabled={!!busy} onClick={onProduct}>{busy === "product" ? <Loader2 className="animate-spin" /> : <PackagePlus />} Save to Products</Button>}
         <Button disabled={!!busy || !changed} onClick={onSave}>{busy === "save" && <Loader2 className="animate-spin" />} {changed ? "Save changes" : "Saved"}</Button>
       </>} />
-      {notice && <p role={notice.bad ? "alert" : "status"} className={cn("mb-4 text-sm", notice.bad ? "text-accent-ink" : "text-success")}>{notice.text}</p>}
+      {notice && <p role={notice.bad ? "alert" : "status"} className={cn("mb-4 text-sm", notice.bad ? "text-danger" : "text-success")}>{notice.text}</p>}
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="space-y-6">
@@ -246,7 +246,7 @@ export function ResearchDetail({ id }: { id: string }) {
                   </FormField>
                 ))}
               </div>
-              <div className="mt-5 rounded-lg bg-cream p-4 text-sm">
+              <div className="mt-5 rounded-field bg-cream p-4 text-sm">
                 {profit ? <p>From 100 orders placed you keep <strong className={cn("font-semibold", profit.per100 <= 0 && "text-accent-ink")}>{money(profit.per100)}</strong>, which is {money(profit.perDelivered)} per delivered order or {Math.round(profit.margin * 100)}% of the money collected.</p>
                   : <p className="text-muted">Fill in all six numbers to see the profit. Enter 0 where there is no cost.</p>}
               </div>
@@ -271,7 +271,7 @@ export function ResearchDetail({ id }: { id: string }) {
                           {[1, 2, 3, 4, 5].map((n) => (
                             <button key={n} type="button" aria-pressed={draft.ratings[l.id as RatedCriterion] === n} title={n === 1 ? c.low : n === 5 ? c.high : undefined}
                               onClick={() => { const ratings = { ...draft.ratings }; if (ratings[l.id as RatedCriterion] === n) delete ratings[l.id as RatedCriterion]; else ratings[l.id as RatedCriterion] = n; set({ ratings }); }}
-                              className={cn("h-9 rounded-md border text-sm transition-colors pointer-coarse:h-11", draft.ratings[l.id as RatedCriterion] === n ? "border-ink bg-ink text-white" : "border-line hover:bg-cream")}>{n}</button>
+                              className={cn("h-9 rounded-md border text-sm transition-colors pointer-coarse:h-11", draft.ratings[l.id as RatedCriterion] === n ? "border-accent bg-accent text-on-accent" : "border-line hover:bg-cream")}>{n}</button>
                           ))}
                         </div>
                       )}

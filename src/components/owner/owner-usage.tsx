@@ -28,7 +28,7 @@ export function OwnerUsage() {
   }, []);
 
   const header = <PageHeader title="AI usage" description="What the AI tools have consumed across the platform." />;
-  if (error || !report) return <>{header}<p role="status" className="rounded-lg bg-cream p-4 text-sm">{error ?? "Loading…"}</p></>;
+  if (error || !report) return <>{header}<p role="status" className="rounded-field bg-cream p-4 text-sm">{error ?? "Loading…"}</p></>;
 
   const count = (features?: string[]) =>
     report.summary.filter((r) => !features || features.includes(r.feature)).reduce((sum, r) => sum + Number(r.generations), 0);

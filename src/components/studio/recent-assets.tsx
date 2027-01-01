@@ -19,7 +19,7 @@ export function RecentImages() {
     <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
       {items.slice(0, 8).map((a) => (
         <Link key={a.id} href={`/products/${a.productId}`}>
-          <Card className="p-3 transition-colors hover:border-ink">
+          <Card className="p-3 transition-colors hover:border-field-line">
             <p className="truncate text-sm font-medium">{a.title}</p>
             <p className="mt-1 text-xs text-muted">{formatDate(a.createdAt)}</p>
           </Card>

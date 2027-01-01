@@ -83,7 +83,7 @@ export function ReviewStep({ draft, errors, set, pending, onConfirm, onConfirmAl
   return (
     <fieldset disabled={saving} className="min-w-0 space-y-6">
       {pending.size > 0 && (
-        <p role="status" className="rounded-lg bg-accent-soft px-4 py-3 text-sm text-accent-ink">
+        <p role="status" className="rounded-field bg-accent-soft px-4 py-3 text-sm text-accent-ink">
           {pending.size} AI {pending.size === 1 ? "suggestion needs" : "suggestions need"} your check. Confirm what is true, or edit it: editing also counts as confirming.
         </p>
       )}
@@ -162,7 +162,7 @@ export function ReviewStep({ draft, errors, set, pending, onConfirm, onConfirmAl
               <h3 className="mb-2 text-sm font-medium">Questions and answers</h3>
               <ul className="space-y-3">
                 {draft.faq.map((f, i) => (
-                  <li key={i} className="space-y-2 rounded-lg border border-line p-3">
+                  <li key={i} className="space-y-2 rounded-field border border-line p-3">
                     <Input aria-label={`Question ${i + 1}`} placeholder="Question" maxLength={200} value={f.q} onChange={(e) => setFaq(i, { q: e.target.value })} />
                     <Textarea aria-label={`Answer ${i + 1}`} placeholder="Answer" rows={2} maxLength={500} value={f.a} onChange={(e) => setFaq(i, { a: e.target.value })} />
                     <Button type="button" size="sm" variant="ghost" aria-label={`Remove question ${i + 1}`} onClick={() => set("faq", draft.faq.filter((_, n) => n !== i))}><X /> Remove</Button>
@@ -180,7 +180,7 @@ export function ReviewStep({ draft, errors, set, pending, onConfirm, onConfirmAl
               </FormField>
             )}
             {shop && (
-              <div className="rounded-lg border border-line p-4">
+              <div className="rounded-field border border-line p-4">
                 <label className="flex items-start gap-3 text-sm font-medium"><input type="checkbox" checked={inShop} onChange={(e) => onInShop(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-accent-ink" /> Also add it to this store&apos;s online shop</label>
                 {inShop && <p className="mt-2 pl-8 text-sm text-muted">{shop.currency !== draft.currency ? `Buyers will not see it: it is priced in ${draft.currency}, and this store sells in ${shop.currency}.` : shop.published ? "The shop is open, so buyers can order it as soon as you approve." : "The shop is still a draft, so buyers do not see it yet."}</p>}
               </div>
@@ -197,12 +197,12 @@ export function ReviewStep({ draft, errors, set, pending, onConfirm, onConfirmAl
               <p className="mb-4 mt-1 text-sm text-muted">Updating replaces its details and price with the ones above. Its photos, orders and existing pages stay as they are.</p>
               <div className="space-y-2">
                 {duplicates.map(({ product, reason }) => (
-                  <label key={product.id} className="flex min-h-11 items-center gap-3 rounded-lg border border-line px-3 py-2 text-sm">
+                  <label key={product.id} className="flex min-h-11 items-center gap-3 rounded-field border border-line px-3 py-2 text-sm">
                     <input type="radio" name="duplicate" checked={updateId === product.id} onChange={() => onUpdateId(product.id)} className="size-4 shrink-0 accent-accent-ink" />
                     <span className="min-w-0"><span className="font-medium">Update “{product.name}”</span> <span className="text-muted">· {reason} · {formatCurrency(product.price, product.currency)}</span></span>
                   </label>
                 ))}
-                <label className="flex min-h-11 items-center gap-3 rounded-lg border border-line px-3 py-2 text-sm">
+                <label className="flex min-h-11 items-center gap-3 rounded-field border border-line px-3 py-2 text-sm">
                   <input type="radio" name="duplicate" checked={updateId === null} onChange={() => onUpdateId(null)} className="size-4 shrink-0 accent-accent-ink" />
                   <span className="font-medium">This is a different product. Create a new one.</span>
                 </label>
@@ -212,7 +212,7 @@ export function ReviewStep({ draft, errors, set, pending, onConfirm, onConfirmAl
         </Card>
       )}
 
-      {saveError && <p role="alert" className="rounded-lg bg-accent-soft px-4 py-3 text-sm text-accent-ink">{saveError}</p>}
+      {saveError && <p role="alert" className="rounded-field bg-danger-soft px-4 py-3 text-sm text-danger">{saveError}</p>}
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
         <Button type="button" variant="outline" onClick={onBack}><ArrowLeft /> Back</Button>
         <div className="flex flex-col gap-3 sm:flex-row">

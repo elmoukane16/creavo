@@ -25,7 +25,7 @@ export function SearchLinks({ links }: { links: SearchLink[] }) {
     <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
       {links.map((l) => (
         <li key={l.name}>
-          <a href={l.url} target="_blank" rel="noopener noreferrer" className="flex h-full min-h-11 items-start justify-between gap-3 rounded-lg border border-line p-3 transition-colors hover:bg-cream">
+          <a href={l.url} target="_blank" rel="noopener noreferrer" className="flex h-full min-h-11 items-start justify-between gap-3 rounded-field border border-line p-3 transition-colors hover:bg-cream">
             <span><span className="block text-sm font-medium">{l.name}</span><span className="mt-0.5 block text-xs text-muted">{l.look}</span></span>
             <ExternalLink className="mt-0.5 size-4 shrink-0 text-muted" aria-label="Opens in a new tab" />
           </a>
@@ -99,7 +99,7 @@ export function ResearchView() {
           </FormField>
           <Button type="submit" disabled={busy}>{busy && <Loader2 className="animate-spin" />} Start research</Button>
         </form>
-        {addError && <p role="alert" className="mt-3 text-sm text-accent-ink">{addError}</p>}
+        {addError && <p role="alert" className="mt-3 text-sm text-danger">{addError}</p>}
         {same && <p role="status" className="mt-3 text-sm text-muted">You already have this one: <Link href={`/research/${same.id}`} className="font-medium text-ink underline underline-offset-4">open it</Link>.</p>}
         {links.length > 0 && (
           <div className="mt-5 border-t border-line pt-5">

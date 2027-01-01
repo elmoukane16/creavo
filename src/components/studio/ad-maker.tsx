@@ -146,8 +146,8 @@ function Editor({ products }: { products: Product[] }) {
         {layout === "compare" && <p className="text-xs text-muted sm:col-span-2">Use only real photos of your own product and results. Ad platforms reject misleading before and after pictures.</p>}
       </Card>
       <Card className="p-4">
-        {problem && <p role="alert" className="mb-3 text-sm text-accent-ink">{problem}</p>}
-        <canvas ref={canvas} width={format.width} height={format.height} role="img" aria-label="Ad preview" className="mx-auto block max-h-[70dvh] w-auto max-w-full rounded-lg border border-line" />
+        {problem && <p role="alert" className="mb-3 text-sm text-danger">{problem}</p>}
+        <canvas ref={canvas} width={format.width} height={format.height} role="img" aria-label="Ad preview" className="mx-auto block max-h-[70dvh] w-auto max-w-full rounded-field border border-line" />
         <Button className="mt-3 w-full" disabled={!photos} onClick={download}><Download /> Download PNG</Button>
         {supabaseEnabled && <Button variant="outline" className="mt-2 w-full" disabled={!photos || saving === "busy"} onClick={() => void keep()}>{saving === "busy" ? <Loader2 className="animate-spin" /> : <Images />} Save to media library</Button>}
         {saving && saving !== "busy" && <p role="status" className="mt-2 text-center text-sm text-muted">{saving.text} <Link href="/media" className="text-ink underline underline-offset-4">Open it</Link></p>}

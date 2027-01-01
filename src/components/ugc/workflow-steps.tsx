@@ -13,7 +13,7 @@ export function WorkflowSteps({ steps }: { steps: WorkflowStep[] }) {
             <a
               href={`#${s.id}`}
               onClick={(e) => { e.preventDefault(); document.getElementById(s.id)?.scrollIntoView({ behavior: "smooth", block: "start" }); }}
-              className={cn("flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm transition-colors hover:border-ink", s.done ? "border-line bg-surface" : "border-line bg-cream/60 text-muted")}
+              className={cn("flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm transition-colors hover:border-field-line", s.done ? "border-line bg-surface" : "border-line bg-cream/60 text-muted")}
             >
               <span className={cn("grid size-5 place-items-center rounded-full text-[11px] font-medium", s.done ? "bg-ink text-paper" : "bg-surface text-muted")}>
                 {s.done ? <Check className="size-3" /> : i + 1}

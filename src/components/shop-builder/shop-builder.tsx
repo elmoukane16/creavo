@@ -190,9 +190,9 @@ export function ShopBuilder({ storeId }: { storeId: string }) {
           {published ? <Button variant="outline" disabled={busy} onClick={() => void unpublish()}>Close shop</Button> : <Button disabled={busy} onClick={() => void publish()}>Publish</Button>}
         </>}
       />
-      <div role="status">{(working || notice) && <p className="mb-4 rounded-lg bg-cream p-3 text-sm">{working || notice}</p>}</div>
-      {error && <p role="alert" className="mb-4 rounded-lg bg-accent-soft p-3 text-sm text-accent-ink">{error}</p>}
-      {outdated.length > 0 && !busy && <p className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-accent-soft p-3 text-sm text-accent-ink">{outdated.length} {outdated.length === 1 ? "product has" : "products have"} photos that buyers do not see yet. <Button size="sm" variant="outline" onClick={() => void updatePhotos()}><RefreshCw /> Update photos</Button></p>}
+      <div role="status">{(working || notice) && <p className="mb-4 rounded-field bg-cream p-3 text-sm">{working || notice}</p>}</div>
+      {error && <p role="alert" className="mb-4 rounded-field bg-danger-soft p-3 text-sm text-danger">{error}</p>}
+      {outdated.length > 0 && !busy && <p className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-field bg-accent-soft p-3 text-sm text-accent-ink">{outdated.length} {outdated.length === 1 ? "product has" : "products have"} photos that buyers do not see yet. <Button size="sm" variant="outline" onClick={() => void updatePhotos()}><RefreshCw /> Update photos</Button></p>}
       {published ? (
         <Card className="mb-6 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="min-w-0 truncate text-sm font-medium">{window.location.origin}{link}</p>

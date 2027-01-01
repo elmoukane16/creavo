@@ -42,8 +42,8 @@ export function AnimaticPreview({ scenes, images, ratio, motion, captions }: {
 
   return (
     <div>
-      <div className="flex justify-center rounded-xl bg-cream/50 p-4">
-        <div className={cn("relative w-full overflow-hidden rounded-lg bg-cream", frame[ratio])} aria-label="Storyboard preview">
+      <div className="flex justify-center rounded-card bg-cream/50 p-4">
+        <div className={cn("relative w-full overflow-hidden rounded-field bg-cream", frame[ratio])} aria-label="Storyboard preview">
           {image ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img key={scene?.id} src={image.url} alt="" className="absolute inset-0 size-full object-cover"

@@ -13,7 +13,7 @@ import { signOut } from "./sign-out";
 
 const owner: NavGroup = { label: "Owner", items: [ownerItem] };
 // Icons sit at the same place open or closed, so nothing moves sideways while the width changes.
-const row = "relative flex min-h-9 w-full items-center gap-3 overflow-hidden whitespace-nowrap rounded-lg px-[13px] text-sm font-medium transition-colors pointer-coarse:min-h-11 [&>svg]:size-[18px] [&>svg]:shrink-0";
+const row = "relative flex min-h-9 w-full items-center gap-3 overflow-hidden whitespace-nowrap rounded-field px-[13px] text-sm font-medium transition-colors pointer-coarse:min-h-11 [&>svg]:size-[18px] [&>svg]:shrink-0";
 const idle = "hover:bg-cream hover:text-ink";
 const fade = "transition-opacity duration-200 motion-reduce:transition-none";
 
@@ -31,7 +31,7 @@ export function SidebarContent({ collapsed = false, onNavigate }: { collapsed?: 
   return (
     <div className="flex h-full min-h-0 flex-col border-r border-line bg-paper text-mist">
       <Link href="/" onClick={onNavigate} aria-label="STORAVID home" className="flex h-16 shrink-0 items-center gap-3 overflow-hidden whitespace-nowrap px-3.5 text-ink">
-        <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-lg bg-ink text-sm font-bold text-paper">
+        <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-field bg-ink text-sm font-bold text-paper">
           <span>S<span className="text-accent">.</span></span>
         </span>
         <span className={cn("text-[15px] font-bold tracking-[0.16em]", label)}>STORAVID</span>
@@ -87,7 +87,7 @@ export function SidebarContent({ collapsed = false, onNavigate }: { collapsed?: 
           <span className={label}>Credits</span>
           <span className={cn("ml-auto font-semibold text-ink tabular-nums", label)}>{credits}</span>
         </Link>
-        <Link href="/settings" onClick={onNavigate} title={collapsed ? user.fullName : undefined} className="flex min-h-12 items-center gap-3 overflow-hidden whitespace-nowrap rounded-lg px-1.5 transition-colors hover:bg-cream">
+        <Link href="/settings" onClick={onNavigate} title={collapsed ? user.fullName : undefined} className="flex min-h-12 items-center gap-3 overflow-hidden whitespace-nowrap rounded-field px-1.5 transition-colors hover:bg-cream">
           <Avatar name={user.fullName} className="size-8 shrink-0 bg-cream" />
           <span className={cn("min-w-0 leading-tight", label)}>
             <span className="block truncate text-sm font-medium text-ink">{user.fullName}</span>

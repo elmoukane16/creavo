@@ -84,7 +84,7 @@ export function ScriptEditor({ product, ownerId, draft, onChange }: { product: P
           <label htmlFor="mk-tone" className="mb-1.5 block text-sm font-medium">Marketing tone</label>
           <Select id="mk-tone" value={draft.marketingTone} onChange={(e) => onChange({ marketingTone: e.target.value })}>{tones.map((t) => <option key={t}>{t}</option>)}</Select>
         </div>
-        <dl className="rounded-lg bg-cream/60 px-3 py-2 text-xs text-muted">
+        <dl className="rounded-field bg-cream/60 px-3 py-2 text-xs text-muted">
           <div className="flex justify-between gap-2"><dt>Country</dt><dd className="text-ink">{product.targetCountry}</dd></div>
           <div className="flex justify-between gap-2"><dt>Audience</dt><dd className="truncate text-ink">{product.targetAudience}</dd></div>
         </dl>
@@ -98,7 +98,7 @@ export function ScriptEditor({ product, ownerId, draft, onChange }: { product: P
       </div>
 
       {notice && (
-        <p role="status" className={`flex items-start gap-2 rounded-lg p-3 text-sm ${notice.kind === "error" ? "bg-accent-soft text-accent-ink" : notice.kind === "dev" ? "bg-accent-soft text-accent-ink" : "bg-cream/60"}`}>
+        <p role="status" className={`flex items-start gap-2 rounded-field p-3 text-sm ${notice.kind === "error" ? "bg-danger-soft text-danger" : notice.kind === "dev" ? "bg-danger-soft text-danger" : "bg-cream/60"}`}>
           <Info className="mt-0.5 size-4 shrink-0" />{notice.text}
         </p>
       )}

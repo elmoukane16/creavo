@@ -82,19 +82,19 @@ export function StudioWorkbench({ kind, controls, submitLabel, creditCost, outpu
 
       <Card className="flex min-h-[420px] flex-col">
         <CardContent className="flex flex-1 flex-col gap-4">
-          <div className={cn("grid w-full flex-1 place-items-center rounded-lg border border-dashed border-line bg-cream/40", aspect === "aspect-video" ? "min-h-64" : "")}>
+          <div className={cn("grid w-full flex-1 place-items-center rounded-field border border-dashed border-line bg-cream/40", aspect === "aspect-video" ? "min-h-64" : "")}>
             {status === "done" && job?.outputText ? (
               <p className="w-full whitespace-pre-wrap p-5 text-sm leading-relaxed">{job.outputText}</p>
             ) : status === "done" && job?.outputUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={job.outputUrl} alt="Generated output" className="max-h-full rounded-lg" />
+              <img src={job.outputUrl} alt="Generated output" className="max-h-full rounded-field" />
             ) : (
               <EmptyState icon={icons[outputIcon]} title={outputTitle} description={outputHint} />
             )}
           </div>
 
           {status === "not-configured" && (
-            <p role="status" className="flex items-start gap-2 rounded-lg bg-accent-soft p-3 text-sm text-accent-ink">
+            <p role="status" className="flex items-start gap-2 rounded-field bg-accent-soft p-3 text-sm text-accent-ink">
               <Info className="mt-0.5 size-4 shrink-0" />
               <span>
                 No AI provider is connected yet, so nothing was generated and no credits were used. Register an adapter in{" "}
@@ -103,10 +103,10 @@ export function StudioWorkbench({ kind, controls, submitLabel, creditCost, outpu
             </p>
           )}
           {status === "no-product" && (
-            <p role="alert" className="rounded-lg bg-accent-soft p-3 text-sm text-accent-ink">Select a product first. STORAVID tools generate from a saved product profile.</p>
+            <p role="alert" className="rounded-field bg-danger-soft p-3 text-sm text-danger">Select a product first. STORAVID tools generate from a saved product profile.</p>
           )}
           {status === "error" && (
-            <p role="alert" className="rounded-lg bg-cream p-3 text-sm">{message || "Something went wrong. Please try again."}</p>
+            <p role="alert" className="rounded-field bg-cream p-3 text-sm">{message || "Something went wrong. Please try again."}</p>
           )}
         </CardContent>
       </Card>

@@ -51,7 +51,7 @@ export function ProductHistory({ productId }: { productId: string }) {
               value={filter} onChange={setFilter}
               options={[{ value: "all", label: `All (${all.length})` }, ...assetKinds.map((k) => ({ value: k.kind as Filter, label: `${k.plural} (${all.filter((a) => a.kind === k.kind).length})` }))]}
             />
-            {removeError && <p role="alert" className="mt-4 rounded-lg bg-accent-soft p-3 text-sm text-accent-ink">{removeError}</p>}
+            {removeError && <p role="alert" className="mt-4 rounded-field bg-danger-soft p-3 text-sm text-danger">{removeError}</p>}
 
             {rows.length === 0 ? (
               <EmptyState
@@ -73,9 +73,9 @@ export function ProductHistory({ productId }: { productId: string }) {
                     <li key={a.id} className="flex items-center gap-4 py-3.5">
                       {a.kind === "image" && a.url ? (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={a.url} alt="" className="size-12 shrink-0 rounded-lg object-cover" />
+                        <img src={a.url} alt="" className="size-12 shrink-0 rounded-field object-cover" />
                       ) : (
-                        <span className="grid size-12 shrink-0 place-items-center rounded-lg bg-cream"><Icon className="size-5 text-muted" /></span>
+                        <span className="grid size-12 shrink-0 place-items-center rounded-field bg-cream"><Icon className="size-5 text-muted" /></span>
                       )}
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-medium">{a.title}</p>

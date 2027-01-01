@@ -93,7 +93,7 @@ export function VideoLibrary({ onCreate, onOpen }: { onCreate: () => void; onOpe
         </Select>
         </div>
       </div>
-      {message && <p role="status" className="mb-4 rounded-lg bg-cream/60 p-3 text-sm">{message}</p>}
+      {message && <p role="status" className="mb-4 rounded-field bg-cream/60 p-3 text-sm">{message}</p>}
 
       {rows.length === 0 ? (
         <Card><EmptyState icon={Film} title="No matching projects" description="Change the search or filters, or create a new video." /></Card>
@@ -145,9 +145,9 @@ export function VideoLibrary({ onCreate, onOpen }: { onCreate: () => void; onOpe
 
       <Dialog open={preview !== null} title={preview?.project.title ?? "Preview"} onClose={() => setPreview(null)}>
         {preview?.asset?.url ? (
-          <video src={preview.asset.url} controls className="w-full rounded-lg bg-black" />
+          <video src={preview.asset.url} controls className="w-full rounded-field bg-black" />
         ) : (
-          <div className="rounded-lg bg-cream/60 p-5 text-sm">
+          <div className="rounded-field bg-cream/60 p-5 text-sm">
             <p className="font-medium">No video file exists for this project.</p>
             <p className="mt-1 text-muted">{preview && latestJob(preview.project.id)?.error ? latestJob(preview.project.id)?.error : "Generate the video to see it here."}</p>
           </div>
@@ -155,7 +155,7 @@ export function VideoLibrary({ onCreate, onOpen }: { onCreate: () => void; onOpe
         {preview && (
           <div className="mt-4">
             <p className="mb-2 text-sm font-medium">Generation history</p>
-            <ul className="divide-y divide-line rounded-lg border border-line text-sm">
+            <ul className="divide-y divide-line rounded-field border border-line text-sm">
               {jobs.filter((j) => j.projectId === preview.project.id).map((j) => (
                 <li key={j.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
                   <span className="flex items-center gap-2"><StatusBadge status={statusLabel(preview.project, j)} /><span className="text-xs text-muted">{j.attempts} attempt{j.attempts === 1 ? "" : "s"}</span></span>
@@ -168,7 +168,7 @@ export function VideoLibrary({ onCreate, onOpen }: { onCreate: () => void; onOpe
           </div>
         )}
         {preview && (
-          <details className="mt-4 rounded-lg border border-line">
+          <details className="mt-4 rounded-field border border-line">
             <summary className="cursor-pointer px-4 py-2.5 text-sm font-medium">Script used</summary>
             <p className="whitespace-pre-wrap border-t border-line px-4 py-3 text-sm text-muted">{preview.project.scriptText}</p>
           </details>

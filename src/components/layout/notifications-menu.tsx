@@ -57,7 +57,7 @@ export function NotificationsMenu() {
   return (
     <Dropdown
       label={count ? `Notifications, ${count} new ${count === 1 ? "order" : "orders"}` : "Notifications"}
-      triggerClassName="relative grid size-10 place-items-center rounded-lg pointer-coarse:size-11 transition-colors hover:bg-cream"
+      triggerClassName="relative grid size-10 place-items-center rounded-field pointer-coarse:size-11 transition-colors hover:bg-cream"
       panelClassName="w-[min(22rem,calc(100vw-5rem))]"
       trigger={<>
         <Bell className="size-[18px]" />

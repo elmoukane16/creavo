@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Logo } from "@/components/layout/logo";
-import { GlowTitle } from "./glow-title";
+import { GlowTitle } from "@/components/shared/glow-title";
 
 /** Plain layout for the legal pages while their final text is unwritten. */
 export function LegalDraft({ title, children }: { title: string; children: React.ReactNode }) {

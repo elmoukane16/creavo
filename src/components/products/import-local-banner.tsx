@@ -42,10 +42,10 @@ export function ImportLocalBanner({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-cream/60 p-4 text-sm">
+    <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-cream/60 p-4 text-sm">
       <p>Saved only in this browser: {found}. Copy to your account? The originals stay here.</p>
       <Button size="sm" variant="accent" onClick={copy} disabled={busy}>{busy ? "Copying…" : "Copy to my account"}</Button>
-      {error && <p role="alert" className="w-full text-accent-ink">{error}</p>}
+      {error && <p role="alert" className="w-full text-danger">{error}</p>}
     </div>
   );
 }

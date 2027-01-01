@@ -18,7 +18,7 @@ export function TabBar() {
   return (
     // Only the bar itself takes taps, so the page beside it stays usable. It sits above Netlify's badge.
     <nav data-tab-bar aria-label="Main pages" className="pointer-events-none fixed inset-x-0 bottom-[max(0.75rem,var(--badge-space))] z-30 flex justify-center px-2 lg:hidden">
-      <ul className="pointer-events-auto flex items-center gap-0.5 max-[374px]:gap-0 rounded-2xl border border-line bg-raised p-1 shadow-lg shadow-black/50">
+      <ul className="pointer-events-auto flex items-center gap-0.5 max-[374px]:gap-0 rounded-card border border-line bg-raised p-1 shadow-lg shadow-black/50">
         {phoneTabs.map(({ href, tab: names, icon: Icon }) => {
           const tab = names[language];
           const active = href === current;
@@ -28,7 +28,7 @@ export function TabBar() {
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={cn("relative flex h-11 min-w-11 items-center justify-center rounded-xl px-3 max-[429px]:px-2.5 max-[389px]:text-[13px] max-[374px]:px-2 max-[374px]:text-xs text-sm font-semibold transition-colors", active ? "bg-accent text-on-accent" : "text-mist active:bg-cream")}
+                className={cn("relative flex h-11 min-w-11 items-center justify-center rounded-card px-3 max-[429px]:px-2.5 max-[389px]:text-[13px] max-[374px]:px-2 max-[374px]:text-xs text-sm font-semibold transition-colors", active ? "bg-accent text-on-accent" : "text-mist active:bg-cream")}
               >
                 <Icon aria-hidden className="size-5 shrink-0" />
                 <AnimatePresence initial={false}>

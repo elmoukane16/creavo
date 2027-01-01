@@ -196,7 +196,7 @@ function Studio() {
               <PreviewPanel product={selected} creators={creators} script={text} draft={draft} capabilities={caps} issues={issues} job={job} videoUrl={videoUrl} generating={generating} onGenerate={generate} onRetry={retry} />
               {selected && <Button variant="outline" className="w-full" onClick={() => void saveDraft()} disabled={generating}><Save /> Save draft</Button>}
               <p role="status" className="text-xs text-muted">{draftId ? autosaved || "Draft saved. Changes save automatically." : ""}</p>
-              {formError && <p role="alert" className="rounded-lg bg-accent-soft p-3 text-sm text-accent-ink">{formError}</p>}
+              {formError && <p role="alert" className="rounded-field bg-danger-soft p-3 text-sm text-danger">{formError}</p>}
             </div>
           </div>
         </div>

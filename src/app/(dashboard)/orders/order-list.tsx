@@ -14,7 +14,7 @@ export function OrderList({ orders, selectedId, mixed, onOpen }: { orders: Order
         const selected = o.id === selectedId;
         const unread = o.source === "checkout" && !o.seenAt;
         return (
-          <li key={o.id} className={cn("relative flex items-center border-t border-line transition-colors", selected ? "bg-accent-soft" : "hover:bg-canvas")}>
+          <li key={o.id} className={cn("relative flex items-center border-t border-line transition-colors", selected ? "bg-accent-soft" : "hover:bg-cream/50")}>
             {selected && <span aria-hidden className="absolute inset-y-0 left-0 w-[3px] bg-accent" />}
             <button
               type="button" onClick={() => onOpen(o)} aria-current={selected || undefined} data-order={o.id}
@@ -42,7 +42,7 @@ export function OrderList({ orders, selectedId, mixed, onOpen }: { orders: Order
             </button>
             {/* Dials only when pressed, and opens the order so the answer can be recorded. */}
             {phone ? (
-              <a href={`tel:${phone}`} onClick={() => onOpen(o)} aria-label={`Call ${o.customerName}`} className="mr-2.5 grid size-11 shrink-0 place-items-center rounded-lg border border-line bg-surface text-accent-ink transition-colors hover:border-accent">
+              <a href={`tel:${phone}`} onClick={() => onOpen(o)} aria-label={`Call ${o.customerName}`} className="mr-2.5 grid size-11 shrink-0 place-items-center rounded-field border border-line bg-surface text-accent-ink transition-colors hover:border-accent">
                 <Phone className="size-[18px]" />
               </a>
             ) : <span aria-hidden className="w-2.5 shrink-0 sm:w-[54px]" />}

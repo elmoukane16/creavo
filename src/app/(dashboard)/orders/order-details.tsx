@@ -17,7 +17,7 @@ const describe = (e: OrderEvent) =>
   e.kind === "created" ? "Order received" : e.kind === "status" ? `Status changed to ${capital(e.detail)}` : e.kind === "call" ? `Phone call: ${e.detail}` : e.detail;
 
 const big = "min-h-12 w-full";
-const primary = "bg-accent text-on-accent hover:bg-accent hover:brightness-90";
+const primary = "bg-accent text-on-accent hover:bg-accent-hover";
 const quiet = "min-h-11 text-[13px] text-muted underline underline-offset-4 hover:text-ink";
 
 export function OrderDetails({ order, storeName, otherOrders, mixed, next, focusTitle, onChanged, onTried, onNext, onClose, onEdit, onDelete }: {
@@ -116,20 +116,20 @@ export function OrderDetails({ order, storeName, otherOrders, mixed, next, focus
           <p className="text-[13px] break-words text-muted">{[order.reference, formatDate(`${order.orderedOn}T12:00:00`)].filter(Boolean).join(", ")}</p>
         </div>
         <span className="mt-1"><StatusBadge status={status} /></span>
-        <button type="button" onClick={onClose} aria-label="Close order" className="-mt-1.5 grid size-11 shrink-0 place-items-center rounded-lg transition-colors hover:bg-canvas"><X className="size-[18px]" /></button>
+        <button type="button" onClick={onClose} aria-label="Close order" className="-mt-1.5 grid size-11 shrink-0 place-items-center rounded-field transition-colors hover:bg-cream/50"><X className="size-[18px]" /></button>
       </header>
 
       <div className="space-y-4 px-[18px] pt-4 pb-5">
-        {!!order.flags?.length && <p role="note" className="rounded-lg bg-accent-soft px-3 py-2.5 font-medium text-accent-ink">Check by phone before shipping: {order.flags.map((f) => ORDER_FLAGS[f] ?? f).join(", ")}.</p>}
+        {!!order.flags?.length && <p role="note" className="rounded-field bg-accent-soft px-3 py-2.5 font-medium text-accent-ink">Check by phone before shipping: {order.flags.map((f) => ORDER_FLAGS[f] ?? f).join(", ")}.</p>}
 
-        <div role="status" className="empty:mb-0">{done && <p className="flex items-start gap-2 rounded-lg bg-success-soft px-3 py-2.5 font-medium text-success"><Check className="mt-0.5 size-4 shrink-0" />{done}</p>}</div>
-        {error && <p role="alert" className="rounded-lg bg-accent-soft px-3 py-2.5 font-medium text-accent-ink">{error}</p>}
+        <div role="status" className="empty:mb-0">{done && <p className="flex items-start gap-2 rounded-field bg-success-soft px-3 py-2.5 font-medium text-success"><Check className="mt-0.5 size-4 shrink-0" />{done}</p>}</div>
+        {error && <p role="alert" className="rounded-field bg-danger-soft px-3 py-2.5 font-medium text-danger">{error}</p>}
 
         {status === "pending" ? (
           <section aria-label="Confirm by phone" className="space-y-2">
-            {callLink(cn("border-accent", primary)) || <p className="rounded-lg bg-canvas px-3 py-2.5">{order.customerContact ? `No phone number to dial: ${order.customerContact}` : "No phone number was given."}</p>}
+            {callLink(cn("border-accent", primary)) || <p className="rounded-field bg-canvas px-3 py-2.5">{order.customerContact ? `No phone number to dial: ${order.customerContact}` : "No phone number was given."}</p>}
             {cancelling ? (
-              <div className="rounded-lg border border-line p-3">
+              <div className="rounded-field border border-line p-3">
                 <p className="font-medium">Cancel this order?</p>
                 <div className="mt-2.5 grid grid-cols-2 gap-2">
                   <Button className="min-h-11" disabled={busy} onClick={() => call("customer cancelled", "cancelled", "Order cancelled.")}>Yes, cancel it</Button>
@@ -169,7 +169,7 @@ export function OrderDetails({ order, storeName, otherOrders, mixed, next, focus
             <div className="col-span-2">
               <dt>Products ({order.items})</dt>
               <dd>
-                {linesError ? <span role="alert" className="flex flex-wrap items-center gap-2 text-accent-ink">{linesError} <Button size="sm" variant="outline" onClick={() => void loadLines()}>Try again</Button></span>
+                {linesError ? <span role="alert" className="flex flex-wrap items-center gap-2 text-danger">{linesError} <Button size="sm" variant="outline" onClick={() => void loadLines()}>Try again</Button></span>
                   : !lines ? "Loading…"
                   : <ul className="mt-1 space-y-1.5">{lines.map((l) => <li key={l.id} className="flex justify-between gap-4"><span className="min-w-0"><strong>{l.quantity} ×</strong> {l.name}</span><span className="shrink-0 tabular-nums">{formatMoney(l.unitPrice * l.quantity, order.currency, mixed)}</span></li>)}</ul>}
                 {linesTotal !== undefined && linesTotal !== Math.round(order.total * 100) && <p className="mt-1.5 text-[13px] text-muted">Products add up to {formatMoney(linesTotal / 100, order.currency, mixed)}. You changed the total.</p>}

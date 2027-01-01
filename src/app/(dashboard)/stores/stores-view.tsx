@@ -64,7 +64,7 @@ export function StoresView() {
             return (
               <Card key={s.id} className="flex flex-col p-5">
                 <div className="flex items-start justify-between">
-                  <span className="grid size-11 place-items-center rounded-xl bg-ink text-base font-semibold text-paper">{s.name[0].toUpperCase()}</span>
+                  <span className="grid size-11 place-items-center rounded-card bg-ink text-base font-semibold text-paper">{s.name[0].toUpperCase()}</span>
                   <StatusBadge status={s.status === "active" ? "Active" : "Inactive"} />
                 </div>
                 <h2 className="mt-4 text-lg font-semibold tracking-tight">{s.name}</h2>
@@ -161,7 +161,7 @@ function StoreForm({ store, isNew: startsNew, orders, stores, onSaved }: { store
         {isNew && (country || chosen === null) && <p id="currency-reason" className="mt-1.5 text-[13px] text-muted">{country ? currencyNote({ country, currency }) : suggestion.reason}</p>}
       </div>
       <div><Label htmlFor="status">Status</Label><Select id="status" name="status" defaultValue={store.status}><option value="active">Active</option><option value="inactive">Inactive</option></Select></div>
-      {error && <p role="alert" className="text-sm text-accent-ink sm:col-span-2">{error}</p>}
+      {error && <p role="alert" className="text-sm text-danger sm:col-span-2">{error}</p>}
       <div className="sm:col-span-2"><Button type="submit" disabled={saving}>{saving ? "Saving…" : "Save store"}</Button></div>
     </form>
   );

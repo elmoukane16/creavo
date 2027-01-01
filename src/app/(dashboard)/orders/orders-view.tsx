@@ -26,9 +26,9 @@ import { OrderList } from "./order-list";
 import { OrderPanel, useWide } from "./order-panel";
 
 const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
-const card = "min-w-0 rounded-xl border border-line bg-surface shadow-xs";
+const card = "min-w-0 rounded-card border border-line bg-surface shadow-xs";
 const action = "min-h-12 sm:min-h-[42px]";
-const accent = "bg-accent text-on-accent hover:bg-accent hover:brightness-90";
+const accent = "bg-accent text-on-accent hover:bg-accent-hover";
 
 const blank = (): Order => ({
   id: crypto.randomUUID(), storeId: null, reference: "", customerName: "", customerContact: "", items: 1, total: 0,
@@ -155,8 +155,8 @@ export function OrdersView() {
         {all.length > 0 && <Button variant="outline" className={action} onClick={exportCsv} disabled={rows.length === 0}><Download /> Export CSV</Button>}
       </div>
 
-      <div role="status" className="empty:-mb-3 sm:empty:-mb-5">{notice && <p className="flex items-center gap-2 rounded-lg bg-success-soft px-4 py-2.5 text-sm font-medium text-success"><Check className="size-4 shrink-0" />{notice}</p>}</div>
-      {error && orders && <p role="alert" className="rounded-lg bg-accent-soft px-4 py-2.5 text-sm font-medium text-accent-ink">{error} The list may be out of date. <button type="button" className="underline underline-offset-4" onClick={() => void refresh()}>Try again</button></p>}
+      <div role="status" className="empty:-mb-3 sm:empty:-mb-5">{notice && <p className="flex items-center gap-2 rounded-field bg-success-soft px-4 py-2.5 text-sm font-medium text-success"><Check className="size-4 shrink-0" />{notice}</p>}</div>
+      {error && orders && <p role="alert" className="rounded-field bg-danger-soft px-4 py-2.5 text-sm font-medium text-danger">{error} The list may be out of date. <button type="button" className="underline underline-offset-4" onClick={() => void refresh()}>Try again</button></p>}
 
       {orders === null ? (error ? (
         <section role="alert" className={card}><Message title="Could not load your orders" text={error}><Button variant="outline" onClick={() => void refresh()}>Try again</Button></Message></section>
@@ -251,7 +251,7 @@ function Totals({ orders, mixed }: { orders: Order[]; mixed: boolean }) {
     { label: "Average paid order", lines: amounts((r) => Math.round((r.total / r.paidOrders) * 100) / 100), hint: "paid orders only" },
   ];
   return (
-    <section aria-label="Totals" className="order-last grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line shadow-xs sm:order-none sm:grid-cols-3">
+    <section aria-label="Totals" className="order-last grid grid-cols-2 gap-px overflow-hidden rounded-card border border-line bg-line shadow-xs sm:order-none sm:grid-cols-3">
       {cells.map((c, i) => (
         <div key={c.label} className={cn("min-w-0 bg-surface px-4 py-3.5 sm:px-5 sm:py-4", i === 0 && "col-span-2 sm:col-span-1")}>
           <p className="text-sm font-medium text-muted">{c.label}</p>
@@ -328,7 +328,7 @@ function OrderForm({ order, isNew: startsNew, orders, stores, onSaved }: { order
       <div><Label htmlFor="payment">Payment</Label><Select id="payment" name="payment" defaultValue={order.payment}>{PAYMENT_STATUSES.map((s) => <option key={s} value={s}>{capital(s)}</option>)}</Select></div>
       <div><Label htmlFor="status">Status</Label><Select id="status" name="status" defaultValue={order.status}>{ORDER_STATUSES.map((s) => <option key={s} value={s}>{capital(s)}</option>)}</Select></div>
       <div className="sm:col-span-2"><Label htmlFor="storeId">Store</Label><Select id="storeId" name="storeId" value={storeId} onChange={(e) => setStoreId(e.target.value)}><option value="">No store</option>{stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></div>
-      {error && <p role="alert" className="text-sm text-accent-ink sm:col-span-2">{error}</p>}
+      {error && <p role="alert" className="text-sm text-danger sm:col-span-2">{error}</p>}
       <div className="sm:col-span-2"><Button type="submit" disabled={saving}>{saving ? "Saving…" : "Save order"}</Button></div>
     </form>
   );

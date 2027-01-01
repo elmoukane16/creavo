@@ -48,11 +48,11 @@ export function PreviewPanel({ product, creators, draft, script, capabilities, i
         <Badge tone={real ? "success" : "accent"}>{real ? "Generated video" : "Demo preview"}</Badge>
       </div>
 
-      <div className="mt-4 flex justify-center rounded-xl bg-cream/50 p-4">
+      <div className="mt-4 flex justify-center rounded-card bg-cream/50 p-4">
         {real ? (
-          <video src={videoUrl!} controls className={cn("w-full rounded-lg bg-black", frame[draft.aspectRatio])} />
+          <video src={videoUrl!} controls className={cn("w-full rounded-field bg-black", frame[draft.aspectRatio])} />
         ) : (
-          <div className={cn("relative w-full overflow-hidden rounded-lg border border-line bg-surface", frame[draft.aspectRatio])} aria-label="Demo composition preview">
+          <div className={cn("relative w-full overflow-hidden rounded-field border border-line bg-surface", frame[draft.aspectRatio])} aria-label="Demo composition preview">
             {product && <ProductImage product={product} className="absolute inset-0 size-full opacity-25" />}
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-3 text-center">
               {creator ? <CreatorAvatar creator={creator} className="size-20 rounded-full border-2 border-white shadow-sm" /> : <div className="size-20 rounded-full border border-dashed border-line bg-surface/80" />}
@@ -76,14 +76,14 @@ export function PreviewPanel({ product, creators, draft, script, capabilities, i
       <div className="mt-4">
         <p className="mb-1.5 text-xs font-medium text-muted">Script</p>
         {script ? (
-          <p dir={lang?.rtl ? "rtl" : "ltr"} className="max-h-40 overflow-y-auto whitespace-pre-wrap rounded-lg bg-cream/60 p-3 text-sm leading-relaxed">{script}</p>
+          <p dir={lang?.rtl ? "rtl" : "ltr"} className="max-h-40 overflow-y-auto whitespace-pre-wrap rounded-field bg-cream/60 p-3 text-sm leading-relaxed">{script}</p>
         ) : (
-          <p className="rounded-lg border border-dashed border-line p-3 text-sm text-muted">No script yet.</p>
+          <p className="rounded-field border border-dashed border-line p-3 text-sm text-muted">No script yet.</p>
         )}
       </div>
 
       {capabilities && !capabilities.configured && (
-        <p role="status" className="mt-4 flex items-start gap-2 rounded-lg bg-accent-soft p-3 text-xs text-accent-ink">
+        <p role="status" className="mt-4 flex items-start gap-2 rounded-field bg-accent-soft p-3 text-xs text-accent-ink">
           <Info className="mt-0.5 size-4 shrink-0" /> Development mode: no video provider is connected. You can build and save everything here, but no video will be produced.
         </p>
       )}
@@ -99,7 +99,7 @@ export function PreviewPanel({ product, creators, draft, script, capabilities, i
       </Button>
 
       {job && (
-        <div role="status" className="mt-4 rounded-lg border border-line p-3 text-sm">
+        <div role="status" className="mt-4 rounded-field border border-line p-3 text-sm">
           {job.status === "queued" || job.status === "processing" ? (
             <p className="flex items-center gap-2"><Loader2 className="size-4 animate-spin text-accent" /> {job.status === "queued" ? "Pending…" : "Processing your video…"}</p>
           ) : job.status === "completed" ? (
