@@ -4,6 +4,7 @@ import * as React from "react";
 import { Sparkles, Info, Loader2, Clapperboard, Film, ImageIcon, PenLine, FileText } from "lucide-react";
 import { useT } from "@/lib/i18n/use-t";
 import { Button } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/shared/empty-state";
 import { AiNotConfiguredError, AiRequestError, generate } from "@/lib/ai/client";
@@ -96,7 +97,7 @@ export function StudioWorkbench({ kind, controls, submitLabel, creditCost, outpu
           </div>
 
           {status === "not-configured" && (
-            <p role="status" className="flex items-start gap-2 rounded-field bg-accent-soft p-3 text-sm text-accent-ink">
+            <p role="status" className="flex items-start gap-2 rounded-field bg-cream p-3 text-sm text-ink">
               <Info className="mt-0.5 size-4 shrink-0" />
               <span>
                 {tr("No AI provider is connected yet, so nothing was generated and no credits were used.")}{" "}
@@ -108,7 +109,7 @@ export function StudioWorkbench({ kind, controls, submitLabel, creditCost, outpu
             <p role="alert" className="rounded-field bg-danger-soft p-3 text-sm text-danger">{tr("Select a product first. STORAVID tools generate from a saved product profile.")}</p>
           )}
           {status === "error" && (
-            <p role="alert" className="rounded-field bg-cream p-3 text-sm">{tr(message) || tr("Something went wrong. Please try again.")}</p>
+            <Notice tone="info" role="alert">{tr(message) || tr("Something went wrong. Please try again.")}</Notice>
           )}
         </CardContent>
       </Card>

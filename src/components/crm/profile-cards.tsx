@@ -41,11 +41,11 @@ export function FollowUpCard({ customer: c, busy, onPlan, onDone }: { customer: 
   }
 
   return (
-    <Card className={cn("p-5", due && "border-accent")}>
+    <Card className={cn("p-5", due && "border-field-line")}>
       <div className="flex items-center justify-between gap-2"><h2 className={title}>{t.followUp.title}</h2>{due && <Badge tone="accent">{t.followUp.due}</Badge>}</div>
       {c.followUpOn ? (
         <>
-          <p className="mt-3 flex items-center gap-2 font-medium"><CalendarClock className="size-4 shrink-0 text-accent-ink" />{date(c.followUpOn)}</p>
+          <p className="mt-3 flex items-center gap-2 font-medium"><CalendarClock className="size-4 shrink-0 text-muted" />{date(c.followUpOn)}</p>
           {c.followUpNote && <p className="mt-1 break-words text-sm text-muted">{c.followUpNote}</p>}
           <div className="mt-4 grid grid-cols-2 gap-2"><Button type="button" variant="outline" className="h-11 px-2" disabled={busy} onClick={start}><Pencil /> {t.followUp.edit}</Button><Button type="button" className="h-11 whitespace-normal px-2 leading-tight" disabled={busy} onClick={onDone}><Check /> {t.followUp.done}</Button></div>
         </>

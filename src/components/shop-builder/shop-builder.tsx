@@ -194,7 +194,7 @@ export function ShopBuilder({ storeId }: { storeId: string }) {
       />
       <div role="status">{(working || notice) && <p className="mb-4 rounded-field bg-cream p-3 text-sm">{working || tr(notice)}</p>}</div>
       {error && <p role="alert" className="mb-4 rounded-field bg-danger-soft p-3 text-sm text-danger">{tr(error)}</p>}
-      {outdated.length > 0 && !busy && <p className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-field bg-accent-soft p-3 text-sm text-accent-ink">{outdated.length === 1 ? tr("1 product has photos that buyers do not see yet.") : tr("{n} products have photos that buyers do not see yet.", { n: outdated.length })} <Button size="sm" variant="outline" onClick={() => void updatePhotos()}><RefreshCw /> {tr("Update photos")}</Button></p>}
+      {outdated.length > 0 && !busy && <p className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-field bg-cream p-3 text-sm text-ink">{outdated.length === 1 ? tr("1 product has photos that buyers do not see yet.") : tr("{n} products have photos that buyers do not see yet.", { n: outdated.length })} <Button size="sm" variant="outline" onClick={() => void updatePhotos()}><RefreshCw /> {tr("Update photos")}</Button></p>}
       {published ? (
         <Card className="mb-6 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="min-w-0 truncate text-sm font-medium">{window.location.origin}{link}</p>

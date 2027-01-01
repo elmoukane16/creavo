@@ -115,11 +115,11 @@ export function ProductWorkspace({ id }: { id: string }) {
               <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-muted">{product.description || tr("No description yet.")}</p>
             </div>
             <dl className="grid gap-4 border-t border-line pt-5 sm:grid-cols-2">
-              <div className="flex gap-3"><Tag className="mt-0.5 size-4 shrink-0 text-accent" /><div><dt className="text-xs text-muted">{tr("Category")}</dt><dd className="text-sm font-medium">{tr(product.category)}</dd></div></div>
-              <div className="flex gap-3"><Globe className="mt-0.5 size-4 shrink-0 text-accent" /><div><dt className="text-xs text-muted">{tr("Target country")}</dt><dd className="text-sm font-medium">{tr(product.targetCountry)}</dd></div></div>
-              <div className="flex gap-3"><Languages className="mt-0.5 size-4 shrink-0 text-accent" /><div><dt className="text-xs text-muted">{tr("Content language")}</dt><dd className="text-sm font-medium">{tr(product.targetLanguage)}</dd></div></div>
-              <div className="flex gap-3"><MessageSquareQuote className="mt-0.5 size-4 shrink-0 text-accent" /><div><dt className="text-xs text-muted">{tr("Marketing tone")}</dt><dd className="text-sm font-medium">{tr(product.marketingTone)}</dd></div></div>
-              <div className="flex gap-3"><Target className="mt-0.5 size-4 shrink-0 text-accent" /><div className="min-w-0"><dt className="text-xs text-muted">{tr("Target audience")}</dt><dd className="break-words text-sm font-medium">{product.targetAudience}</dd></div></div>
+              <div className="flex gap-3"><Tag className="mt-0.5 size-4 shrink-0 text-muted" /><div><dt className="text-xs text-muted">{tr("Category")}</dt><dd className="text-sm font-medium">{tr(product.category)}</dd></div></div>
+              <div className="flex gap-3"><Globe className="mt-0.5 size-4 shrink-0 text-muted" /><div><dt className="text-xs text-muted">{tr("Target country")}</dt><dd className="text-sm font-medium">{tr(product.targetCountry)}</dd></div></div>
+              <div className="flex gap-3"><Languages className="mt-0.5 size-4 shrink-0 text-muted" /><div><dt className="text-xs text-muted">{tr("Content language")}</dt><dd className="text-sm font-medium">{tr(product.targetLanguage)}</dd></div></div>
+              <div className="flex gap-3"><MessageSquareQuote className="mt-0.5 size-4 shrink-0 text-muted" /><div><dt className="text-xs text-muted">{tr("Marketing tone")}</dt><dd className="text-sm font-medium">{tr(product.marketingTone)}</dd></div></div>
+              <div className="flex gap-3"><Target className="mt-0.5 size-4 shrink-0 text-muted" /><div className="min-w-0"><dt className="text-xs text-muted">{tr("Target audience")}</dt><dd className="break-words text-sm font-medium">{product.targetAudience}</dd></div></div>
             </dl>
           </CardContent>
         </Card>
@@ -131,7 +131,7 @@ export function ProductWorkspace({ id }: { id: string }) {
             <CardHeader><CardTitle>{tr(title)}</CardTitle></CardHeader>
             <CardContent>
               {items.length === 0 ? <p className="text-sm text-muted">{tr("None added yet.")}</p> : (
-                <ul className="space-y-2">{items.map((f) => <li key={f} className="flex gap-2.5 text-sm"><span className="mt-2 size-1.5 shrink-0 rounded-full bg-accent" />{f}</li>)}</ul>
+                <ul className="space-y-2">{items.map((f) => <li key={f} className="flex gap-2.5 text-sm"><span className="mt-2 size-1.5 shrink-0 rounded-full bg-muted" />{f}</li>)}</ul>
               )}
             </CardContent>
           </Card>

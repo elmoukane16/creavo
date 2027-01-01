@@ -61,7 +61,7 @@ export function PreviewPanel({ product, creators, draft, script, capabilities, i
               <p className="text-xs font-medium">{creator ? creator.name : tr("No creator yet")}</p>
               {draft.subtitles && <span className="rounded bg-ink/85 px-2 py-0.5 text-[10px] text-paper">{tr("Subtitles on")}</span>}
             </div>
-            <span className="absolute bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-surface/95 px-2.5 py-1 text-[10px] text-muted shadow-sm">{tr("Layout preview — not a real video")}</span>
+            <span className="absolute inset-x-2 bottom-2 mx-auto w-fit rounded-card bg-surface/95 px-2.5 py-1 text-center text-[10px] leading-tight text-muted shadow-sm">{tr("Layout preview — not a real video")}</span>
           </div>
         )}
       </div>
@@ -85,7 +85,7 @@ export function PreviewPanel({ product, creators, draft, script, capabilities, i
       </div>
 
       {capabilities && !capabilities.configured && (
-        <p role="status" className="mt-4 flex items-start gap-2 rounded-field bg-accent-soft p-3 text-xs text-accent-ink">
+        <p role="status" className="mt-4 flex items-start gap-2 rounded-field bg-cream p-3 text-xs text-ink">
           <Info className="mt-0.5 size-4 shrink-0" /> {tr("Development mode: no video provider is connected. You can build and save everything here, but no video will be produced.")}
         </p>
       )}
@@ -103,12 +103,12 @@ export function PreviewPanel({ product, creators, draft, script, capabilities, i
       {job && (
         <div role="status" className="mt-4 rounded-field border border-line p-3 text-sm">
           {job.status === "queued" || job.status === "processing" ? (
-            <p className="flex items-center gap-2"><Loader2 className="size-4 animate-spin text-accent" /> {job.status === "queued" ? tr("Pending…") : tr("Processing your video…")}</p>
+            <p className="flex items-center gap-2"><Loader2 className="size-4 animate-spin text-muted" /> {job.status === "queued" ? tr("Pending…") : tr("Processing your video…")}</p>
           ) : job.status === "completed" ? (
             <p className="flex items-center gap-2 text-success"><CheckCircle2 className="size-4" /> {tr("Completed. The video is saved in your library.")}</p>
           ) : (
             <div className="space-y-2">
-              <p className="flex items-start gap-2"><AlertTriangle className="mt-0.5 size-4 shrink-0 text-accent-ink" />
+              <p className="flex items-start gap-2"><AlertTriangle className="mt-0.5 size-4 shrink-0 text-muted" />
                 <span>{notGenerated ? <><strong className="font-medium">{tr("Not generated.")}</strong> {tr(job.error)}</> : <><strong className="font-medium">{tr("Failed.")}</strong> {tr(job.error)}</>}</span></p>
               <p className="text-xs text-muted">{tr("Attempt {attempts}. Recorded in your library{x}.", { attempts: job.attempts, x: notGenerated ? tr(" so you can retry once a provider is connected") : "" })}</p>
               <Button variant="outline" size="sm" onClick={onRetry} disabled={generating}><RotateCcw /> {tr("Retry")}</Button>

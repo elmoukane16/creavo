@@ -25,7 +25,7 @@ export function CreatorAvatar({ creator, className }: { creator: AiCreator; clas
   }
   return (
     <svg viewBox="0 0 100 125" preserveAspectRatio="xMidYMid slice" className={cn("block", className)} role="img" aria-label={tr("{name} (demo placeholder illustration)", { name: tr(creator.name) })}>
-      <rect width="100" height="125" fill={creator.gender === "female" ? "#fdeee6" : "#efece6"} />
+      <rect width="100" height="125" fill={creator.gender === "female" ? "#d5dbea" : "#c3cbde"} />
       {(l.hairStyle === "long") && <path d="M27 54 C26 18 74 18 73 54 L77 104 L23 104Z" fill={l.hair} />}
       <path d="M6 125 C6 100 26 90 50 90 C74 90 94 100 94 125Z" fill={l.top} />
       <rect x="43" y="74" width="14" height="20" rx="6" fill={l.skin} />

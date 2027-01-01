@@ -68,11 +68,11 @@ export function ImageUploader({ value, onChange, error }: { value: ProductImage[
         onDrop={(e) => { e.preventDefault(); setDragging(false); void addFiles(e.dataTransfer.files); }}
         className={cn(
           "flex cursor-pointer flex-col items-center justify-center rounded-card border-2 border-dashed px-6 py-12 text-center transition-colors",
-          dragging ? "border-accent bg-accent-soft" : "border-line bg-cream/40 hover:border-field-line",
-          error && "border-accent",
+          dragging ? "border-accent bg-cream" : "border-line bg-cream/40 hover:border-field-line",
+          error && "border-danger",
         )}
       >
-        <span className="grid size-12 place-items-center rounded-full bg-surface shadow-sm"><ImagePlus className="size-5 text-accent" /></span>
+        <span className="grid size-12 place-items-center rounded-full bg-surface shadow-sm"><ImagePlus className="size-5 text-muted" /></span>
         <p className="mt-4 text-sm font-medium">{tr("Drag and drop images here, or")} <span className="underline underline-offset-2">{tr("browse")}</span></p>
         <p id="upload-help" className="mt-1 text-xs text-muted">{tr("JPG, PNG or WEBP · up to 8 MB each · max {MAX_IMAGES} images", { MAX_IMAGES })}</p>
         <input

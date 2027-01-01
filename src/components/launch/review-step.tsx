@@ -26,7 +26,7 @@ function Suggested({ field, pending, onConfirm, label, children, className }: {
       {children}
       {pending.has(field) && (
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-accent-ink"><Sparkles className="size-3" /> {tr("AI suggestion")}</span>
+          <span className="inline-flex items-center gap-1 rounded-full bg-cream px-2.5 py-0.5 text-xs font-medium text-ink"><Sparkles className="size-3" /> {tr("AI suggestion")}</span>
           <Button type="button" size="sm" variant="outline" aria-label={tr("Confirm {label}", { label: tr(label) })} onClick={() => onConfirm(field)}><Check /> {tr("Confirm")}</Button>
         </div>
       )}
@@ -87,7 +87,7 @@ export function ReviewStep({ draft, errors, set, pending, onConfirm, onConfirmAl
   return (
     <fieldset disabled={saving} className="min-w-0 space-y-6">
       {pending.size > 0 && (
-        <p role="status" className="rounded-field bg-accent-soft px-4 py-3 text-sm text-accent-ink">
+        <p role="status" className="rounded-field bg-cream px-4 py-3 text-sm text-ink">
           {pending.size === 1 ? tr("1 AI suggestion needs your check. Confirm what is true, or edit it: editing also counts as confirming.") : tr("{n} AI suggestions need your check. Confirm what is true, or edit it: editing also counts as confirming.", { n: pending.size })}
         </p>
       )}
@@ -194,7 +194,7 @@ export function ReviewStep({ draft, errors, set, pending, onConfirm, onConfirmAl
       </Card>
 
       {duplicates.length > 0 && (
-        <Card className="border-accent">
+        <Card className="border-field-line">
           <CardContent className="p-5 sm:p-8">
             <fieldset className="min-w-0">
               <legend className="text-lg font-semibold tracking-tight">{tr("You may already have this product")}</legend>

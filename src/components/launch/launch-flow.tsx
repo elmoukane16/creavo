@@ -198,7 +198,7 @@ function Launch({ onRestart }: { onRestart: () => void }) {
         <Card>
           <CardContent className="p-5 sm:p-8">
             <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
-              {problems.length ? <AlertTriangle className="size-5 text-accent-ink" /> : <CheckCircle2 className="size-5 text-success" />}
+              {problems.length ? <AlertTriangle className="size-5 text-muted" /> : <CheckCircle2 className="size-5 text-success" />}
               {problems.length ? tr("Product saved, but something is missing") : tr("Product saved")}
             </h2>
             <p className="mt-2 text-sm">{tr("“{name}” is in your product library.", { name: product.name })} {page && tr("It has a draft landing page. Buyers cannot see the page until you publish it.")} {progress.inShop && tr("It was also added to your online shop.")}</p>

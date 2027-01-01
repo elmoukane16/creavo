@@ -33,7 +33,7 @@ export function ProductPanel({ products, selected, loading, error, linkedProduct
   }
   return (
     <div>
-      {linkedProductMissing && <p role="status" className="mb-3 rounded-field bg-accent-soft p-3 text-sm text-accent-ink">{tr("The product in this link no longer exists. Showing your latest product instead.")}</p>}
+      {linkedProductMissing && <p role="status" className="mb-3 rounded-field bg-cream p-3 text-sm text-ink">{tr("The product in this link no longer exists. Showing your latest product instead.")}</p>}
       <label htmlFor="ugc-product" className="mb-1.5 block text-sm font-medium">{tr("Product")}</label>
       <Select id="ugc-product" value={selected.id} onChange={(e) => onSelect(e.target.value)}>
         {products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}

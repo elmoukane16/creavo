@@ -123,7 +123,7 @@ export function VideoLibrary({ onCreate, onOpen }: { onCreate: () => void; onOpe
                       <Badge tone="outline">{p.durationSec}s · {p.aspectRatio}</Badge>
                     </div>
                     <p className="mt-3 text-xs text-muted">{tr("Created {x}", { x: formatDate(p.createdAt) })}</p>
-                    {job?.status === "failed" && job.error && <p className="mt-2 text-xs text-accent-ink">{tr(job.error)}</p>}
+                    {job?.status === "failed" && job.error && <p role="alert" className="mt-2 text-xs text-danger">{tr(job.error)}</p>}
                     <div className="mt-auto flex flex-wrap gap-2 pt-4">
                       <Button size="sm" variant="outline" onClick={() => setPreview({ project: p, asset })}><Eye /> {tr("Preview")}</Button>
                       <Button size="sm" variant="outline" onClick={() => onOpen(p)} disabled={!products?.some((x) => x.id === p.productId)}><Pencil /> {tr("Edit")}</Button>
@@ -162,7 +162,7 @@ export function VideoLibrary({ onCreate, onOpen }: { onCreate: () => void; onOpe
                 <li key={j.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
                   <span className="flex items-center gap-2"><StatusBadge status={statusLabel(preview.project, j)} /><span className="text-xs text-muted">{j.attempts === 1 ? tr("1 attempt") : tr("{n} attempts", { n: j.attempts })}</span></span>
                   <span className="text-xs text-muted">{tr("Updated {x}", { x: formatDate(j.updatedAt) })}</span>
-                  {j.error && <span className="w-full text-xs text-accent-ink">{tr(j.error)}</span>}
+                  {j.error && <span className="w-full text-xs text-ink">{tr(j.error)}</span>}
                 </li>
               ))}
               {jobs.every((j) => j.projectId !== preview.project.id) && <li className="px-4 py-2.5 text-xs text-muted">{tr("No generation has been attempted yet.")}</li>}

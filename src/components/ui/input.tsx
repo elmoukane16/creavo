@@ -19,7 +19,7 @@ export function Textarea({ className, placeholder, ...props }: React.TextareaHTM
 
 export function Select({ className, children, ...props }: React.SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <select className={cn(field, "h-10 appearance-none bg-(image:--field-chevron) bg-[length:14px] bg-[position:right_12px_center] bg-no-repeat pr-9", className)} {...props}>
+    <select className={cn(field, "h-10 appearance-none text-ellipsis bg-(image:--field-chevron) bg-[length:14px] bg-[position:right_12px_center] bg-no-repeat pr-9", className)} {...props}>
       {children}
     </select>
   );

@@ -34,7 +34,7 @@ export function VoicePanel({ creators, draft, onChange }: { creators: AiCreator[
       {!creator ? (
         <p className="flex items-start gap-2 rounded-field bg-cream/60 p-3 text-sm text-muted"><Info className="mt-0.5 size-4 shrink-0" /> {tr("Choose a creator to see the voices available in this language: {language}.", { language: tr(langLabel) })}</p>
       ) : available.length === 0 && !creator.voiceAvailable ? (
-        <p role="status" className="rounded-field bg-accent-soft p-3 text-sm text-accent-ink">{tr("{name} has no voice available. Pick another creator.", { name: creator.name })}</p>
+        <p role="status" className="rounded-field bg-cream p-3 text-sm text-ink">{tr("{name} has no voice available. Pick another creator.", { name: creator.name })}</p>
       ) : (
         <>
           <div>
@@ -42,7 +42,7 @@ export function VoicePanel({ creators, draft, onChange }: { creators: AiCreator[
             <ChoiceChips label={tr("Voice gender")} value={draft.voiceGender} onChange={(voiceGender) => onChange({ voiceGender })} options={[{ value: "female", label: "Female" }, { value: "male", label: "Male" }]} />
           </div>
           {available.length === 0 ? (
-            <p role="status" className="rounded-field bg-accent-soft p-3 text-sm text-accent-ink">{tr("No {voiceGender} voice is available for {langLabel} with {name}. Try the other voice gender or another creator.", { voiceGender: tr(draft.voiceGender === "female" ? "Female" : "Male").toLowerCase(), langLabel: tr(langLabel ?? "").toLowerCase(), name: creator.name })}</p>
+            <p role="status" className="rounded-field bg-cream p-3 text-sm text-ink">{tr("No {voiceGender} voice is available for {langLabel} with {name}. Try the other voice gender or another creator.", { voiceGender: tr(draft.voiceGender === "female" ? "Female" : "Male").toLowerCase(), langLabel: tr(langLabel ?? "").toLowerCase(), name: creator.name })}</p>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2">
               <div>

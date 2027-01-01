@@ -28,7 +28,7 @@
   --color-danger-soft: var(--danger-soft);
   --color-scrim: var(--scrim);
   --color-chart-orders: var(--accent);
-  --color-chart-revenue: var(--chart-second);
+  --color-chart-revenue: var(--accent);
   --radius-field: var(--field-radius);
   --radius-card: 1.25rem;
   --radius-panel: 1.375rem;
@@ -61,7 +61,6 @@
   --danger: #ff9c9c;
   --danger-soft: #48435b;
   --scrim: rgb(8 11 20 / 0.72);
-  --chart-second: #b9c1d6;
   /* The mark. Its icons are drawn as images, with the same colours from lib/app-icon. */
   --logo-tile: linear-gradient(135deg, #ddbb7c, #c89f5b 55%, #b68a48);
   --logo-ink: #141b2d;
@@ -175,9 +174,10 @@ html:has([data-storefront-page]) {
   html:has(#nl-badge-frame) {
     --badge-space: 4.25rem;
   }
-  /* The phone tab bar sits above the badge: 52px tall, with 8px between it and the page's last button. */
+  /* The phone tab bar sits above the badge, with 24px between it and the page's last button. */
   html:has([data-tab-bar]) {
-    --tab-space: calc(max(0.75rem, var(--badge-space)) + 3.75rem);
+    --tab-bar: 3.75rem;
+    --tab-space: calc(max(0.75rem, var(--badge-space)) + var(--tab-bar) + 1.5rem);
     @media (width < 64rem) {
       --tabs-cover: var(--tab-space);
     }
@@ -203,6 +203,19 @@ html:has([data-storefront-page]) {
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
     }
+  }
+  /* Every error on the merchant platform starts with a warning sign, so it does not rest on colour alone.
+     Errors that already draw an icon keep theirs. */
+  html:not(:has([data-storefront-page])) [role="alert"].text-danger:not(:has(svg), [data-theme="storefront"] *)::before {
+    content: "";
+    flex-shrink: 0;
+    display: inline-block;
+    width: 1.1em;
+    height: 1.1em;
+    margin-inline-end: 0.5em;
+    vertical-align: -0.2em;
+    background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 8v4m0 4h.01'/%3E%3C/svg%3E") center / contain no-repeat;
   }
   *:focus-visible {
     outline: 2px solid var(--color-accent);

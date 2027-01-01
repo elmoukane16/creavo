@@ -62,7 +62,7 @@ export function GlobalSearch({ autoFocus, onNavigate }: { autoFocus?: boolean; o
     <div className="relative w-full" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
       <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
       <Input
-        value={text} autoFocus={autoFocus} placeholder={tr("Search products, orders, pages…")} className="pl-9" aria-label={tr("Search")}
+        value={text} autoFocus={autoFocus} placeholder={tr("Search…")} className="pl-9" aria-label={tr("Search")}
         role="combobox" aria-expanded={show} aria-controls={id} aria-autocomplete="list"
         onFocus={load} onChange={(e) => { if (!q) load(); setText(e.target.value); setActive(0); setOpen(true); }} onKeyDown={onKey}
       />

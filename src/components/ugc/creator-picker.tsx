@@ -54,7 +54,7 @@ export function CreatorPicker({ creators, source, value, language, onChange }: {
                     <p className={cn("mt-auto flex items-center gap-1 pt-1 text-[11px]", c.voiceAvailable ? "text-success" : "text-muted")}>
                       {c.voiceAvailable ? <Mic className="size-3" /> : <MicOff className="size-3" />}{c.voiceAvailable ? tr("Voice available") : tr("No voice")}
                     </p>
-                    {!supports && <p className="text-[11px] text-accent-ink">{tr("Not available in {language}", { language: langName(language) })}</p>}
+                    {!supports && <p className="text-[11px] text-ink">{tr("Not available in {language}", { language: langName(language) })}</p>}
                   </div>
                 </button>
               </li>

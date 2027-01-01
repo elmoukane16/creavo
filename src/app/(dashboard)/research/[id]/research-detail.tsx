@@ -251,7 +251,7 @@ export function ResearchDetail({ id }: { id: string }) {
                 ))}
               </div>
               <div className="mt-5 rounded-field bg-cream p-4 text-sm">
-                {profit ? <p>{tr("Kept from 100 orders placed:")} <strong className={cn("font-semibold", profit.per100 <= 0 && "text-accent-ink")}>{money(profit.per100)}</strong>. {tr("That is {amount} per delivered order, or {percent}% of the money collected.", { amount: money(profit.perDelivered), percent: Math.round(profit.margin * 100) })}</p>
+                {profit ? <p>{tr("Kept from 100 orders placed:")} <strong className={cn("font-semibold", profit.per100 <= 0 && "text-danger")}>{money(profit.per100)}</strong>. {tr("That is {amount} per delivered order, or {percent}% of the money collected.", { amount: money(profit.perDelivered), percent: Math.round(profit.margin * 100) })}</p>
                   : <p className="text-muted">{tr("Fill in all six numbers to see the profit. Enter 0 where there is no cost.")}</p>}
               </div>
             </CardContent>
@@ -280,7 +280,7 @@ export function ResearchDetail({ id }: { id: string }) {
                         </div>
                       )}
                       <p className="mt-1.5 flex justify-between text-xs text-muted">{l.id === "profit" ? <span>{l.rating === null ? tr("Fill in the costs") : tr("{rating} out of 5", { rating: l.rating })}</span> : <><span>{tr(c.low)}</span><span>{tr(c.high)}</span></>}</p>
-                      {l.state === "needs-source" && <p className="mt-1 text-xs text-accent-ink">{tr("Add a {x} source so this counts.", { x: tr(SOURCE_KINDS.find((k) => k.id === c.needs)!.label).toLowerCase() })}</p>}
+                      {l.state === "needs-source" && <p className="mt-1 text-xs text-ink">{tr("Add a {x} source so this counts.", { x: tr(SOURCE_KINDS.find((k) => k.id === c.needs)!.label).toLowerCase() })}</p>}
                     </li>
                   );
                 })}

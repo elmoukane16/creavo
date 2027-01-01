@@ -243,7 +243,7 @@ function Studio() {
               <AnimaticPreview scenes={ready ? draft.scenes : []} images={images} ratio={draft.aspectRatio} motion={draft.motion} captions={draft.captions} />
               <label htmlFor="title" className="mb-1.5 mt-5 block text-sm font-medium">{tr("Project name")}</label>
               <Input id="title" value={draft.title} maxLength={80} onChange={(e) => patch({ title: e.target.value })} />
-              <p role="status" className="mt-4 rounded-field bg-accent-soft p-3 text-xs text-accent-ink">{tr("Development mode: no video provider is connected. You can build and save projects, but no video will be produced.")}</p>
+              <p role="status" className="mt-4 rounded-field bg-cream p-3 text-xs text-ink">{tr("Development mode: no video provider is connected. You can build and save projects, but no video will be produced.")}</p>
               {issues.length > 0 && (
                 <ul className="mt-4 space-y-1.5 text-sm" aria-label={tr("Before you can generate")}>
                   {issues.map((i) => <li key={i} className="flex items-start gap-2 text-muted"><Circle className="mt-1 size-3 shrink-0" />{tr(i)}</li>)}

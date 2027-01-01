@@ -79,7 +79,7 @@ export function StoresView() {
                   const shop = shops?.find((x) => x.storeId === s.id);
                   const open = shop?.status === "published" && s.status === "active";
                   return (
-                    <div className="mt-5 flex gap-2">
+                    <div className="mt-5 flex flex-wrap gap-2">
                       <Button asChild size="sm" className="flex-1"><Link href={`/stores/${s.id}/shop`}><StoreIcon /> {shop ? tr("Edit shop") : tr("Build shop")}</Link></Button>
                       {open && <Button asChild variant="outline" size="sm"><a href={`/s/${shop.slug}`} target="_blank" rel="noreferrer" aria-label={tr("Open the online shop of {name}", { name: s.name })}><ExternalLink /> {tr("Open")}</a></Button>}
                     </div>

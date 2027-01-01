@@ -124,8 +124,8 @@ export function ScriptEditor({ product, ownerId, draft, onChange }: { product: P
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
         <p className="text-xs text-muted">
           {tr("{words} words · about {seconds} s spoken (estimate)", { words, seconds })}
-          {seconds > draft.durationSec + 3 && <span className="ml-2 text-accent-ink">{tr("Longer than the {durationSec}s video.", { durationSec: draft.durationSec })}</span>}
-          {dirty && <span className="ml-2 text-accent-ink">{tr("Unsaved changes")}</span>}
+          {seconds > draft.durationSec + 3 && <span className="ml-2 text-ink">{tr("Longer than the {durationSec}s video.", { durationSec: draft.durationSec })}</span>}
+          {dirty && <span className="ml-2 text-ink">{tr("Unsaved changes")}</span>}
         </p>
         <div className="flex gap-2">
           <Button type="button" variant="outline" size="sm" onClick={copy} disabled={!text}>{copied ? <Check /> : <Copy />}{copied ? tr("Copied") : tr("Copy text")}</Button>

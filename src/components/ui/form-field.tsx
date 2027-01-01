@@ -14,7 +14,7 @@ export function FormField({ id, label, required, hint, error, className, childre
     <div className={className}>
       <div className="mb-1.5 flex items-baseline justify-between gap-2">
         <label htmlFor={id} className="text-sm font-medium">
-          {tr(label)}{required && <span className="ml-0.5 text-accent-ink" aria-hidden>*</span>}
+          {tr(label)}{required && <span className="ml-0.5 text-ink" aria-hidden>*</span>}
         </label>
         {hint && !error && <span className="text-xs text-muted">{tr(hint)}</span>}
       </div>

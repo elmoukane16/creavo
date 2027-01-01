@@ -144,7 +144,7 @@ export function MediaView() {
         actions={<Button disabled={!!uploading || !items} onClick={() => input.current?.click()}><Upload /> {tr("Add files")}</Button>} />
       <input ref={input} type="file" multiple accept={ACCEPT} className="sr-only" tabIndex={-1} aria-label={tr("Files to add")} onChange={(e) => void add(e.target.files)} />
       {uploading && <div className="mb-4" role="status"><p className="mb-2 text-sm">{tr("Adding file {x} of {of}", { x: uploading.done + 1, of: uploading.of })}</p><Progress value={(uploading.done / uploading.of) * 100} /></div>}
-      {report && <div role="status" className="mb-4 text-sm"><p className="text-muted">{report.added === 1 ? tr("1 file added.") : tr("{n} files added.", { n: report.added })}</p>{report.notes.map((n) => <p key={n} className="text-accent-ink">{tr(n)}</p>)}</div>}
+      {report && <div role="status" className="mb-4 text-sm"><p className="text-muted">{report.added === 1 ? tr("1 file added.") : tr("{n} files added.", { n: report.added })}</p>{report.notes.map((n) => <p key={n} className="text-ink">{tr(n)}</p>)}</div>}
 
       {error ? (
         <Card><EmptyState icon={AlertTriangle} title={tr("Could not load your media")} description={tr(error)}><Button variant="outline" onClick={() => void refresh()}>{tr("Try again")}</Button></EmptyState></Card>

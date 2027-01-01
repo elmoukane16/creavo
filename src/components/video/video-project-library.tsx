@@ -86,7 +86,7 @@ export function VideoProjectLibrary({ ownerId, projects, jobs, assets, products,
                     <Badge tone="outline">{p.durationSec}s · {p.aspectRatio}</Badge>
                     <Badge tone="outline">{tr("{length} scenes", { length: p.scenes.length })}</Badge>
                   </div>
-                  {job?.status === "failed" && job.error && <p className="mt-2 text-xs text-accent-ink">{tr(job.error)}</p>}
+                  {job?.status === "failed" && job.error && <p className="mt-2 text-xs text-ink">{tr(job.error)}</p>}
                   <div className="mt-auto flex flex-wrap gap-2 pt-4">
                     <Button size="sm" variant="outline" onClick={() => onOpen(p)} disabled={!product}><Pencil /> {tr("Edit")}</Button>
                     <Button size="sm" variant="outline" disabled={!product || busy === p.id} onClick={() => product && void run(p.id, () => submitVideo(p, product, job))}>

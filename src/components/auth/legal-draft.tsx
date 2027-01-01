@@ -18,7 +18,7 @@ export function LegalDraft({ title, children }: { title: string; children: React
         <div className="mt-8 rounded-card border border-line bg-surface p-6 sm:p-8">
           <p className="rounded-field bg-cream p-3.5 text-sm">{tr("Draft. The final {title} has not been published yet.", { title: tr(title) })}</p>
           <div className="mt-6 space-y-3 text-base leading-relaxed">{children}</div>
-          <p className="mt-8 text-sm"><Link href="/sign-in" className="font-medium underline decoration-field-line underline-offset-4 hover:text-accent-ink">{tr("Back to sign in")}</Link></p>
+          <p className="mt-8 text-sm"><Link href="/sign-in" className="font-medium underline decoration-field-line underline-offset-4 hover:text-ink">{tr("Back to sign in")}</Link></p>
         </div>
       </div>
     </main>

@@ -10,7 +10,7 @@ export interface WorkflowStep { id: string; label: string; done: boolean }
 export function WorkflowSteps({ steps }: { steps: WorkflowStep[] }) {
   const tr = useT();
   return (
-    <nav aria-label={tr("Workflow")} className="-mx-4 mb-6 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+    <nav aria-label={tr("Workflow")} className="-mx-4 mb-6 overflow-x-auto px-4 [scrollbar-width:none]! sm:mx-0 sm:px-0">
       <ol className="flex min-w-max gap-2">
         {steps.map((s, i) => (
           <li key={s.id}>

@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Check, Download, Phone, Plus, Search, SlidersHorizontal } from "lucide-react";
+import { Check, CircleAlert, Download, Phone, Plus, Search, SlidersHorizontal } from "lucide-react";
 import { useT } from "@/lib/i18n/use-t";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -30,7 +30,7 @@ const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
 const card = "min-w-0 rounded-card border border-line bg-surface shadow-xs";
 /** Two short lines on a phone when the words are long, as in French. */
 const action = "h-auto min-h-12 px-3 py-1 leading-tight pointer-coarse:h-auto whitespace-normal sm:min-h-[42px] sm:px-5 sm:whitespace-nowrap";
-const accent = "bg-accent text-on-accent hover:bg-accent-hover";
+const accent = "bg-accent bg-(image:--primary) text-on-accent hover:brightness-110";
 
 const blank = (): Order => ({
   id: crypto.randomUUID(), storeId: null, reference: "", customerName: "", customerContact: "", items: 1, total: 0,
@@ -162,7 +162,7 @@ export function OrdersView() {
       {error && orders && <p role="alert" className="rounded-field bg-danger-soft px-4 py-2.5 text-sm font-medium text-danger">{tr(error)} {tr("The list may be out of date.")} <button type="button" className="underline underline-offset-4" onClick={() => void refresh()}>{tr("Try again")}</button></p>}
 
       {orders === null ? (error ? (
-        <section role="alert" className={card}><Message title={tr("Could not load your orders")} text={tr(error)}><Button variant="outline" onClick={() => void refresh()}>{tr("Try again")}</Button></Message></section>
+        <section role="alert" className={card}><Message bad title={tr("Could not load your orders")} text={tr(error)}><Button variant="outline" onClick={() => void refresh()}>{tr("Try again")}</Button></Message></section>
       ) : <div role="status" aria-label={tr("Loading orders")} className="space-y-5"><Skeleton className="hidden h-24 sm:block" /><Skeleton className="h-80" /></div>
       ) : orders.length === 0 ? (
         <section className={card}>
@@ -183,7 +183,7 @@ export function OrdersView() {
                       key={t} type="button" aria-pressed={t === tab} onClick={() => setTab(t)}
                       className={cn("-mb-px min-h-11 shrink-0 border-b-2 px-[11px] text-sm whitespace-nowrap transition-colors", t === tab ? "border-accent font-semibold" : "border-transparent font-medium text-muted hover:text-ink")}
                     >
-                      {t === "all" ? tr("All orders") : tr(capital(t))}<span className={cn("ml-1.5 text-xs font-medium tabular-nums", t === "pending" && n > 0 ? "rounded-full bg-accent-soft px-1.5 py-0.5 font-semibold text-accent-ink" : "text-muted")}>{formatNumber(n)}</span>
+                      {t === "all" ? tr("All orders") : tr(capital(t))}<span className={cn("ml-1.5 text-xs font-medium tabular-nums", t === "pending" && n > 0 ? "rounded-full bg-cream px-1.5 py-0.5 font-semibold text-ink" : "text-muted")}>{formatNumber(n)}</span>
                     </button>
                   );
                 })}
@@ -191,10 +191,10 @@ export function OrdersView() {
               <div className="flex gap-2.5 px-3 py-3 sm:px-4">
                 <div className="relative min-w-0 flex-1">
                   <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
-                  <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("Order number, name or phone")} className="h-11 pl-9" aria-label={tr("Search orders")} />
+                  <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("Name or phone…")} className="h-11 pl-9" aria-label={tr("Search orders")} />
                 </div>
                 <Button variant="outline" className="h-11" aria-expanded={filtering} aria-controls="order-filters" onClick={() => setFiltering((f) => !f)}>
-                  <SlidersHorizontal className="text-accent-ink" /> {tr("Filters")}
+                  <SlidersHorizontal className="text-muted" /> {tr("Filters")}
                   {active > 0 && <span className="rounded-full bg-accent px-1.5 text-[11px] leading-[18px] font-semibold text-on-accent">{active}<span className="sr-only"> {tr("active")}</span></span>}
                 </Button>
               </div>
@@ -233,10 +233,11 @@ export function OrdersView() {
   );
 }
 
-function Message({ title, text, children }: { title: string; text: string; children?: React.ReactNode }) {
+function Message({ title, text, bad, children }: { title: string; text: string; bad?: boolean; children?: React.ReactNode }) {
   const tr = useT();
   return (
     <div className="px-6 py-7 text-sm">
+      {bad && <CircleAlert aria-hidden className="mb-2 size-5 text-danger" />}
       <p className="font-semibold">{tr(title)}</p>
       <p className="mt-0.5 max-w-[52ch] text-muted">{tr(text)}</p>
       {children && <div className="mt-4">{children}</div>}

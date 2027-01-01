@@ -20,7 +20,7 @@ const describe = (e: OrderEvent, tr: Translate) =>
   e.kind === "created" ? tr("Order received") : e.kind === "status" ? tr("Status changed to {x}", { x: tr(capital(e.detail)) }) : e.kind === "call" ? tr("Phone call: {detail}", { detail: tr(e.detail) }) : e.detail;
 
 const big = "min-h-12 w-full";
-const primary = "bg-accent text-on-accent hover:bg-accent-hover";
+const primary = "bg-accent bg-(image:--primary) text-on-accent hover:brightness-110";
 const quiet = "min-h-11 text-[13px] text-muted underline underline-offset-4 hover:text-ink";
 
 export function OrderDetails({ order, storeName, otherOrders, mixed, next, focusTitle, onChanged, onTried, onNext, onClose, onEdit, onDelete }: {
@@ -124,7 +124,7 @@ export function OrderDetails({ order, storeName, otherOrders, mixed, next, focus
       </header>
 
       <div className="space-y-4 px-[18px] pt-4 pb-5">
-        {!!order.flags?.length && <p role="note" className="rounded-field bg-accent-soft px-3 py-2.5 font-medium text-accent-ink">{tr("Check by phone before shipping: {x}.", { x: order.flags.map((f) => tr(ORDER_FLAGS[f] ?? f)).join(", ") })}</p>}
+        {!!order.flags?.length && <p role="note" className="rounded-field bg-cream px-3 py-2.5 font-medium text-ink">{tr("Check by phone before shipping: {x}.", { x: order.flags.map((f) => tr(ORDER_FLAGS[f] ?? f)).join(", ") })}</p>}
 
         <div role="status" className="empty:mb-0">{done && <p className="flex items-start gap-2 rounded-field bg-success-soft px-3 py-2.5 font-medium text-success"><Check className="mt-0.5 size-4 shrink-0" />{done}</p>}</div>
         {error && <p role="alert" className="rounded-field bg-danger-soft px-3 py-2.5 font-medium text-danger">{tr(error)}</p>}

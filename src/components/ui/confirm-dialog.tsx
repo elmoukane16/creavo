@@ -30,9 +30,9 @@ export function ConfirmDialog({ open, title, description, confirmLabel = "Delete
         <p id="confirm-desc" className="mt-1.5 text-sm text-muted">{description}</p>
         {error && <p role="alert" className="mt-3 text-sm text-danger">{tr(error)}</p>}
         <div className="mt-6 flex justify-end gap-2">
-          <Button ref={cancelRef} variant="outline" onClick={onCancel} disabled={busy}>{cancelLabel}</Button>
+          <Button ref={cancelRef} variant="outline" onClick={onCancel} disabled={busy}>{tr(cancelLabel)}</Button>
           <Button onClick={onConfirm} disabled={busy} className="bg-danger bg-none hover:bg-danger/85">
-            {busy && <Loader2 className="animate-spin" />}{confirmLabel}
+            {busy && <Loader2 className="animate-spin" />}{tr(confirmLabel)}
           </Button>
         </div>
       </div>

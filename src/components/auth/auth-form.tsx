@@ -21,7 +21,7 @@ const submitLabel: Record<AuthMode, string> = {
   "forgot-password": "Send reset link",
   "reset-password": "Save new password",
 };
-const link = "inline-flex min-h-6 items-center font-medium text-ink underline-offset-4 transition-colors hover:text-accent-ink hover:underline";
+const link = "inline-flex min-h-6 items-center font-medium text-ink underline-offset-4 transition-colors hover:text-ink hover:underline";
 
 /** Where to go after signing in. */
 function wantedPath() {
