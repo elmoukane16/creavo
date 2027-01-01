@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Sparkles, Info, Loader2, Clapperboard, Film, ImageIcon, PenLine, FileText } from "lucide-react";
+import { useT } from "@/lib/i18n/use-t";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -33,6 +34,7 @@ interface Props {
  * Submitting posts to /api/ai/generate. No output is ever simulated.
  */
 export function StudioWorkbench({ kind, controls, submitLabel, creditCost, outputIcon, outputTitle, outputHint, aspect = "aspect-video" }: Props) {
+  const tr = useT();
   const [status, setStatus] = React.useState<Status>("idle");
   const [job, setJob] = React.useState<GenerationJob | null>(null);
   const [message, setMessage] = React.useState("");
@@ -72,9 +74,9 @@ export function StudioWorkbench({ kind, controls, submitLabel, creditCost, outpu
             <div className="border-t border-line pt-5">
               <Button type="submit" variant="accent" size="lg" className="w-full" disabled={status === "loading"}>
                 {status === "loading" ? <Loader2 className="animate-spin" /> : <Sparkles />}
-                {submitLabel}
+                {tr(submitLabel)}
               </Button>
-              <p className="mt-2.5 text-center text-xs text-muted">{account?.isOwner ? "Unlimited Credits" : `Uses about ${creditCost} credits per generation`}</p>
+              <p className="mt-2.5 text-center text-xs text-muted">{account?.isOwner ? tr("Unlimited Credits") : tr("Uses about {creditCost} credits per generation", { creditCost })}</p>
             </div>
           </CardContent>
         </Card>
@@ -87,9 +89,9 @@ export function StudioWorkbench({ kind, controls, submitLabel, creditCost, outpu
               <p className="w-full whitespace-pre-wrap p-5 text-sm leading-relaxed">{job.outputText}</p>
             ) : status === "done" && job?.outputUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={job.outputUrl} alt="Generated output" className="max-h-full rounded-field" />
+              <img src={job.outputUrl} alt={tr("Generated output")} className="max-h-full rounded-field" />
             ) : (
-              <EmptyState icon={icons[outputIcon]} title={outputTitle} description={outputHint} />
+              <EmptyState icon={icons[outputIcon]} title={tr(outputTitle)} description={tr(outputHint)} />
             )}
           </div>
 
@@ -97,16 +99,16 @@ export function StudioWorkbench({ kind, controls, submitLabel, creditCost, outpu
             <p role="status" className="flex items-start gap-2 rounded-field bg-accent-soft p-3 text-sm text-accent-ink">
               <Info className="mt-0.5 size-4 shrink-0" />
               <span>
-                No AI provider is connected yet, so nothing was generated and no credits were used. Register an adapter in{" "}
-                <code className="rounded bg-surface/70 px-1 text-xs">src/lib/ai/registry.ts</code> to enable this studio.
+                {tr("No AI provider is connected yet, so nothing was generated and no credits were used.")}{" "}
+                <code className="rounded bg-surface/70 px-1 text-xs">src/lib/ai/registry.ts</code>
               </span>
             </p>
           )}
           {status === "no-product" && (
-            <p role="alert" className="rounded-field bg-danger-soft p-3 text-sm text-danger">Select a product first. STORAVID tools generate from a saved product profile.</p>
+            <p role="alert" className="rounded-field bg-danger-soft p-3 text-sm text-danger">{tr("Select a product first. STORAVID tools generate from a saved product profile.")}</p>
           )}
           {status === "error" && (
-            <p role="alert" className="rounded-field bg-cream p-3 text-sm">{message || "Something went wrong. Please try again."}</p>
+            <p role="alert" className="rounded-field bg-cream p-3 text-sm">{tr(message) || tr("Something went wrong. Please try again.")}</p>
           )}
         </CardContent>
       </Card>

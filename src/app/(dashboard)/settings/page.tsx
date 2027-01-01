@@ -1,3 +1,4 @@
+import { T } from "@/lib/i18n/use-t";
 import { PageHeader } from "@/components/shared/page-header";
 import { Tabs } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -16,7 +17,7 @@ export const metadata = { title: "Settings" };
 function Section({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
   return (
     <Card className="max-w-3xl">
-      <CardHeader><div><CardTitle>{title}</CardTitle><CardDescription>{description}</CardDescription></div></CardHeader>
+      <CardHeader><div><CardTitle><T>{title}</T></CardTitle><CardDescription><T>{description}</T></CardDescription></div></CardHeader>
       <CardContent>{children}</CardContent>
     </Card>
   );
@@ -24,26 +25,26 @@ function Section({ title, description, children }: { title: string; description:
 
 const profile = (user: UserProfile) => (
   <Section title="Profile" description="Your personal details.">
-    <div className="mb-6 flex items-center gap-4"><Avatar name={user.fullName} className="size-14 text-base" /><Button variant="outline" size="sm" disabled>Change photo</Button></div>
+    <div className="mb-6 flex items-center gap-4"><Avatar name={user.fullName} className="size-14 text-base" /><Button variant="outline" size="sm" disabled><T>{"Change photo"}</T></Button></div>
     <div className="grid gap-4 sm:grid-cols-2">
-      <div><Label htmlFor="name">Full name</Label><Input id="name" defaultValue={user.fullName} /></div>
-      <div><Label htmlFor="email">Email</Label><Input id="email" type="email" defaultValue={user.email} /></div>
+      <div><Label htmlFor="name"><T>{"Full name"}</T></Label><Input id="name" defaultValue={user.fullName} /></div>
+      <div><Label htmlFor="email"><T>{"Email"}</T></Label><Input id="email" type="email" defaultValue={user.email} /></div>
       <LanguageSelect />
-      <div><Label htmlFor="tz">Timezone</Label><Select id="tz"><option>UTC+01:00 Casablanca</option><option>UTC+00:00 London</option><option>UTC-05:00 New York</option></Select></div>
+      <div><Label htmlFor="tz"><T>{"Timezone"}</T></Label><Select id="tz"><option><T>{"UTC+01:00 Casablanca"}</T></option><option><T>{"UTC+00:00 London"}</T></option><option><T>{"UTC-05:00 New York"}</T></option></Select></div>
     </div>
-    <Button className="mt-6" disabled>Save changes</Button>
-    <p className="mt-2 text-xs text-muted">Editing your profile is not available yet.</p>
+    <Button className="mt-6" disabled><T>{"Save changes"}</T></Button>
+    <p className="mt-2 text-xs text-muted"><T>{"Editing your profile is not available yet."}</T></p>
   </Section>
 );
 
 const brand = (
   <Section title="Brand kit" description="Used by AI studios to keep generated content on brand.">
     <div className="grid gap-4 sm:grid-cols-2">
-      <div><Label htmlFor="brand">Brand name</Label><Input id="brand" placeholder="Your brand" /></div>
-      <div><Label htmlFor="voice">Brand voice</Label><Select id="voice"><option>Warm & grounded</option><option>Premium & minimal</option><option>Playful</option></Select></div>
+      <div><Label htmlFor="brand"><T>{"Brand name"}</T></Label><Input id="brand" placeholder="Your brand" /></div>
+      <div><Label htmlFor="voice"><T>{"Brand voice"}</T></Label><Select id="voice"><option><T>{"Warm & grounded"}</T></option><option><T>{"Premium & minimal"}</T></option><option><T>{"Playful"}</T></option></Select></div>
     </div>
-    <Button className="mt-6" disabled>Save brand kit</Button>
-    <p className="mt-2 text-xs text-muted">Brand kits are not saved yet.</p>
+    <Button className="mt-6" disabled><T>{"Save brand kit"}</T></Button>
+    <p className="mt-2 text-xs text-muted"><T>{"Brand kits are not saved yet."}</T></p>
   </Section>
 );
 
@@ -57,7 +58,7 @@ const integrations = (
         { name: "AI text provider", detail: "Copywriting", env: "AI_TEXT_PROVIDER_KEY" },
       ].map((i) => (
         <li key={i.name} className="flex items-center justify-between gap-4 py-3.5">
-          <div><p className="text-sm font-medium">{i.name}</p><p className="text-xs text-muted">{i.detail} · <code>{i.env}</code></p></div>
+          <div><p className="text-sm font-medium"><T>{i.name}</T></p><p className="text-xs text-muted"><T>{i.detail}</T> · <code>{i.env}</code></p></div>
           <StatusBadge status={i.name === "Supabase" && supabaseEnabled ? "Connected" : "Disconnected"} />
         </li>
       ))}
@@ -79,7 +80,7 @@ const notifications = (
         { l: "Product updates", d: "News and new features" },
       ].map((n) => (
         <li key={n.l} className="flex items-center justify-between gap-4 py-3.5">
-          <div><p className="text-sm font-medium">{n.l}</p><p className="text-xs text-muted">{n.d}</p></div>
+          <div><p className="text-sm font-medium"><T>{n.l}</T></p><p className="text-xs text-muted"><T>{n.d}</T></p></div>
           <Switch disabled aria-label={n.l} />
         </li>
       ))}

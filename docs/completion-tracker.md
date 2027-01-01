@@ -13,7 +13,7 @@ Last updated 2027-01-01. Based on the code, not on plans. "Done" means built and
 
 | # | Module | Status | What is there, and what is missing |
 |---|---|---|---|
-| 1 | Accounts, owner credits, dashboard, navigation, notifications | Live | Missing: French and English dashboard (only buyer pages are bilingual), a full profile page, usage history for merchants |
+| 1 | Accounts, owner credits, dashboard, navigation, notifications | Live | Missing: a full profile page, usage history for merchants |
 | 2 | AI Product Launch | Local main | Photos to product, draft landing page and optionally an online shop. Needs a free Gemini key added by the owner; real answers are untested. Links are saved, not read |
 | 3 | Product research | Local main | Research per product and country for seven countries: problem, buyers, costs, profit, a score out of 100 with its rules shown, and sources with links. Demand and competition count only with a source. Country facts come from the World Bank (free, no key). Saves to Products as a draft. Ad libraries, marketplaces and Google Trends open as links: they block automatic reading, so STORAVID does not search them itself. Needs migration `0014` |
 | 4 | Product management | Local main | Catalog, images, prices, categories, status, search. New: variants (colour, size, model, each with its own price, SKU and stock switch) that buyers choose in online shops, and CSV import and export with a preview, line-by-line errors and duplicates set aside. Variants need migration `0016`. Missing: stock counting, offers, a duplicate button; landing pages sell the product without a choice of variant; imported products have no photos |
@@ -28,7 +28,7 @@ Last updated 2027-01-01. Based on the code, not on plans. "Done" means built and
 | 13 | Media library | Local main | Images and videos in private storage: folders, search, filters, product link, preview, download, delete, previews made in the browser, duplicates found by fingerprint, 8 MB per image, 25 MB per video, 300 MB per merchant. Products and AI Launch pick photos from it (landing pages and shops use product photos); Image Studio saves ads to it. Missing: UGC Studio is not connected yet. Needs migration `0015` |
 | 14 | Orders management | Live | Several products per order come with this release |
 | 15 | Analytics | Local main | Orders, sales, money received, average order, delivery and confirmation rates, customers; by product, country, source and city, with period, country, source and store filters. From saved orders only; currencies are kept apart. Missing: ad costs and profit, which STORAVID does not know |
-| 16 | French and English dashboard | Started | Customers and the phone tabs are bilingual. About 840 texts on the other screens are still English |
+| 16 | French and English dashboard | Local main | Every merchant screen, sign-in, messages, dates and amounts (`src/lib/i18n`). English text is the key; `tests/localization.test.ts` fails when a new text has no French. Chosen in Settings, on the sign-in page or in Customers, and kept on the device. Order alerts show both languages, because the server does not know the device's choice. Stored values stay English; only their display changes |
 
 ## Avatar video
 
@@ -43,7 +43,7 @@ This stays open until there is revenue or a suitable computer. Check the licence
 2. ~~Media library~~ Built.
 3. Image ads: more templates if wanted.
 4. ~~Research workspace~~ Built.
-5. French for the rest of the dashboard: Customers and the phone tabs are done (`src/lib/language.ts`); every other screen is English.
+5. ~~French for the rest of the dashboard~~ Built.
 
 ## Going live (each needs the owner's approval)
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/use-t";
 import * as React from "react";
 
 const WIDE = "(min-width: 1360px)";
@@ -18,6 +19,7 @@ export const useWide = () => React.useSyncExternalStore(subscribe, () => window.
 export function OrderPanel({ wide, openId, covered, onClose, children }: {
   wide: boolean; openId: string | null; covered: boolean; onClose: () => void; children: React.ReactNode;
 }) {
+  const tr = useT();
   const dialog = React.useRef<HTMLDialogElement>(null);
   const aside = React.useRef<HTMLElement>(null);
   const show = !wide && openId !== null && !covered;
@@ -33,14 +35,14 @@ export function OrderPanel({ wide, openId, covered, onClose, children }: {
 
   if (wide) {
     return (
-      <aside ref={aside} aria-label="Order details" className="sticky top-[84px] max-h-[calc(100dvh-84px-max(20px,var(--badge-space)))] min-w-0 overflow-y-auto rounded-card border border-line bg-surface shadow-xs [scrollbar-width:thin]">
+      <aside ref={aside} aria-label={tr("Order details")} className="sticky top-[84px] max-h-[calc(100dvh-84px-max(20px,var(--badge-space)))] min-w-0 overflow-y-auto rounded-card border border-line bg-surface shadow-xs [scrollbar-width:thin]">
         {children}
       </aside>
     );
   }
   return (
     <dialog
-      ref={dialog} aria-label="Order details"
+      ref={dialog} aria-label={tr("Order details")}
       onCancel={(e) => { e.preventDefault(); onClose(); }}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
       className="m-0 ml-auto h-dvh max-h-none w-full max-w-none overflow-y-auto overscroll-contain bg-surface text-ink backdrop:bg-ink/45 sm:w-[440px] sm:shadow-xl"

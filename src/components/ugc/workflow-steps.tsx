@@ -1,12 +1,16 @@
+"use client";
+
 import { Check } from "lucide-react";
+import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 
 export interface WorkflowStep { id: string; label: string; done: boolean }
 
 /** Horizontal step tracker that jumps to each section. */
 export function WorkflowSteps({ steps }: { steps: WorkflowStep[] }) {
+  const tr = useT();
   return (
-    <nav aria-label="Workflow" className="-mx-4 mb-6 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+    <nav aria-label={tr("Workflow")} className="-mx-4 mb-6 overflow-x-auto px-4 sm:mx-0 sm:px-0">
       <ol className="flex min-w-max gap-2">
         {steps.map((s, i) => (
           <li key={s.id}>
@@ -18,7 +22,7 @@ export function WorkflowSteps({ steps }: { steps: WorkflowStep[] }) {
               <span className={cn("grid size-5 place-items-center rounded-full text-[11px] font-medium", s.done ? "bg-ink text-paper" : "bg-surface text-muted")}>
                 {s.done ? <Check className="size-3" /> : i + 1}
               </span>
-              {s.label}
+              {tr(s.label)}
             </a>
           </li>
         ))}

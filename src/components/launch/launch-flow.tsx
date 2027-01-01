@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { AlertTriangle, CheckCircle2, LayoutTemplate, Loader2, Package, RefreshCw, Store as StoreIcon } from "lucide-react";
+import { useT } from "@/lib/i18n/use-t";
 import { useUser } from "@/components/providers/user-provider";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -34,6 +35,7 @@ export function LaunchFlow() {
 }
 
 function Launch({ onRestart }: { onRestart: () => void }) {
+  const tr = useT();
   const user = useUser();
   const { items: stores } = useList(listStores);
   const { items: shops } = useList(listStorefronts);
@@ -197,21 +199,21 @@ function Launch({ onRestart }: { onRestart: () => void }) {
           <CardContent className="p-5 sm:p-8">
             <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
               {problems.length ? <AlertTriangle className="size-5 text-accent-ink" /> : <CheckCircle2 className="size-5 text-success" />}
-              {problems.length ? "Product saved, but something is missing" : "Product saved"}
+              {problems.length ? tr("Product saved, but something is missing") : tr("Product saved")}
             </h2>
-            <p className="mt-2 text-sm">“{product.name}” is in your product library{page ? ", with a draft landing page. Buyers cannot see the page until you publish it." : "."}{progress.inShop && " It was also added to your online shop."}</p>
+            <p className="mt-2 text-sm">{tr("“{name}” is in your product library.", { name: product.name })} {page && tr("It has a draft landing page. Buyers cannot see the page until you publish it.")} {progress.inShop && tr("It was also added to your online shop.")}</p>
             {problems.length > 0 && (
               <div role="alert" className="mt-4 rounded-field bg-danger-soft p-4 text-sm text-danger">
-                <p>These parts were not saved. Trying again will not create anything twice.</p>
-                <ul className="mt-2 list-disc pl-5">{problems.map((p) => <li key={p}>{p}</li>)}</ul>
-                <Button type="button" variant="outline" className="mt-3" disabled={saving} onClick={() => void retry()}>{saving ? <Loader2 className="animate-spin" /> : <RefreshCw />} Try again</Button>
+                <p>{tr("These parts were not saved. Trying again will not create anything twice.")}</p>
+                <ul className="mt-2 list-disc pl-5">{problems.map((p) => <li key={p}>{tr(p)}</li>)}</ul>
+                <Button type="button" variant="outline" className="mt-3" disabled={saving} onClick={() => void retry()}>{saving ? <Loader2 className="animate-spin" /> : <RefreshCw />} {tr("Try again")}</Button>
               </div>
             )}
             <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-              {page && <Button asChild><Link href={`/landing-pages/${page.id}`}><LayoutTemplate /> Review landing page</Link></Button>}
-              {progress.inShop && plan.current?.shopStoreId && <Button asChild variant="outline"><Link href={`/stores/${plan.current.shopStoreId}/shop`}><StoreIcon /> Open shop</Link></Button>}
-              <Button asChild variant="outline"><Link href={`/products/${product.id}`}><Package /> Open product</Link></Button>
-              <Button type="button" variant="ghost" onClick={onRestart} disabled={saving}>Launch another</Button>
+              {page && <Button asChild><Link href={`/landing-pages/${page.id}`}><LayoutTemplate /> {tr("Review landing page")}</Link></Button>}
+              {progress.inShop && plan.current?.shopStoreId && <Button asChild variant="outline"><Link href={`/stores/${plan.current.shopStoreId}/shop`}><StoreIcon /> {tr("Open shop")}</Link></Button>}
+              <Button asChild variant="outline"><Link href={`/products/${product.id}`}><Package /> {tr("Open product")}</Link></Button>
+              <Button type="button" variant="ghost" onClick={onRestart} disabled={saving}>{tr("Launch another")}</Button>
             </div>
           </CardContent>
         </Card>

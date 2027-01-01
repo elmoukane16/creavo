@@ -1,10 +1,14 @@
+"use client";
+
+import { useT } from "@/lib/i18n/use-t";
 import { formatCurrency } from "@/lib/utils";
 
 export function BarChart({ data, currency }: { data: { label: string; value: number }[]; currency: string }) {
+  const tr = useT();
   const max = Math.max(...data.map((d) => d.value));
   return (
     <div>
-      <div className="flex h-48 items-end gap-1.5 sm:gap-2" role="img" aria-label="Revenue over the last 14 days">
+      <div className="flex h-48 items-end gap-1.5 sm:gap-2" role="img" aria-label={tr("Revenue over the last 14 days")}>
         {data.map((d, i) => (
           <div key={d.label} className="group relative flex h-full flex-1 items-end">
             <div
@@ -20,7 +24,7 @@ export function BarChart({ data, currency }: { data: { label: string; value: num
       <div className="mt-2 flex gap-1.5 sm:gap-2">
         {data.map((d, i) => (
           <span key={d.label} className="flex-1 text-center text-[10px] text-muted">
-            {i % 2 === 0 ? d.label : ""}
+            {i % 2 === 0 ? tr(d.label) : ""}
           </span>
         ))}
       </div>

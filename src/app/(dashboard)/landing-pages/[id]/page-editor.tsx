@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Copy, ExternalLink, LayoutTemplate, Trash2 } from "lucide-react";
+import { useT } from "@/lib/i18n/use-t";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -29,6 +30,7 @@ const parseFaq = (text: string) => lines(text).flatMap((l) => {
 });
 
 export function PageEditor({ id }: { id: string }) {
+  const tr = useT();
   const router = useRouter();
   const [page, setPage] = React.useState<LandingPage | null | undefined>(undefined);
   // Kept as typed, so half-written lines are not reformatted under the cursor.
@@ -50,7 +52,7 @@ export function PageEditor({ id }: { id: string }) {
 
   if (page === undefined) return <Skeleton className="h-96" />;
   if (page === null) {
-    return <Card><EmptyState icon={LayoutTemplate} title="Page not found" description={error || "It may have been deleted."}><Button asChild variant="outline"><Link href="/landing-pages">Back to pages</Link></Button></EmptyState></Card>;
+    return <Card><EmptyState icon={LayoutTemplate} title={tr("Page not found")} description={tr(error) || tr("It may have been deleted.")}><Button asChild variant="outline"><Link href="/landing-pages">{tr("Back to pages")}</Link></Button></EmptyState></Card>;
   }
 
   const draft: LandingPage = { ...page, benefits: lines(benefits), faq: parseFaq(faq) };
@@ -95,27 +97,27 @@ export function PageEditor({ id }: { id: string }) {
 
   return (
     <>
-      <Link href="/landing-pages" className="mb-3 inline-flex items-center gap-1 text-sm text-muted hover:text-ink pointer-coarse:min-h-11"><ArrowLeft className="size-4" /> All pages</Link>
+      <Link href="/landing-pages" className="mb-3 inline-flex items-center gap-1 text-sm text-muted hover:text-ink pointer-coarse:min-h-11"><ArrowLeft className="size-4" /> {tr("All pages")}</Link>
       <PageHeader
-        title={page.title || "Untitled page"}
-        description={published ? "Published: anyone with the link can order." : "Draft: only you can see it."}
+        title={page.title || tr("Untitled page")}
+        description={published ? tr("Published: anyone with the link can order.") : tr("Draft: only you can see it.")}
         actions={<>
           <StatusBadge status={page.status} />
-          <Button variant="outline" disabled={busy} onClick={() => void save(page.status, "Saved.")}>Save</Button>
+          <Button variant="outline" disabled={busy} onClick={() => void save(page.status, "Saved.")}>{tr("Save")}</Button>
           {published
-            ? <Button variant="outline" disabled={busy} onClick={() => void save("draft", "Unpublished.")}>Unpublish</Button>
-            : <Button disabled={busy} onClick={() => void save("published", "Published.")}>Publish</Button>}
+            ? <Button variant="outline" disabled={busy} onClick={() => void save("draft", "Unpublished.")}>{tr("Unpublish")}</Button>
+            : <Button disabled={busy} onClick={() => void save("published", "Published.")}>{tr("Publish")}</Button>}
         </>}
       />
 
-      {error && <p role="alert" className="mb-4 rounded-field bg-danger-soft p-3 text-sm text-danger">{error}</p>}
-      {notice && <p role="status" className="mb-4 rounded-field bg-cream p-3 text-sm">{notice}</p>}
+      {error && <p role="alert" className="mb-4 rounded-field bg-danger-soft p-3 text-sm text-danger">{tr(error)}</p>}
+      {notice && <p role="status" className="mb-4 rounded-field bg-cream p-3 text-sm">{tr(notice)}</p>}
       {published && (
         <Card className="mb-6 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="min-w-0 truncate text-sm font-medium">{typeof window === "undefined" ? "" : window.location.origin}/p/{page.slug}</p>
           <div className="flex gap-2">
-            <Button variant="outline" size="sm" onClick={() => void navigator.clipboard.writeText(`${window.location.origin}/p/${page.slug}`).then(() => setNotice("Link copied."))}><Copy /> Copy link</Button>
-            <Button asChild variant="outline" size="sm"><a href={`/p/${page.slug}`} target="_blank" rel="noreferrer"><ExternalLink /> Open</a></Button>
+            <Button variant="outline" size="sm" onClick={() => void navigator.clipboard.writeText(`${window.location.origin}/p/${page.slug}`).then(() => setNotice("Link copied."))}><Copy /> {tr("Copy link")}</Button>
+            <Button asChild variant="outline" size="sm"><a href={`/p/${page.slug}`} target="_blank" rel="noreferrer"><ExternalLink /> {tr("Open")}</a></Button>
           </div>
         </Card>
       )}
@@ -123,38 +125,38 @@ export function PageEditor({ id }: { id: string }) {
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
         <div className="space-y-4">
           <Card className="grid gap-4 p-5 sm:grid-cols-2">
-            <div className="sm:col-span-2"><Label htmlFor="title">Title</Label><Input id="title" maxLength={120} value={page.title} onChange={(e) => change({ title: e.target.value })} /></div>
-            <div className="sm:col-span-2"><Label htmlFor="headline">Headline</Label><Input id="headline" maxLength={200} value={page.headline} onChange={(e) => change({ headline: e.target.value })} placeholder="One line under the title" /></div>
-            <div className="sm:col-span-2"><Label htmlFor="slug">Page address (after /p/)</Label><Input id="slug" maxLength={80} value={page.slug} onChange={(e) => change({ slug: e.target.value.toLowerCase().replace(/\s+/g, "-") })} /></div>
-            <div><Label htmlFor="price">Price ({page.currency})</Label><Input id="price" type="number" min={0} step="0.01" value={page.price || ""} onChange={(e) => change({ price: Number(e.target.value) })} /></div>
-            <div><Label htmlFor="compare">Crossed-out price</Label><Input id="compare" type="number" min={0} step="0.01" placeholder="Optional" value={page.compareAtPrice ?? ""} onChange={(e) => change({ compareAtPrice: e.target.value ? Number(e.target.value) : null })} /></div>
-            <div><Label htmlFor="language">Page language</Label><Select id="language" value={page.language} onChange={(e) => change({ language: e.target.value as PageLanguage })}>{PAGE_LANGUAGES.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}</Select></div>
-            <div><Label htmlFor="store">Store</Label><Select id="store" value={page.storeId ?? ""} onChange={(e) => change({ storeId: e.target.value || null })}><option value="">Choose a store</option>{(stores ?? []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>{!page.storeId && <p className="mt-1 text-xs text-muted">Needed to publish. {stores?.length === 0 && <Link href="/stores" className="underline">Create your store</Link>}</p>}</div>
-            <div className="sm:col-span-2"><Label htmlFor="delivery">Delivery information</Label><Input id="delivery" maxLength={300} value={page.deliveryNote} onChange={(e) => change({ deliveryNote: e.target.value })} placeholder="Areas and delays you can really offer" /></div>
+            <div className="sm:col-span-2"><Label htmlFor="title">{tr("Title")}</Label><Input id="title" maxLength={120} value={page.title} onChange={(e) => change({ title: e.target.value })} /></div>
+            <div className="sm:col-span-2"><Label htmlFor="headline">{tr("Headline")}</Label><Input id="headline" maxLength={200} value={page.headline} onChange={(e) => change({ headline: e.target.value })} placeholder={tr("One line under the title")} /></div>
+            <div className="sm:col-span-2"><Label htmlFor="slug">{tr("Page address (after /p/)")}</Label><Input id="slug" maxLength={80} value={page.slug} onChange={(e) => change({ slug: e.target.value.toLowerCase().replace(/\s+/g, "-") })} /></div>
+            <div><Label htmlFor="price">{tr("Price ({currency})", { currency: page.currency })}</Label><Input id="price" type="number" min={0} step="0.01" value={page.price || ""} onChange={(e) => change({ price: Number(e.target.value) })} /></div>
+            <div><Label htmlFor="compare">{tr("Crossed-out price")}</Label><Input id="compare" type="number" min={0} step="0.01" placeholder={tr("Optional")} value={page.compareAtPrice ?? ""} onChange={(e) => change({ compareAtPrice: e.target.value ? Number(e.target.value) : null })} /></div>
+            <div><Label htmlFor="language">{tr("Page language")}</Label><Select id="language" value={page.language} onChange={(e) => change({ language: e.target.value as PageLanguage })}>{PAGE_LANGUAGES.map((l) => <option key={l.id} value={l.id}>{tr(l.label)}</option>)}</Select></div>
+            <div><Label htmlFor="store">{tr("Store")}</Label><Select id="store" value={page.storeId ?? ""} onChange={(e) => change({ storeId: e.target.value || null })}><option value="">{tr("Choose a store")}</option>{(stores ?? []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>{!page.storeId && <p className="mt-1 text-xs text-muted">{tr("Needed to publish.")} {stores?.length === 0 && <Link href="/stores" className="underline">{tr("Create your store")}</Link>}</p>}</div>
+            <div className="sm:col-span-2"><Label htmlFor="delivery">{tr("Delivery information")}</Label><Input id="delivery" maxLength={300} value={page.deliveryNote} onChange={(e) => change({ deliveryNote: e.target.value })} placeholder={tr("Areas and delays you can really offer")} /></div>
           </Card>
 
           <Card className="space-y-4 p-5">
-            <div><Label htmlFor="benefits">Benefits (one per line)</Label><Textarea id="benefits" value={benefits} onChange={(e) => { setBenefits(e.target.value); setNotice(""); }} /></div>
-            <div><Label htmlFor="description">Description</Label><Textarea id="description" maxLength={4000} value={page.description} onChange={(e) => change({ description: e.target.value })} /></div>
-            <div><Label htmlFor="faq">Questions (one per line: question | answer)</Label><Textarea id="faq" value={faq} onChange={(e) => { setFaq(e.target.value); setNotice(""); }} /></div>
-            <div><Label htmlFor="guarantee">Guarantee</Label><Textarea id="guarantee" maxLength={600} value={page.guarantee} onChange={(e) => change({ guarantee: e.target.value })} placeholder="Leave empty unless you really offer one" /></div>
+            <div><Label htmlFor="benefits">{tr("Benefits (one per line)")}</Label><Textarea id="benefits" value={benefits} onChange={(e) => { setBenefits(e.target.value); setNotice(""); }} /></div>
+            <div><Label htmlFor="description">{tr("Description")}</Label><Textarea id="description" maxLength={4000} value={page.description} onChange={(e) => change({ description: e.target.value })} /></div>
+            <div><Label htmlFor="faq">{tr("Questions (one per line: question | answer)")}</Label><Textarea id="faq" value={faq} onChange={(e) => { setFaq(e.target.value); setNotice(""); }} /></div>
+            <div><Label htmlFor="guarantee">{tr("Guarantee")}</Label><Textarea id="guarantee" maxLength={600} value={page.guarantee} onChange={(e) => change({ guarantee: e.target.value })} placeholder={tr("Leave empty unless you really offer one")} /></div>
           </Card>
 
           <Card className="space-y-1 p-5">
-            <p className="mb-2 text-sm font-semibold">Sections shown</p>
+            <p className="mb-2 text-sm font-semibold">{tr("Sections shown")}</p>
             {PAGE_SECTIONS.map((s) => (
               <div key={s.id} className="flex items-center justify-between py-1.5">
-                <span className="text-sm">{s.label}</span>
-                <Switch checked={page.sections.includes(s.id)} aria-label={`Show ${s.label}`} onChange={(e) => change({ sections: e.target.checked ? [...page.sections, s.id] : page.sections.filter((x) => x !== s.id) })} />
+                <span className="text-sm">{tr(s.label)}</span>
+                <Switch checked={page.sections.includes(s.id)} aria-label={tr("Show {label}", { label: tr(s.label) })} onChange={(e) => change({ sections: e.target.checked ? [...page.sections, s.id] : page.sections.filter((x) => x !== s.id) })} />
               </div>
             ))}
           </Card>
 
-          <Button variant="outline" onClick={() => setConfirming(true)} disabled={busy}><Trash2 /> Delete page</Button>
+          <Button variant="outline" onClick={() => setConfirming(true)} disabled={busy}><Trash2 /> {tr("Delete page")}</Button>
         </div>
 
         <div>
-          <h2 className="mb-3 text-sm font-semibold">Preview</h2>
+          <h2 className="mb-3 text-sm font-semibold">{tr("Preview")}</h2>
           <div className="max-h-[80dvh] overflow-y-auto rounded-card border border-line">
             <PageView page={draft} images={images} storeName={stores?.find((s) => s.id === page.storeId)?.name}>
               <CheckoutForm slug={page.slug} price={page.price} currency={page.currency} language={page.language} preview />
@@ -163,7 +165,7 @@ export function PageEditor({ id }: { id: string }) {
         </div>
       </div>
 
-      <ConfirmDialog open={confirming} title="Delete this page?" description="The link stops working. Orders already received are kept." busy={busy} onConfirm={() => void remove()} onCancel={() => setConfirming(false)} />
+      <ConfirmDialog open={confirming} title={tr("Delete this page?")} description={tr("The link stops working. Orders already received are kept.")} busy={busy} onConfirm={() => void remove()} onCancel={() => setConfirming(false)} />
     </>
   );
 }

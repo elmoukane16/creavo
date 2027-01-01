@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Check, Download, Phone, Plus, Search, SlidersHorizontal } from "lucide-react";
+import { useT } from "@/lib/i18n/use-t";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog } from "@/components/ui/dialog";
@@ -41,6 +42,7 @@ type Tab = (typeof TABS)[number];
 const noFilter = { storeId: "", from: "", to: "", check: false };
 
 export function OrdersView() {
+  const tr = useT();
   const { items: orders, error, refresh } = useList(listOrders);
   const { items: stores } = useList(listStores);
   const wide = useWide();
@@ -150,29 +152,29 @@ export function OrdersView() {
   return (
     <div className="flex flex-col gap-3 sm:gap-5">
       <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-2.5">
-        {pending > 0 && <Button className={cn(action, accent, "col-span-2")} onClick={startCalling}><Phone /> Start calling ({formatNumber(pending)})</Button>}
-        <Button variant={pending ? "outline" : "default"} className={cn(action, !pending && accent, !all.length && "col-span-2")} onClick={() => setEditing(blank())}><Plus /> Add order</Button>
-        {all.length > 0 && <Button variant="outline" className={action} onClick={exportCsv} disabled={rows.length === 0}><Download /> Export CSV</Button>}
+        {pending > 0 && <Button className={cn(action, accent, "col-span-2")} onClick={startCalling}><Phone /> {tr("Start calling ({n})", { n: formatNumber(pending) })}</Button>}
+        <Button variant={pending ? "outline" : "default"} className={cn(action, !pending && accent, !all.length && "col-span-2")} onClick={() => setEditing(blank())}><Plus /> {tr("Add order")}</Button>
+        {all.length > 0 && <Button variant="outline" className={action} onClick={exportCsv} disabled={rows.length === 0}><Download /> {tr("Export CSV")}</Button>}
       </div>
 
-      <div role="status" className="empty:-mb-3 sm:empty:-mb-5">{notice && <p className="flex items-center gap-2 rounded-field bg-success-soft px-4 py-2.5 text-sm font-medium text-success"><Check className="size-4 shrink-0" />{notice}</p>}</div>
-      {error && orders && <p role="alert" className="rounded-field bg-danger-soft px-4 py-2.5 text-sm font-medium text-danger">{error} The list may be out of date. <button type="button" className="underline underline-offset-4" onClick={() => void refresh()}>Try again</button></p>}
+      <div role="status" className="empty:-mb-3 sm:empty:-mb-5">{notice && <p className="flex items-center gap-2 rounded-field bg-success-soft px-4 py-2.5 text-sm font-medium text-success"><Check className="size-4 shrink-0" />{tr(notice)}</p>}</div>
+      {error && orders && <p role="alert" className="rounded-field bg-danger-soft px-4 py-2.5 text-sm font-medium text-danger">{tr(error)} {tr("The list may be out of date.")} <button type="button" className="underline underline-offset-4" onClick={() => void refresh()}>{tr("Try again")}</button></p>}
 
       {orders === null ? (error ? (
-        <section role="alert" className={card}><Message title="Could not load your orders" text={error}><Button variant="outline" onClick={() => void refresh()}>Try again</Button></Message></section>
-      ) : <div role="status" aria-label="Loading orders" className="space-y-5"><Skeleton className="hidden h-24 sm:block" /><Skeleton className="h-80" /></div>
+        <section role="alert" className={card}><Message title={tr("Could not load your orders")} text={tr(error)}><Button variant="outline" onClick={() => void refresh()}>{tr("Try again")}</Button></Message></section>
+      ) : <div role="status" aria-label={tr("Loading orders")} className="space-y-5"><Skeleton className="hidden h-24 sm:block" /><Skeleton className="h-80" /></div>
       ) : orders.length === 0 ? (
         <section className={card}>
-          <Message title="No orders yet" text="Publish a sales page and share its link. Each order will arrive here, ready for you to call the buyer.">
-            <Button asChild variant="outline"><Link href="/landing-pages">Open Landing Pages</Link></Button>
+          <Message title={tr("No orders yet")} text={tr("Publish a sales page and share its link. Each order will arrive here, ready for you to call the buyer.")}>
+            <Button asChild variant="outline"><Link href="/landing-pages">{tr("Open Landing Pages")}</Link></Button>
           </Message>
         </section>
       ) : (
         <>
           <Totals orders={orders} mixed={mixed} />
           <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 min-[1360px]:grid-cols-[minmax(0,1fr)_380px]">
-            <section aria-label="Orders" className={cn(card, "overflow-hidden")}>
-              <div role="group" aria-label="Status" className="flex gap-0.5 overflow-x-auto border-b border-line px-1 pt-1 [scrollbar-width:none] sm:px-2.5">
+            <section aria-label={tr("Orders")} className={cn(card, "overflow-hidden")}>
+              <div role="group" aria-label={tr("Status")} className="flex gap-0.5 overflow-x-auto border-b border-line px-1 pt-1 [scrollbar-width:none] sm:px-2.5">
                 {TABS.map((t) => {
                   const n = inTab(t).length;
                   return (
@@ -180,7 +182,7 @@ export function OrdersView() {
                       key={t} type="button" aria-pressed={t === tab} onClick={() => setTab(t)}
                       className={cn("-mb-px min-h-11 shrink-0 border-b-2 px-[11px] text-sm whitespace-nowrap transition-colors", t === tab ? "border-accent font-semibold" : "border-transparent font-medium text-muted hover:text-ink")}
                     >
-                      {capital(t)}<span className={cn("ml-1.5 text-xs font-medium tabular-nums", t === "pending" && n > 0 ? "rounded-full bg-accent-soft px-1.5 py-0.5 font-semibold text-accent-ink" : "text-muted")}>{formatNumber(n)}</span>
+                      {t === "all" ? tr("All orders") : tr(capital(t))}<span className={cn("ml-1.5 text-xs font-medium tabular-nums", t === "pending" && n > 0 ? "rounded-full bg-accent-soft px-1.5 py-0.5 font-semibold text-accent-ink" : "text-muted")}>{formatNumber(n)}</span>
                     </button>
                   );
                 })}
@@ -188,42 +190,42 @@ export function OrdersView() {
               <div className="flex gap-2.5 px-3 py-3 sm:px-4">
                 <div className="relative min-w-0 flex-1">
                   <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
-                  <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Order number, name or phone" className="h-11 pl-9" aria-label="Search orders" />
+                  <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("Order number, name or phone")} className="h-11 pl-9" aria-label={tr("Search orders")} />
                 </div>
                 <Button variant="outline" className="h-11" aria-expanded={filtering} aria-controls="order-filters" onClick={() => setFiltering((f) => !f)}>
-                  <SlidersHorizontal className="text-accent-ink" /> Filters
-                  {active > 0 && <span className="rounded-full bg-accent px-1.5 text-[11px] leading-[18px] font-semibold text-on-accent">{active}<span className="sr-only"> active</span></span>}
+                  <SlidersHorizontal className="text-accent-ink" /> {tr("Filters")}
+                  {active > 0 && <span className="rounded-full bg-accent px-1.5 text-[11px] leading-[18px] font-semibold text-on-accent">{active}<span className="sr-only"> {tr("active")}</span></span>}
                 </Button>
               </div>
               {filtering && (
                 <div id="order-filters" className="grid grid-cols-2 items-end gap-3 px-3 pb-3.5 text-[13px] text-muted sm:flex sm:flex-wrap sm:px-4 [&_input:not([type=checkbox])]:mt-1 [&_input:not([type=checkbox])]:h-11 [&_select]:mt-1 [&_select]:h-11">
-                  <label className="col-span-2 sm:w-44">Store
+                  <label className="col-span-2 sm:w-44">{tr("Store")}
                     <Select value={filter.storeId} onChange={(e) => setFilter({ ...filter, storeId: e.target.value })}>
-                      <option value="">All stores</option>
+                      <option value="">{tr("All stores")}</option>
                       {(stores ?? []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                     </Select>
                   </label>
-                  <label className="min-w-0 sm:w-40">From<Input type="date" value={filter.from} max={filter.to || undefined} onChange={(e) => setFilter({ ...filter, from: e.target.value })} /></label>
-                  <label className="min-w-0 sm:w-40">To<Input type="date" value={filter.to} min={filter.from || undefined} onChange={(e) => setFilter({ ...filter, to: e.target.value })} /></label>
-                  <label className="col-span-2 flex min-h-11 items-center gap-2 text-sm text-ink"><input type="checkbox" className="size-[18px] accent-accent-ink" checked={filter.check} onChange={(e) => setFilter({ ...filter, check: e.target.checked })} /> Only orders to check first</label>
-                  {active > 0 && <button type="button" className="col-span-2 min-h-11 text-left underline underline-offset-4 hover:text-ink" onClick={() => setFilter(noFilter)}>Clear filters</button>}
+                  <label className="min-w-0 sm:w-40">{tr("From")}<Input type="date" value={filter.from} max={filter.to || undefined} onChange={(e) => setFilter({ ...filter, from: e.target.value })} /></label>
+                  <label className="min-w-0 sm:w-40">{tr("To")}<Input type="date" value={filter.to} min={filter.from || undefined} onChange={(e) => setFilter({ ...filter, to: e.target.value })} /></label>
+                  <label className="col-span-2 flex min-h-11 items-center gap-2 text-sm text-ink"><input type="checkbox" className="size-[18px] accent-accent-ink" checked={filter.check} onChange={(e) => setFilter({ ...filter, check: e.target.checked })} /> {tr("Only orders to check first")}</label>
+                  {active > 0 && <button type="button" className="col-span-2 min-h-11 text-left underline underline-offset-4 hover:text-ink" onClick={() => setFilter(noFilter)}>{tr("Clear filters")}</button>}
                 </div>
               )}
               {rows.length > 0 ? <OrderList orders={rows} selectedId={opened?.id ?? null} mixed={mixed} onOpen={open} />
-                : <div className="border-t border-line"><Message title="No orders match" text={q || active ? "Try another status, or clear the search and filters." : "There are no orders with this status."} /></div>}
+                : <div className="border-t border-line"><Message title={tr("No orders match")} text={q || active ? tr("Try another status, or clear the search and filters.") : tr("There are no orders with this status.")} /></div>}
             </section>
             <OrderPanel wide={wide} openId={opened?.id ?? null} covered={editing !== null || toDelete !== null} onClose={closeDetails}>
-              {details ?? <Message title="Choose an order" text="Its customer, delivery details and history open here, so you can work through the list without losing your place." />}
+              {details ?? <Message title={tr("Choose an order")} text={tr("Its customer, delivery details and history open here, so you can work through the list without losing your place.")} />}
             </OrderPanel>
           </div>
         </>
       )}
 
-      <Dialog open={editing !== null} title={all.some((o) => o.id === editing?.id) ? "Edit order" : "Add order"} onClose={close}>
+      <Dialog open={editing !== null} title={all.some((o) => o.id === editing?.id) ? tr("Edit order") : tr("Add order")} onClose={close}>
         {editing && <OrderForm key={editing.id} order={editing} isNew={!all.some((o) => o.id === editing.id)} orders={all} stores={stores ?? []} onSaved={async () => { close(); setNotice("Order saved."); await refresh(); }} />}
       </Dialog>
       <ConfirmDialog
-        open={toDelete !== null} title="Delete this order?" description={`The order for ${toDelete?.customerName} will be removed permanently.`}
+        open={toDelete !== null} title={tr("Delete this order?")} description={tr("The order for {x} will be removed permanently.", { x: toDelete?.customerName })}
         busy={busy} error={deleteError} onConfirm={() => void confirmDelete()} onCancel={() => setToDelete(null)}
       />
     </div>
@@ -231,10 +233,11 @@ export function OrdersView() {
 }
 
 function Message({ title, text, children }: { title: string; text: string; children?: React.ReactNode }) {
+  const tr = useT();
   return (
     <div className="px-6 py-7 text-sm">
-      <p className="font-semibold">{title}</p>
-      <p className="mt-0.5 max-w-[52ch] text-muted">{text}</p>
+      <p className="font-semibold">{tr(title)}</p>
+      <p className="mt-0.5 max-w-[52ch] text-muted">{tr(text)}</p>
       {children && <div className="mt-4">{children}</div>}
     </div>
   );
@@ -242,21 +245,22 @@ function Message({ title, text, children }: { title: string; text: string; child
 
 /** Above the list, except on phones, where the orders come first. */
 function Totals({ orders, mixed }: { orders: Order[]; mixed: boolean }) {
+  const tr = useT();
   const { toFulfil, revenue } = summarizeOrders(orders);
   const paid = revenue.reduce((n, r) => n + r.paidOrders, 0);
   const amounts = (value: (r: (typeof revenue)[number]) => number) => revenue.length ? revenue.map((r) => formatMoney(value(r), r.currency, mixed)) : ["—"];
   const cells = [
     { label: "To fulfil", lines: [formatNumber(toFulfil)], hint: "pending, confirmed or processing" },
-    { label: "Paid revenue", lines: amounts((r) => r.total), hint: paid ? `${formatNumber(paid)} ${paid === 1 ? "order" : "orders"} marked paid` : "no order marked paid yet" },
+    { label: "Paid revenue", lines: amounts((r) => r.total), hint: paid === 1 ? tr("1 order marked paid") : paid ? tr("{n} orders marked paid", { n: formatNumber(paid) }) : tr("no order marked paid yet") },
     { label: "Average paid order", lines: amounts((r) => Math.round((r.total / r.paidOrders) * 100) / 100), hint: "paid orders only" },
   ];
   return (
-    <section aria-label="Totals" className="order-last grid grid-cols-2 gap-px overflow-hidden rounded-card border border-line bg-line shadow-xs sm:order-none sm:grid-cols-3">
+    <section aria-label={tr("Totals")} className="order-last grid grid-cols-2 gap-px overflow-hidden rounded-card border border-line bg-line shadow-xs sm:order-none sm:grid-cols-3">
       {cells.map((c, i) => (
         <div key={c.label} className={cn("min-w-0 bg-surface px-4 py-3.5 sm:px-5 sm:py-4", i === 0 && "col-span-2 sm:col-span-1")}>
-          <p className="text-sm font-medium text-muted">{c.label}</p>
-          {c.lines.map((l) => <p key={l} className="mt-0.5 text-[clamp(1rem,5vw,1.25rem)] leading-tight font-semibold tracking-tight break-words tabular-nums sm:text-[22px]">{l}</p>)}
-          <p className="mt-0.5 text-[13px] text-muted">{c.hint}</p>
+          <p className="text-sm font-medium text-muted">{tr(c.label)}</p>
+          {c.lines.map((l) => <p key={l} className="mt-0.5 text-[clamp(1rem,5vw,1.25rem)] leading-tight font-semibold tracking-tight break-words tabular-nums sm:text-[22px]">{tr(l)}</p>)}
+          <p className="mt-0.5 text-[13px] text-muted">{tr(c.hint)}</p>
         </div>
       ))}
     </section>
@@ -264,6 +268,7 @@ function Totals({ orders, mixed }: { orders: Order[]; mixed: boolean }) {
 }
 
 function OrderForm({ order, isNew: startsNew, orders, stores, onSaved }: { order: Order; isNew: boolean; orders: Order[]; stores: Store[]; onSaved: () => Promise<void> }) {
+  const tr = useT();
   // Settled when the form opens: saving adds the order to the list before the form closes.
   const [isNew] = React.useState(startsNew);
   const [storeId, setStoreId] = React.useState(order.storeId ?? "");
@@ -307,29 +312,29 @@ function OrderForm({ order, isNew: startsNew, orders, stores, onSaved }: { order
 
   return (
     <form onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-2">
-      <div><Label htmlFor="customerName">Customer name</Label><Input id="customerName" name="customerName" required maxLength={120} defaultValue={order.customerName} /></div>
-      <div><Label htmlFor="customerContact">Phone or email</Label><Input id="customerContact" name="customerContact" maxLength={200} defaultValue={order.customerContact} /></div>
-      <div><Label htmlFor="city">City</Label><Input id="city" name="city" maxLength={80} defaultValue={order.city} /></div>
-      <div><Label htmlFor="address">Address</Label><Input id="address" name="address" maxLength={300} defaultValue={order.address} /></div>
-      <div className="sm:col-span-2"><Label htmlFor="note">Note</Label><Input id="note" name="note" maxLength={500} defaultValue={order.note} /></div>
-      <div><Label htmlFor="reference">Order number</Label><Input id="reference" name="reference" maxLength={60} placeholder="Optional" defaultValue={order.reference} /></div>
-      <div><Label htmlFor="orderedOn">Date</Label><Input id="orderedOn" name="orderedOn" type="date" required defaultValue={order.orderedOn} /></div>
-      <div><Label htmlFor="items">Items</Label><Input id="items" name="items" type="number" min={1} step={1} required readOnly={order.channel === "store"} defaultValue={order.items} />{order.channel === "store" && <p className="mt-1 text-xs text-muted">Fixed by what the buyer ordered.</p>}</div>
+      <div><Label htmlFor="customerName">{tr("Customer name")}</Label><Input id="customerName" name="customerName" required maxLength={120} defaultValue={order.customerName} /></div>
+      <div><Label htmlFor="customerContact">{tr("Phone or email")}</Label><Input id="customerContact" name="customerContact" maxLength={200} defaultValue={order.customerContact} /></div>
+      <div><Label htmlFor="city">{tr("City")}</Label><Input id="city" name="city" maxLength={80} defaultValue={order.city} /></div>
+      <div><Label htmlFor="address">{tr("Address")}</Label><Input id="address" name="address" maxLength={300} defaultValue={order.address} /></div>
+      <div className="sm:col-span-2"><Label htmlFor="note">{tr("Note")}</Label><Input id="note" name="note" maxLength={500} defaultValue={order.note} /></div>
+      <div><Label htmlFor="reference">{tr("Order number")}</Label><Input id="reference" name="reference" maxLength={60} placeholder={tr("Optional")} defaultValue={order.reference} /></div>
+      <div><Label htmlFor="orderedOn">{tr("Date")}</Label><Input id="orderedOn" name="orderedOn" type="date" required defaultValue={order.orderedOn} /></div>
+      <div><Label htmlFor="items">{tr("Items")}</Label><Input id="items" name="items" type="number" min={1} step={1} required readOnly={order.channel === "store"} defaultValue={order.items} />{order.channel === "store" && <p className="mt-1 text-xs text-muted">{tr("Fixed by what the buyer ordered.")}</p>}</div>
       <div className="grid grid-cols-[1fr_112px] gap-2">
-        <div><Label htmlFor="total">Total</Label><Input id="total" name="total" type="number" min={0} max={9999999999} step="0.01" required defaultValue={order.total || ""} /></div>
-        <div><Label htmlFor="currency">Currency</Label><Select id="currency" name="currency" required value={currency} onChange={(e) => setChosen(e.target.value)} aria-describedby={isNew && chosen === null ? "currency-reason" : undefined}>
-          {!currency && <option value="" disabled>Choose</option>}
-          {currencyOptions(order.currency, currency, ...[...orders, ...stores, ...sales.pages, ...sales.products].map((x) => x.currency)).map((c) => <option key={c}>{c}</option>)}
+        <div><Label htmlFor="total">{tr("Total")}</Label><Input id="total" name="total" type="number" min={0} max={9999999999} step="0.01" required defaultValue={order.total || ""} /></div>
+        <div><Label htmlFor="currency">{tr("Currency")}</Label><Select id="currency" name="currency" required value={currency} onChange={(e) => setChosen(e.target.value)} aria-describedby={isNew && chosen === null ? "currency-reason" : undefined}>
+          {!currency && <option value="" disabled>{tr("Choose")}</option>}
+          {currencyOptions(order.currency, currency, ...[...orders, ...stores, ...sales.pages, ...sales.products].map((x) => x.currency)).map((c) => <option key={c} value={c}>{tr(c)}</option>)}
         </Select></div>
         <p className="col-span-2 -mt-1 text-[13px] text-muted">
-          {CURRENCIES[currency] && `${CURRENCIES[currency].name}. `}{isNew && chosen === null && <span id="currency-reason">{suggestion.reason}</span>}
+          {CURRENCIES[currency] && `${CURRENCIES[currency].name}. `}{isNew && chosen === null && <span id="currency-reason">{tr(suggestion.reason)}</span>}
         </p>
       </div>
-      <div><Label htmlFor="payment">Payment</Label><Select id="payment" name="payment" defaultValue={order.payment}>{PAYMENT_STATUSES.map((s) => <option key={s} value={s}>{capital(s)}</option>)}</Select></div>
-      <div><Label htmlFor="status">Status</Label><Select id="status" name="status" defaultValue={order.status}>{ORDER_STATUSES.map((s) => <option key={s} value={s}>{capital(s)}</option>)}</Select></div>
-      <div className="sm:col-span-2"><Label htmlFor="storeId">Store</Label><Select id="storeId" name="storeId" value={storeId} onChange={(e) => setStoreId(e.target.value)}><option value="">No store</option>{stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></div>
-      {error && <p role="alert" className="text-sm text-danger sm:col-span-2">{error}</p>}
-      <div className="sm:col-span-2"><Button type="submit" disabled={saving}>{saving ? "Saving…" : "Save order"}</Button></div>
+      <div><Label htmlFor="payment">{tr("Payment")}</Label><Select id="payment" name="payment" defaultValue={order.payment}>{PAYMENT_STATUSES.map((s) => <option key={s} value={s}>{tr(capital(s))}</option>)}</Select></div>
+      <div><Label htmlFor="status">{tr("Status")}</Label><Select id="status" name="status" defaultValue={order.status}>{ORDER_STATUSES.map((s) => <option key={s} value={s}>{tr(capital(s))}</option>)}</Select></div>
+      <div className="sm:col-span-2"><Label htmlFor="storeId">{tr("Store")}</Label><Select id="storeId" name="storeId" value={storeId} onChange={(e) => setStoreId(e.target.value)}><option value="">{tr("No store")}</option>{stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></div>
+      {error && <p role="alert" className="text-sm text-danger sm:col-span-2">{tr(error)}</p>}
+      <div className="sm:col-span-2"><Button type="submit" disabled={saving}>{saving ? tr("Saving…") : tr("Save order")}</Button></div>
     </form>
   );
 }

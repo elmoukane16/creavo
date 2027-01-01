@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { AlertTriangle, ExternalLink, Globe, Plus, Store as StoreIcon, Trash2 } from "lucide-react";
+import { useT } from "@/lib/i18n/use-t";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -25,6 +26,7 @@ import { formatCurrency } from "@/lib/utils";
 const blank = (): Store => ({ id: crypto.randomUUID(), name: "", domain: "", platform: "", currency: "", status: "active" });
 
 export function StoresView() {
+  const tr = useT();
   const { items: stores, error, refresh } = useList(listStores);
   const { items: orders } = useList(listOrders);
   const { items: shops } = useList(listStorefronts);
@@ -49,13 +51,13 @@ export function StoresView() {
 
   return (
     <>
-      <PageHeader title="My Stores" description="The stores you sell through. Build an online shop for any of them." actions={<Button onClick={() => setEditing(blank())}><Plus /> Add store</Button>} />
+      <PageHeader title={tr("My Stores")} description={tr("The stores you sell through. Build an online shop for any of them.")} actions={<Button onClick={() => setEditing(blank())}><Plus /> {tr("Add store")}</Button>} />
       {error ? (
-        <Card><EmptyState icon={AlertTriangle} title="Could not load your stores" description={error}><Button variant="outline" onClick={() => void refresh()}>Try again</Button></EmptyState></Card>
+        <Card><EmptyState icon={AlertTriangle} title={tr("Could not load your stores")} description={tr(error)}><Button variant="outline" onClick={() => void refresh()}>{tr("Try again")}</Button></EmptyState></Card>
       ) : stores === null ? (
         <Skeleton className="h-56" />
       ) : stores.length === 0 ? (
-        <Card><EmptyState icon={StoreIcon} title="No stores yet" description="Add a store to group your orders by where they came from."><Button variant="outline" onClick={() => setEditing(blank())}><Plus /> Add store</Button></EmptyState></Card>
+        <Card><EmptyState icon={StoreIcon} title={tr("No stores yet")} description={tr("Add a store to group your orders by where they came from.")}><Button variant="outline" onClick={() => setEditing(blank())}><Plus /> {tr("Add store")}</Button></EmptyState></Card>
       ) : (
         <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
           {stores.map((s) => {
@@ -70,34 +72,34 @@ export function StoresView() {
                 <h2 className="mt-4 text-lg font-semibold tracking-tight">{s.name}</h2>
                 <p className="mt-1 flex items-center gap-1.5 text-sm text-muted"><Globe className="size-3.5" />{[s.domain || "No domain", s.platform].filter(Boolean).join(" · ")}</p>
                 <dl className="mt-5 grid grid-cols-2 gap-3 border-t border-line pt-4 text-sm">
-                  <div><dt className="text-xs text-muted">Orders</dt><dd className="mt-0.5 font-semibold">{orders ? summary.count : "…"}</dd></div>
-                  <div><dt className="text-xs text-muted">Paid revenue</dt><dd className="mt-0.5 font-semibold">{summary.revenue.length ? summary.revenue.map((r) => formatCurrency(r.total, r.currency)).join(" · ") : "—"}</dd></div>
+                  <div><dt className="text-xs text-muted">{tr("Orders")}</dt><dd className="mt-0.5 font-semibold">{orders ? summary.count : "…"}</dd></div>
+                  <div><dt className="text-xs text-muted">{tr("Paid revenue")}</dt><dd className="mt-0.5 font-semibold">{summary.revenue.length ? summary.revenue.map((r) => formatCurrency(r.total, r.currency)).join(" · ") : "—"}</dd></div>
                 </dl>
                 {(() => {
                   const shop = shops?.find((x) => x.storeId === s.id);
                   const open = shop?.status === "published" && s.status === "active";
                   return (
                     <div className="mt-5 flex gap-2">
-                      <Button asChild size="sm" className="flex-1"><Link href={`/stores/${s.id}/shop`}><StoreIcon /> {shop ? "Edit shop" : "Build shop"}</Link></Button>
-                      {open && <Button asChild variant="outline" size="sm"><a href={`/s/${shop.slug}`} target="_blank" rel="noreferrer" aria-label={`Open the online shop of ${s.name}`}><ExternalLink /> Open</a></Button>}
+                      <Button asChild size="sm" className="flex-1"><Link href={`/stores/${s.id}/shop`}><StoreIcon /> {shop ? tr("Edit shop") : tr("Build shop")}</Link></Button>
+                      {open && <Button asChild variant="outline" size="sm"><a href={`/s/${shop.slug}`} target="_blank" rel="noreferrer" aria-label={tr("Open the online shop of {name}", { name: s.name })}><ExternalLink /> {tr("Open")}</a></Button>}
                     </div>
                   );
                 })()}
                 <div className="mt-2 flex gap-2">
-                  <Button variant="outline" size="sm" className="flex-1" onClick={() => setEditing(s)}>Edit</Button>
-                  {link && <Button asChild variant="ghost" size="sm"><a href={link} target="_blank" rel="noopener noreferrer" aria-label={`Visit ${s.name}`}><ExternalLink /></a></Button>}
-                  <Button variant="ghost" size="sm" aria-label={`Delete ${s.name}`} onClick={() => { setDeleteError(null); setToDelete(s); }}><Trash2 /></Button>
+                  <Button variant="outline" size="sm" className="flex-1" onClick={() => setEditing(s)}>{tr("Edit")}</Button>
+                  {link && <Button asChild variant="ghost" size="sm"><a href={link} target="_blank" rel="noopener noreferrer" aria-label={tr("Visit {name}", { name: s.name })}><ExternalLink /></a></Button>}
+                  <Button variant="ghost" size="sm" aria-label={tr("Delete {name}", { name: s.name })} onClick={() => { setDeleteError(null); setToDelete(s); }}><Trash2 /></Button>
                 </div>
               </Card>
             );
           })}
         </div>
       )}
-      <Dialog open={editing !== null} title={stores?.some((s) => s.id === editing?.id) ? "Edit store" : "Add store"} onClose={close}>
+      <Dialog open={editing !== null} title={stores?.some((s) => s.id === editing?.id) ? tr("Edit store") : tr("Add store")} onClose={close}>
         {editing && <StoreForm key={editing.id} store={editing} isNew={!stores?.some((s) => s.id === editing.id)} orders={orders ?? []} stores={stores ?? []} onSaved={async () => { close(); await refresh(); }} />}
       </Dialog>
       <ConfirmDialog
-        open={toDelete !== null} title="Delete this store?" description={`${toDelete?.name} will be removed. Its orders are kept, without a store. Its online shop closes, and pages published under it are taken offline until you choose another.`}
+        open={toDelete !== null} title={tr("Delete this store?")} description={tr("{x} will be removed. Its orders are kept, without a store. Its online shop closes, and pages published under it are taken offline until you choose another.", { x: toDelete?.name })}
         busy={busy} error={deleteError} onConfirm={() => void confirmDelete()} onCancel={() => setToDelete(null)}
       />
     </>
@@ -105,6 +107,7 @@ export function StoresView() {
 }
 
 function StoreForm({ store, isNew: startsNew, orders, stores, onSaved }: { store: Store; isNew: boolean; orders: Order[]; stores: Store[]; onSaved: () => Promise<void> }) {
+  const tr = useT();
   // Settled when the form opens. A new store follows the currency already in use; an existing one keeps its own.
   const [isNew] = React.useState(startsNew);
   const [chosen, setChosen] = React.useState(isNew ? null : store.currency);
@@ -141,28 +144,28 @@ function StoreForm({ store, isNew: startsNew, orders, stores, onSaved }: { store
 
   return (
     <form onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-2">
-      <div><Label htmlFor="name">Store name</Label><Input id="name" name="name" required maxLength={80} defaultValue={store.name} /></div>
-      <div><Label htmlFor="domain">Domain</Label><Input id="domain" name="domain" maxLength={200} placeholder="Optional" defaultValue={store.domain} /></div>
-      <div><Label htmlFor="platform">Platform</Label><Input id="platform" name="platform" maxLength={60} placeholder="YouCan, Shopify…" defaultValue={store.platform} /></div>
+      <div><Label htmlFor="name">{tr("Store name")}</Label><Input id="name" name="name" required maxLength={80} defaultValue={store.name} /></div>
+      <div><Label htmlFor="domain">{tr("Domain")}</Label><Input id="domain" name="domain" maxLength={200} placeholder={tr("Optional")} defaultValue={store.domain} /></div>
+      <div><Label htmlFor="platform">{tr("Platform")}</Label><Input id="platform" name="platform" maxLength={60} placeholder={tr("YouCan, Shopify…")} defaultValue={store.platform} /></div>
       {isNew && (
-        <div className="sm:col-span-2"><Label htmlFor="country">Country you sell in</Label>
+        <div className="sm:col-span-2"><Label htmlFor="country">{tr("Country you sell in")}</Label>
           <Select id="country" value={country} onChange={(e) => setCountry(e.target.value)} aria-describedby="country-hint">
-            <option value="">Not chosen</option>
-            {countryNames.map((c) => <option key={c}>{c}</option>)}
+            <option value="">{tr("Not chosen")}</option>
+            {countryNames.map((c) => <option key={c} value={c}>{tr(c)}</option>)}
           </Select>
-          <p id="country-hint" className="mt-1.5 text-[13px] text-muted">Only used to suggest the currency. It is not saved with the store.</p>
+          <p id="country-hint" className="mt-1.5 text-[13px] text-muted">{tr("Only used to suggest the currency. It is not saved with the store.")}</p>
         </div>
       )}
-      <div><Label htmlFor="currency">Currency</Label>
+      <div><Label htmlFor="currency">{tr("Currency")}</Label>
         <Select id="currency" name="currency" required value={currency} onChange={(e) => setChosen(e.target.value)} aria-describedby={isNew && (country || chosen === null) ? "currency-reason" : undefined}>
-          {!currency && <option value="" disabled>Choose</option>}
-          {currencyOptions(store.currency, currency, ...[...orders, ...stores, ...products].map((x) => x.currency)).map((c) => <option key={c} value={c}>{currencyLabel(c)}</option>)}
+          {!currency && <option value="" disabled>{tr("Choose")}</option>}
+          {currencyOptions(store.currency, currency, ...[...orders, ...stores, ...products].map((x) => x.currency)).map((c) => <option key={c} value={c}>{tr(currencyLabel(c))}</option>)}
         </Select>
-        {isNew && (country || chosen === null) && <p id="currency-reason" className="mt-1.5 text-[13px] text-muted">{country ? currencyNote({ country, currency }) : suggestion.reason}</p>}
+        {isNew && (country || chosen === null) && <p id="currency-reason" className="mt-1.5 text-[13px] text-muted">{country ? tr(currencyNote({ country, currency })) : tr(suggestion.reason)}</p>}
       </div>
-      <div><Label htmlFor="status">Status</Label><Select id="status" name="status" defaultValue={store.status}><option value="active">Active</option><option value="inactive">Inactive</option></Select></div>
-      {error && <p role="alert" className="text-sm text-danger sm:col-span-2">{error}</p>}
-      <div className="sm:col-span-2"><Button type="submit" disabled={saving}>{saving ? "Saving…" : "Save store"}</Button></div>
+      <div><Label htmlFor="status">{tr("Status")}</Label><Select id="status" name="status" defaultValue={store.status}><option value="active">{tr("Active")}</option><option value="inactive">{tr("Inactive")}</option></Select></div>
+      {error && <p role="alert" className="text-sm text-danger sm:col-span-2">{tr(error)}</p>}
+      <div className="sm:col-span-2"><Button type="submit" disabled={saving}>{saving ? tr("Saving…") : tr("Save store")}</Button></div>
     </form>
   );
 }

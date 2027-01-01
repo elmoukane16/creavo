@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Download, Film, Loader2, Pencil, RotateCcw, Sparkles, Trash2 } from "lucide-react";
+import { useT } from "@/lib/i18n/use-t";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -30,6 +31,7 @@ export function VideoProjectLibrary({ ownerId, projects, jobs, assets, products,
   ownerId: string; projects: VideoProject[]; jobs: VideoGenerationJob[]; assets: GeneratedAsset[]; products: Product[];
   onOpen: (p: VideoProject) => void; onChanged: () => Promise<void>; onCreate: () => void;
 }) {
+  const tr = useT();
   const [toDelete, setToDelete] = React.useState<VideoProject | null>(null);
   const [busy, setBusy] = React.useState<string | null>(null);
   const [search, setSearch] = React.useState("");
@@ -46,8 +48,8 @@ export function VideoProjectLibrary({ ownerId, projects, jobs, assets, products,
   if (!projects.length) {
     return (
       <Card>
-        <EmptyState icon={Film} title="No video projects yet" description="Drafts and generation requests are saved here.">
-          <Button variant="accent" onClick={onCreate}><Sparkles /> Create a product video</Button>
+        <EmptyState icon={Film} title={tr("No video projects yet")} description={tr("Drafts and generation requests are saved here.")}>
+          <Button variant="accent" onClick={onCreate}><Sparkles /> {tr("Create a product video")}</Button>
         </EmptyState>
       </Card>
     );
@@ -59,10 +61,10 @@ export function VideoProjectLibrary({ ownerId, projects, jobs, assets, products,
   return (
     <>
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-muted">{rows.length} project{rows.length === 1 ? "" : "s"}</p>
+        <p className="text-sm text-muted">{rows.length === 1 ? tr("1 project") : tr("{n} projects", { n: rows.length })}</p>
         <div className="flex flex-col gap-3 sm:flex-row"><LibraryFilters search={search} onSearch={setSearch} status={status} onStatus={setStatus} /></div>
       </div>
-      {error && <p role="alert" className="mb-4 rounded-field bg-danger-soft p-3 text-sm text-danger">{error}</p>}
+      {error && <p role="alert" className="mb-4 rounded-field bg-danger-soft p-3 text-sm text-danger">{tr(error)}</p>}
       <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
         {rows.map((p, i) => {
           const job = jobs.find((j) => j.projectId === p.id);
@@ -78,22 +80,22 @@ export function VideoProjectLibrary({ ownerId, projects, jobs, assets, products,
                 </div>
                 <div className="flex flex-1 flex-col p-4">
                   <p className="truncate text-sm font-semibold">{p.title}</p>
-                  <p className="mt-0.5 truncate text-xs text-muted">{product?.name ?? "Deleted product"} · Updated {formatDate(p.updatedAt)}</p>
+                  <p className="mt-0.5 truncate text-xs text-muted">{product?.name ?? tr("Deleted product")} · {tr("Updated {date}", { date: formatDate(p.updatedAt) })}</p>
                   <div className="mt-3 flex flex-wrap gap-1.5">
                     <Badge tone="outline">{concepts.find((c) => c.id === p.concept)?.label}</Badge>
                     <Badge tone="outline">{p.durationSec}s · {p.aspectRatio}</Badge>
-                    <Badge tone="outline">{p.scenes.length} scenes</Badge>
+                    <Badge tone="outline">{tr("{length} scenes", { length: p.scenes.length })}</Badge>
                   </div>
-                  {job?.status === "failed" && job.error && <p className="mt-2 text-xs text-accent-ink">{job.error}</p>}
+                  {job?.status === "failed" && job.error && <p className="mt-2 text-xs text-accent-ink">{tr(job.error)}</p>}
                   <div className="mt-auto flex flex-wrap gap-2 pt-4">
-                    <Button size="sm" variant="outline" onClick={() => onOpen(p)} disabled={!product}><Pencil /> Edit</Button>
+                    <Button size="sm" variant="outline" onClick={() => onOpen(p)} disabled={!product}><Pencil /> {tr("Edit")}</Button>
                     <Button size="sm" variant="outline" disabled={!product || busy === p.id} onClick={() => product && void run(p.id, () => submitVideo(p, product, job))}>
-                      {busy === p.id ? <Loader2 className="animate-spin" /> : <RotateCcw />}{job?.status === "failed" ? "Retry" : job ? "Regenerate" : "Generate"}
+                      {busy === p.id ? <Loader2 className="animate-spin" /> : <RotateCcw />}{job?.status === "failed" ? tr("Retry") : job ? tr("Regenerate") : tr("Generate")}
                     </Button>
                     {asset?.url
-                      ? <Button size="sm" variant="outline" asChild><a href={asset.url} download target="_blank" rel="noreferrer"><Download /> Download</a></Button>
-                      : <Button size="sm" variant="outline" disabled title="No video file exists yet"><Download /> Download</Button>}
-                    <Button size="sm" variant="ghost" onClick={() => setToDelete(p)} aria-label={`Delete ${p.title}`}><Trash2 /></Button>
+                      ? <Button size="sm" variant="outline" asChild><a href={asset.url} download target="_blank" rel="noreferrer"><Download /> {tr("Download")}</a></Button>
+                      : <Button size="sm" variant="outline" disabled title={tr("No video file exists yet")}><Download /> {tr("Download")}</Button>}
+                    <Button size="sm" variant="ghost" onClick={() => setToDelete(p)} aria-label={tr("Delete {title}", { title: p.title })}><Trash2 /></Button>
                   </div>
                 </div>
               </Card>
@@ -102,8 +104,8 @@ export function VideoProjectLibrary({ ownerId, projects, jobs, assets, products,
         })}
       </ul>
       <ConfirmDialog
-        open={toDelete !== null} busy={busy === toDelete?.id} title="Delete this video project?"
-        description={<>“{toDelete?.title}” and its generation history will be permanently removed.</>}
+        open={toDelete !== null} busy={busy === toDelete?.id} title={tr("Delete this video project?")}
+        description={<>{tr("“{x}” and its generation history will be permanently removed.", { x: toDelete?.title })}</>}
         onCancel={() => setToDelete(null)}
         onConfirm={() => toDelete && void run(toDelete.id, () => videoRepository.remove(ownerId, toDelete.id)).then(() => setToDelete(null))}
       />

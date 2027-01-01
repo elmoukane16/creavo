@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, ExternalLink, LayoutTemplate, Pencil, Plus } from "lucide-react";
+import { useT } from "@/lib/i18n/use-t";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -19,6 +20,7 @@ import { listPages, savePage } from "@/lib/storefront/repository";
 import { formatCurrency } from "@/lib/utils";
 
 export function PagesView() {
+  const tr = useT();
   const router = useRouter();
   const { items: pages, error, refresh } = useList(listPages);
   const { items: orders } = useList(listOrders);
@@ -46,28 +48,28 @@ export function PagesView() {
 
   return (
     <>
-      <PageHeader title="Landing Page Builder" description="Publish a product page with a cash-on-delivery order form." />
+      <PageHeader title={tr("Landing Page Builder")} description={tr("Publish a product page with a cash-on-delivery order form.")} />
 
       <Card className="mb-6 p-4">
         {products && products.length === 0 ? (
-          <p className="text-sm">Add a product first. <Link href="/products/new" className="font-medium underline">Add product</Link></p>
+          <p className="text-sm">{tr("Add a product first.")} <Link href="/products/new" className="font-medium underline">{tr("Add product")}</Link></p>
         ) : (
           <div className="flex flex-col gap-3 sm:flex-row">
-            <Select aria-label="Product for the new page" value={productId} onChange={(e) => setProductId(e.target.value)} className="sm:max-w-xs">
+            <Select aria-label={tr("Product for the new page")} value={productId} onChange={(e) => setProductId(e.target.value)} className="sm:max-w-xs">
               {(products ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </Select>
-            <Button onClick={() => void create()} disabled={creating || !products?.length}><Plus /> {creating ? "Creating…" : "New page"}</Button>
+            <Button onClick={() => void create()} disabled={creating || !products?.length}><Plus /> {creating ? tr("Creating…") : tr("New page")}</Button>
           </div>
         )}
-        {createError && <p role="alert" className="mt-2 text-sm text-danger">{createError}</p>}
+        {createError && <p role="alert" className="mt-2 text-sm text-danger">{tr(createError)}</p>}
       </Card>
 
       {error ? (
-        <Card><EmptyState icon={AlertTriangle} title="Could not load your pages" description={error}><Button variant="outline" onClick={() => void refresh()}>Try again</Button></EmptyState></Card>
+        <Card><EmptyState icon={AlertTriangle} title={tr("Could not load your pages")} description={tr(error)}><Button variant="outline" onClick={() => void refresh()}>{tr("Try again")}</Button></EmptyState></Card>
       ) : pages === null ? (
         <Skeleton className="h-48" />
       ) : pages.length === 0 ? (
-        <Card><EmptyState icon={LayoutTemplate} title="No landing pages yet" description="Choose a product above to create your first page." /></Card>
+        <Card><EmptyState icon={LayoutTemplate} title={tr("No landing pages yet")} description={tr("Choose a product above to create your first page.")} /></Card>
       ) : (
         <div className="space-y-3">
           {pages.map((p) => {
@@ -76,11 +78,11 @@ export function PagesView() {
               <Card key={p.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
                   <p className="flex items-center gap-2 font-medium"><span className="truncate">{p.title}</span><StatusBadge status={p.status} /></p>
-                  <p className="truncate text-xs text-muted">/p/{p.slug} · {formatCurrency(p.price, p.currency)}{count === undefined ? "" : ` · ${count} ${count === 1 ? "order" : "orders"}`}</p>
+                  <p className="truncate text-xs text-muted">/p/{p.slug} · {formatCurrency(p.price, p.currency)}{count === undefined ? "" : ` · ${count === 1 ? tr("1 order") : tr("{n} orders", { n: count })}`}</p>
                 </div>
                 <div className="flex gap-2">
-                  {p.status === "published" && <Button asChild variant="outline" size="sm"><a href={`/p/${p.slug}`} target="_blank" rel="noreferrer"><ExternalLink /> View</a></Button>}
-                  <Button asChild variant="outline" size="sm"><Link href={`/landing-pages/${p.id}`}><Pencil /> Edit</Link></Button>
+                  {p.status === "published" && <Button asChild variant="outline" size="sm"><a href={`/p/${p.slug}`} target="_blank" rel="noreferrer"><ExternalLink /> {tr("View")}</a></Button>}
+                  <Button asChild variant="outline" size="sm"><Link href={`/landing-pages/${p.id}`}><Pencil /> {tr("Edit")}</Link></Button>
                 </div>
               </Card>
             );

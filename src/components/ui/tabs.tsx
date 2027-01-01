@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 
 export interface TabItem {
@@ -10,6 +11,7 @@ export interface TabItem {
 }
 
 export function Tabs({ items, defaultId }: { items: TabItem[]; defaultId?: string }) {
+  const tr = useT();
   const [active, setActive] = React.useState(defaultId ?? items[0]?.id);
   return (
     <div>
@@ -25,7 +27,7 @@ export function Tabs({ items, defaultId }: { items: TabItem[]; defaultId?: strin
               active === t.id ? "border-accent text-ink" : "border-transparent text-muted hover:text-ink",
             )}
           >
-            {t.label}
+            {tr(t.label)}
           </button>
         ))}
       </div>
@@ -46,6 +48,7 @@ export function SegmentedFilter<T extends string>({
   value: T;
   onChange: (v: T) => void;
 }) {
+  const tr = useT();
   return (
     <div className="inline-flex flex-wrap gap-1 rounded-panel border border-line bg-field p-1">
       {options.map((o) => (
@@ -58,7 +61,7 @@ export function SegmentedFilter<T extends string>({
             value === o.value ? "bg-accent text-on-accent" : "text-muted hover:text-ink",
           )}
         >
-          {o.label}
+          {tr(o.label)}
         </button>
       ))}
     </div>

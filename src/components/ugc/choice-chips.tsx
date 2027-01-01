@@ -1,3 +1,6 @@
+"use client";
+
+import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 
 export interface Choice<T> { value: T; label: string; hint?: string; disabled?: boolean }
@@ -6,6 +9,7 @@ export interface Choice<T> { value: T; label: string; hint?: string; disabled?: 
 export function ChoiceChips<T extends string | number>({ value, options, onChange, label, className }: {
   value: T; options: Choice<T>[]; onChange: (v: T) => void; label: string; className?: string;
 }) {
+  const tr = useT();
   return (
     <div role="radiogroup" aria-label={label} className={cn("flex flex-wrap gap-2", className)}>
       {options.map((o) => (
@@ -16,8 +20,8 @@ export function ChoiceChips<T extends string | number>({ value, options, onChang
             value === o.value ? "border-accent bg-accent text-on-accent" : "border-line hover:bg-cream",
           )}
         >
-          {o.label}
-          {o.hint && <span className={cn("ml-1.5 text-xs", value === o.value ? "text-on-accent" : "text-muted")}>{o.hint}</span>}
+          {tr(o.label)}
+          {o.hint && <span className={cn("ml-1.5 text-xs", value === o.value ? "text-on-accent" : "text-muted")}>{tr(o.hint)}</span>}
         </button>
       ))}
     </div>

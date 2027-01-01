@@ -5,8 +5,10 @@ import { usePathname } from "next/navigation";
 import { AnimatePresence, domAnimation, LazyMotion, m, useReducedMotion } from "framer-motion";
 import { X } from "lucide-react";
 import { SidebarContent } from "./sidebar";
+import { PageLanguage } from "./page-language";
 import { TabBar } from "./tab-bar";
 import { Topbar } from "./topbar";
+import { useT } from "@/lib/i18n/use-t";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { UserProvider } from "@/components/providers/user-provider";
@@ -25,6 +27,7 @@ const watchHover = (onChange: () => void) => {
 };
 
 export function DashboardShell({ children, user }: { children: React.ReactNode; user: UserProfile }) {
+  const tr = useT();
   const [open, setOpen] = React.useState(false);
   const pathname = usePathname();
   const closeButton = React.useRef<HTMLButtonElement>(null);
@@ -66,7 +69,7 @@ export function DashboardShell({ children, user }: { children: React.ReactNode; 
       transition={slide}
       className={cn("min-h-dvh", "bg-paper")}
     >
-      <a href="#main" inert={open} className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-[70] focus:rounded-field focus:bg-raised focus:px-4 focus:py-2.5 focus:text-sm focus:font-medium focus:shadow-lg">Skip to content</a>
+      <a href="#main" inert={open} className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-[70] focus:rounded-field focus:bg-raised focus:px-4 focus:py-2.5 focus:text-sm focus:font-medium focus:shadow-lg">{tr("Skip to content")}</a>
       <aside
         className="fixed inset-y-0 left-0 z-40 hidden h-dvh w-(--sidebar,60px) overflow-hidden lg:block"
         onPointerEnter={(e) => e.pointerType !== "touch" && setHovered(true)}
@@ -82,8 +85,8 @@ export function DashboardShell({ children, user }: { children: React.ReactNode; 
         {open && (
           <div key="menu" className="fixed inset-0 z-50 lg:hidden">
             <m.div className="absolute inset-0 bg-scrim" onClick={() => setOpen(false)} aria-hidden initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={slide} />
-            <m.aside className="absolute inset-y-0 left-0 h-dvh w-[300px] max-w-[85vw] shadow-xl" role="dialog" aria-modal="true" aria-label="Navigation" initial={{ x: "-100%" }} animate={{ x: 0 }} exit={{ x: "-100%" }} transition={slide}>
-              <Button ref={closeButton} variant="ghost" size="icon" className="absolute right-2 top-2.5 size-11 text-mist hover:bg-cream hover:text-ink" onClick={() => setOpen(false)} aria-label="Close navigation">
+            <m.aside className="absolute inset-y-0 left-0 h-dvh w-[300px] max-w-[85vw] shadow-xl" role="dialog" aria-modal="true" aria-label={tr("Navigation")} initial={{ x: "-100%" }} animate={{ x: 0 }} exit={{ x: "-100%" }} transition={slide}>
+              <Button ref={closeButton} variant="ghost" size="icon" className="absolute right-2 top-2.5 size-11 text-mist hover:bg-cream hover:text-ink" onClick={() => setOpen(false)} aria-label={tr("Close navigation")}>
                 <X className="size-5" />
               </Button>
               <SidebarContent onNavigate={() => setOpen(false)} />
@@ -98,6 +101,7 @@ export function DashboardShell({ children, user }: { children: React.ReactNode; 
           {children}
         </main>
         <TabBar />
+        <PageLanguage />
       </div>
     </m.div>
     </LazyMotion>

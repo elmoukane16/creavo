@@ -1,4 +1,5 @@
 import { Coins, Receipt, Sparkles } from "lucide-react";
+import { T } from "@/lib/i18n/use-t";
 import { BalanceSummary, HideForOwner } from "@/components/billing/owner-aware";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
@@ -41,15 +42,15 @@ export default async function BillingPage() {
   return (
     <>
       <PageHeader title="Billing & Credits" description="Your credit balance, credit history and usage." />
-      {failed && <p role="alert" className="mb-6 text-sm text-danger">Could not load your billing history. Reload the page to try again.</p>}
+      {failed && <p role="alert" className="mb-6 text-sm text-danger"><T>{"Could not load your billing history. Reload the page to try again."}</T></p>}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
-          <CardHeader><CardTitle>Credit balance</CardTitle></CardHeader>
+          <CardHeader><CardTitle><T>{"Credit balance"}</T></CardTitle></CardHeader>
           <CardContent><BalanceSummary /></CardContent>
         </Card>
         <Card>
-          <CardHeader><CardTitle>Usage by tool</CardTitle></CardHeader>
+          <CardHeader><CardTitle><T>{"Usage by tool"}</T></CardTitle></CardHeader>
           <CardContent>
             {byTool.size === 0 ? (
               <EmptyState icon={Sparkles} title="No usage yet" description="Completed AI generations are counted here." />
@@ -58,7 +59,7 @@ export default async function BillingPage() {
                 {[...byTool].map(([feature, t]) => (
                   <li key={feature} className="flex items-center justify-between gap-4 py-2.5 text-sm">
                     <span className="capitalize">{feature.replace(/[-_]/g, " ")}</span>
-                    <span className="text-muted">{formatNumber(t.generations)} generations · {formatNumber(t.credits)} credits</span>
+                    <span className="text-muted"><T values={{ n: t.generations, credits: t.credits }}>{"{n} generations · {credits} credits"}</T></span>
                   </li>
                 ))}
               </ul>
@@ -68,13 +69,13 @@ export default async function BillingPage() {
       </div>
 
       <Card className="mt-10">
-        <CardHeader><div><CardTitle>Credit history</CardTitle><CardDescription>Credits added, spent and refunded. These are credits, not money.</CardDescription></div></CardHeader>
+        <CardHeader><div><CardTitle><T>{"Credit history"}</T></CardTitle><CardDescription><T>{"Credits added, spent and refunded. These are credits, not money."}</T></CardDescription></div></CardHeader>
         <CardContent className="px-0 pb-0 pt-4">
           {transactions.length === 0 ? (
             <EmptyState icon={Coins} title="No credit activity yet" description="Every change to your balance will be listed here." />
           ) : (
             <Table>
-              <thead><tr><Th>Date</Th><Th>Description</Th><Th className="text-right">Credits</Th></tr></thead>
+              <thead><tr><Th><T>{"Date"}</T></Th><Th><T>{"Description"}</T></Th><Th className="text-right"><T>{"Credits"}</T></Th></tr></thead>
               <tbody>
                 {transactions.map((t) => (
                   <tr key={t.id}>
@@ -89,19 +90,19 @@ export default async function BillingPage() {
       </Card>
 
       <Card className="mt-10">
-        <CardHeader><CardTitle>Payments and invoices</CardTitle></CardHeader>
+        <CardHeader><CardTitle><T>{"Payments and invoices"}</T></CardTitle></CardHeader>
         <CardContent><EmptyState icon={Receipt} title="No payments yet" description="Payments are not set up, so nothing has been charged and there are no invoices." /></CardContent>
       </Card>
 
       <HideForOwner>
-        <h2 className="mb-1 mt-10 text-sm font-semibold">Proposed plans</h2>
-        <p className="mb-4 text-sm text-muted">Not on sale yet. You cannot be charged for these.</p>
+        <h2 className="mb-1 mt-10 text-sm font-semibold"><T>{"Proposed plans"}</T></h2>
+        <p className="mb-4 text-sm text-muted"><T>{"Not on sale yet. You cannot be charged for these."}</T></p>
         <div className="grid gap-5 md:grid-cols-3">
           {plans.map((p) => (
             <Card key={p.id} className="p-6">
-              <h3 className="font-semibold">{p.name}</h3>
-              <p className="mt-3 text-3xl font-semibold tracking-tight">${p.price}<span className="text-sm font-normal text-muted"> / month</span></p>
-              <p className="mt-2 text-sm text-muted">{formatNumber(p.credits)} credits a month</p>
+              <h3 className="font-semibold"><T>{p.name}</T></h3>
+              <p className="mt-3 text-3xl font-semibold tracking-tight">${p.price}<span className="text-sm font-normal text-muted"> <T>{"/ month"}</T></span></p>
+              <p className="mt-2 text-sm text-muted"><T values={{ credits: p.credits }}>{"{credits} credits a month"}</T></p>
             </Card>
           ))}
         </div>

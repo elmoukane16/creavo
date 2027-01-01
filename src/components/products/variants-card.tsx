@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Loader2, Plus, Trash2 } from "lucide-react";
+import { useT } from "@/lib/i18n/use-t";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { FormField } from "@/components/ui/form-field";
@@ -17,6 +18,7 @@ const none = { color: "", size: "", model: "" };
 const FIELDS = [["color", "Colour"], ["size", "Size"], ["model", "Model"], ["sku", "SKU"], ["price", "Price"]] as const;
 
 export function VariantsCard({ product }: { product: Product }) {
+  const tr = useT();
   const [saved, setSaved] = React.useState<Variant[] | null>(null);
   const [rows, setRows] = React.useState<VariantDraft[]>([]);
   const [lists, setLists] = React.useState(none);
@@ -49,11 +51,11 @@ export function VariantsCard({ product }: { product: Product }) {
 
   return (
     <Card>
-      <CardHeader><CardTitle>Variants</CardTitle>{saved && (changed || busy) && <Button size="sm" disabled={busy} onClick={() => void save()}>{busy && <Loader2 className="animate-spin" />} Save variants</Button>}</CardHeader>
+      <CardHeader><CardTitle>{tr("Variants")}</CardTitle>{saved && (changed || busy) && <Button size="sm" disabled={busy} onClick={() => void save()}>{busy && <Loader2 className="animate-spin" />} {tr("Save variants")}</Button>}</CardHeader>
       <CardContent>
-        <p className="text-sm text-muted">Colours, sizes or models. Buyers choose one in your online shop. Without a price, a variant costs the same as the product.</p>
-        {notice && <p role={notice.bad ? "alert" : "status"} className={cn("mt-3 text-sm", notice.bad ? "text-danger" : "text-success")}>{notice.text}</p>}
-        {!saved ? (notice ? <Button variant="outline" size="sm" className="mt-3" onClick={() => void load()}>Try again</Button> : <Skeleton className="mt-4 h-20" />) : (
+        <p className="text-sm text-muted">{tr("Colours, sizes or models. Buyers choose one in your online shop. Without a price, a variant costs the same as the product.")}</p>
+        {notice && <p role={notice.bad ? "alert" : "status"} className={cn("mt-3 text-sm", notice.bad ? "text-danger" : "text-success")}>{tr(notice.text)}</p>}
+        {!saved ? (notice ? <Button variant="outline" size="sm" className="mt-3" onClick={() => void load()}>{tr("Try again")}</Button> : <Skeleton className="mt-4 h-20" />) : (
           <>
             {rows.length > 0 && (
               <ul className="mt-5 divide-y divide-line border-y border-line">
@@ -65,8 +67,8 @@ export function VariantsCard({ product }: { product: Product }) {
                           <Input id={`${key}-${r.id}`} value={r[key]} maxLength={key === "sku" ? 60 : 40} inputMode={key === "price" ? "decimal" : undefined} placeholder={key === "price" ? String(product.price) : undefined} onChange={(e) => edit(r.id, { [key]: e.target.value })} />
                         </FormField>
                       ))}
-                      <label className="flex h-10 items-center gap-2 text-sm pointer-coarse:h-11"><input type="checkbox" checked={r.available} onChange={(e) => edit(r.id, { available: e.target.checked })} className="size-4 accent-[var(--color-accent)]" /> In stock</label>
-                      <Button variant="ghost" size="icon" aria-label={`Remove ${variantLabel(r) || "variant"}`} onClick={() => { setRows(rows.filter((x) => x.id !== r.id)); setNotice(null); }}><Trash2 /></Button>
+                      <label className="flex h-10 items-center gap-2 text-sm pointer-coarse:h-11"><input type="checkbox" checked={r.available} onChange={(e) => edit(r.id, { available: e.target.checked })} className="size-4 accent-[var(--color-accent)]" /> {tr("In stock")}</label>
+                      <Button variant="ghost" size="icon" aria-label={tr("Remove {x}", { x: variantLabel(r) || "–" })} onClick={() => { setRows(rows.filter((x) => x.id !== r.id)); setNotice(null); }}><Trash2 /></Button>
                     </div>
                     {errors[r.id] && <p role="alert" className="mt-2 text-xs text-danger">{errors[r.id]}</p>}
                   </li>
@@ -80,10 +82,10 @@ export function VariantsCard({ product }: { product: Product }) {
               if (next.length === rows.length) return setNotice({ text: "Enter a colour, size or model that is not in the list yet.", bad: true });
               setRows(next); setLists(none); setNotice(null);
             }}>
-              <FormField id="v-colors" label="Colours"><Input id="v-colors" value={lists.color} placeholder="Red, Blue" onChange={(e) => setLists({ ...lists, color: e.target.value })} /></FormField>
-              <FormField id="v-sizes" label="Sizes"><Input id="v-sizes" value={lists.size} placeholder="S, M, L" onChange={(e) => setLists({ ...lists, size: e.target.value })} /></FormField>
-              <FormField id="v-models" label="Models"><Input id="v-models" value={lists.model} onChange={(e) => setLists({ ...lists, model: e.target.value })} /></FormField>
-              <Button type="submit" variant="outline"><Plus /> Add</Button>
+              <FormField id="v-colors" label={tr("Colours")}><Input id="v-colors" value={lists.color} placeholder={tr("Red, Blue")} onChange={(e) => setLists({ ...lists, color: e.target.value })} /></FormField>
+              <FormField id="v-sizes" label={tr("Sizes")}><Input id="v-sizes" value={lists.size} placeholder="S, M, L" onChange={(e) => setLists({ ...lists, size: e.target.value })} /></FormField>
+              <FormField id="v-models" label={tr("Models")}><Input id="v-models" value={lists.model} onChange={(e) => setLists({ ...lists, model: e.target.value })} /></FormField>
+              <Button type="submit" variant="outline"><Plus /> {tr("Add")}</Button>
             </form>
           </>
         )}

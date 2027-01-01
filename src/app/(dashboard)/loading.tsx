@@ -1,8 +1,11 @@
+"use client";
+
+import { useT } from "@/lib/i18n/use-t";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function Loading() {
   return (
-    <div role="status" aria-label="Loading">
+    <div role="status" aria-label={useT()("Loading")}>
       <Skeleton className="h-8 w-64" />
       <Skeleton className="mb-8 mt-3 h-4 w-96 max-w-full" />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

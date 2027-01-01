@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { LayoutGrid, Package, Search, ShoppingBag, type LucideIcon } from "lucide-react";
+import { useT } from "@/lib/i18n/use-t";
 import { Input } from "@/components/ui/input";
 import { allNavItems } from "@/config/nav";
 import { listOrders } from "@/lib/commerce/repository";
@@ -26,6 +27,7 @@ function search(q: string, products: Product[], orders: Order[]): Result[] {
 
 /** Workspace search across pages, saved products and recorded orders. */
 export function GlobalSearch({ autoFocus, onNavigate }: { autoFocus?: boolean; onNavigate?: () => void }) {
+  const tr = useT();
   const router = useRouter();
   const id = React.useId();
   const [text, setText] = React.useState("");
@@ -60,13 +62,13 @@ export function GlobalSearch({ autoFocus, onNavigate }: { autoFocus?: boolean; o
     <div className="relative w-full" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
       <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
       <Input
-        value={text} autoFocus={autoFocus} placeholder="Search products, orders, pages…" className="pl-9" aria-label="Search"
+        value={text} autoFocus={autoFocus} placeholder={tr("Search products, orders, pages…")} className="pl-9" aria-label={tr("Search")}
         role="combobox" aria-expanded={show} aria-controls={id} aria-autocomplete="list"
         onFocus={load} onChange={(e) => { if (!q) load(); setText(e.target.value); setActive(0); setOpen(true); }} onKeyDown={onKey}
       />
       {show && (
         <div id={id} role="listbox" className="absolute inset-x-0 top-full z-50 mt-2 max-h-96 overflow-y-auto rounded-card border border-line bg-raised py-1 shadow-lg">
-          {results.length === 0 && <p className="px-4 py-6 text-center text-sm text-muted">No matches for “{text}”.</p>}
+          {results.length === 0 && <p className="px-4 py-6 text-center text-sm text-muted">{tr("No matches for “{text}”.", { text })}</p>}
           {results.map((r, i) => (
             <React.Fragment key={r.id}>
               {results[i - 1]?.group !== r.group && (
@@ -77,7 +79,7 @@ export function GlobalSearch({ autoFocus, onNavigate }: { autoFocus?: boolean; o
                 className={cn("flex w-full items-center gap-3 px-4 py-2 text-left", i === active && "bg-cream/70")}
               >
                 <r.icon className="size-4 shrink-0 text-muted" />
-                <span className="min-w-0"><span className="block truncate text-sm font-medium">{r.label}</span><span className="block truncate text-xs text-muted">{r.hint}</span></span>
+                <span className="min-w-0"><span className="block truncate text-sm font-medium">{r.label}</span><span className="block truncate text-xs text-muted">{tr(r.hint)}</span></span>
               </button>
             </React.Fragment>
           ))}

@@ -1,15 +1,20 @@
+"use client";
+
+import { useT } from "@/lib/i18n/use-t";
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
 const field =
   "w-full rounded-field border border-field-line bg-field px-3 text-base sm:text-sm text-ink placeholder:text-muted transition-colors focus-visible:border-field-focus focus-visible:outline-none disabled:opacity-50 pointer-coarse:min-h-11 aria-[invalid=true]:border-danger";
 
-export function Input({ className, ...props }: React.InputHTMLAttributes<HTMLInputElement>) {
-  return <input className={cn(field, "h-10", className)} {...props} />;
+export function Input({ className, placeholder, ...props }: React.InputHTMLAttributes<HTMLInputElement>) {
+  const tr = useT();
+  return <input className={cn(field, "h-10", className)} placeholder={tr(placeholder)} {...props} />;
 }
 
-export function Textarea({ className, ...props }: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea className={cn(field, "min-h-24 py-2.5", className)} {...props} />;
+export function Textarea({ className, placeholder, ...props }: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  const tr = useT();
+  return <textarea className={cn(field, "min-h-24 py-2.5", className)} placeholder={tr(placeholder)} {...props} />;
 }
 
 export function Select({ className, children, ...props }: React.SelectHTMLAttributes<HTMLSelectElement>) {

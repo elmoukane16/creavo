@@ -1,3 +1,4 @@
+import { currentLocale } from "../language-store.ts";
 import type { SourceKind } from "./types.ts";
 
 /** The countries research is set up for, with their ISO codes. Names match src/lib/currency.ts. */
@@ -56,9 +57,9 @@ export type IndicatorId = (typeof INDICATORS)[number]["id"];
 export interface MarketFact { id: IndicatorId; label: string; value: number; year: string; url: string }
 
 export function factText(id: IndicatorId, value: number) {
-  if (id === "SP.POP.TOTL") return `${(value / 1e6).toLocaleString("en-US", { maximumFractionDigits: 1 })} million`;
+  if (id === "SP.POP.TOTL") return `${(value / 1e6).toLocaleString(currentLocale(), { maximumFractionDigits: 1 })} million`;
   if (id === "IT.CEL.SETS.P2") return String(Math.round(value));
-  if (id === "NY.GDP.PCAP.PP.CD") return `$${(Math.round(value / 100) * 100).toLocaleString("en-US")}`;
+  if (id === "NY.GDP.PCAP.PP.CD") return `$${(Math.round(value / 100) * 100).toLocaleString(currentLocale())}`;
   return `${Math.round(value)}%`;
 }
 

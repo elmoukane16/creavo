@@ -2,11 +2,13 @@
 
 import * as React from "react";
 import { X } from "lucide-react";
+import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import { Button } from "./button";
 
 /** With `sheet`, phones show it as a panel rising from the bottom edge, in reach of the thumb. */
-export function Dialog({ open, title, onClose, children, sheet, closeLabel = "Close" }: { open: boolean; title: string; onClose: () => void; children: React.ReactNode; sheet?: boolean; closeLabel?: string }) {
+export function Dialog({ open, title, onClose, children, sheet, closeLabel }: { open: boolean; title: string; onClose: () => void; children: React.ReactNode; sheet?: boolean; closeLabel?: string }) {
+  const tr = useT();
   const panel = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => {
     if (!open || !sheet) return;
@@ -30,7 +32,7 @@ export function Dialog({ open, title, onClose, children, sheet, closeLabel = "Cl
       <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className={cn("outline-none relative max-h-[90dvh] max-lg:max-h-[min(90dvh,calc(100dvh-1rem-max(1rem,var(--badge-space))))] w-full max-w-2xl overflow-y-auto rounded-panel border border-line bg-surface p-5 shadow-xl sm:p-6", sheet && "max-sm:max-h-[88dvh] max-sm:max-w-none max-sm:rounded-b-none max-sm:rounded-t-panel max-sm:border-x-0 max-sm:border-b-0 max-sm:pb-[max(1.25rem,env(safe-area-inset-bottom),var(--badge-space))]")}>
         <div className="mb-4 flex items-start justify-between gap-4">
           <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
-          <Button variant="ghost" size="icon" onClick={onClose} aria-label={closeLabel} className="-mr-2 -mt-2"><X className="size-4" /></Button>
+          <Button variant="ghost" size="icon" onClick={onClose} aria-label={closeLabel ?? tr("Close")} className="-mr-2 -mt-2"><X className="size-4" /></Button>
         </div>
         {children}
       </div>

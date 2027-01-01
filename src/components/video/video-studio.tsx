@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { AlertTriangle, Check, CheckCircle2, Circle, Loader2, Save, Sparkles } from "lucide-react";
+import { useT } from "@/lib/i18n/use-t";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input, Select, Textarea } from "@/components/ui/input";
@@ -55,6 +56,7 @@ function freshDraft(product: Product, keep: VideoSettingsValues): Draft {
 }
 
 function Studio() {
+  const tr = useT();
   const user = useUser();
   const { products, error, loading, selected, linkedProductMissing, select } = useSelectedProduct();
   const [tab, setTab] = React.useState<"create" | "library">("create");
@@ -166,16 +168,16 @@ function Studio() {
               { id: "step-4", label: "Format", done: Boolean(ready) },
               { id: "step-5", label: "Storyboard", done: draft.scenes.some((s) => s.caption.trim()) },
             ]} />
-            <StudioSection step={1} title="Product" description="Every video is linked to a saved product.">
+            <StudioSection step={1} title={tr("Product")} description={tr("Every video is linked to a saved product.")}>
               <ProductPanel products={products} selected={selected} loading={loading} error={error} linkedProductMissing={linkedProductMissing} onSelect={select} />
             </StudioSection>
             {ready && (
               <>
-                <StudioSection step={2} title="Source images" description="Choose the product photos to use.">
+                <StudioSection step={2} title={tr("Source images")} description={tr("Choose the product photos to use.")}>
                   {selected.images.length === 0 ? (
                     <div className="rounded-field bg-cream/60 p-4 text-sm">
-                      <p>This product has no images yet, so a video cannot be generated.</p>
-                      <Button asChild size="sm" variant="outline" className="mt-3"><Link href={`/products/${selected.id}/edit`}>Add images</Link></Button>
+                      <p>{tr("This product has no images yet, so a video cannot be generated.")}</p>
+                      <Button asChild size="sm" variant="outline" className="mt-3"><Link href={`/products/${selected.id}/edit`}>{tr("Add images")}</Link></Button>
                     </div>
                   ) : (
                     <ul className="grid grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-3">
@@ -183,7 +185,7 @@ function Studio() {
                         const on = draft.imageIds.includes(img.id);
                         return (
                           <li key={img.id}>
-                            <button type="button" aria-pressed={on} aria-label={`Image ${i + 1}`} onClick={() => toggleImage(img.id)} className={cn("relative block w-full overflow-hidden rounded-field border-2", on ? "border-accent" : "border-transparent opacity-50")}>
+                            <button type="button" aria-pressed={on} aria-label={tr("Image {x}", { x: i + 1 })} onClick={() => toggleImage(img.id)} className={cn("relative block w-full overflow-hidden rounded-field border-2", on ? "border-accent" : "border-transparent opacity-50")}>
                               {/* eslint-disable-next-line @next/next/no-img-element */}
                               <img src={img.url} alt="" className="aspect-square w-full object-cover" />
                               {on && <span className="absolute right-1 top-1 grid size-5 place-items-center rounded-full bg-ink text-paper"><Check className="size-3" /></span>}
@@ -194,42 +196,42 @@ function Studio() {
                     </ul>
                   )}
                 </StudioSection>
-                <StudioSection step={3} title="Video concept">
-                  <div role="radiogroup" aria-label="Video concept" className="grid gap-3 sm:grid-cols-2">
+                <StudioSection step={3} title={tr("Video concept")}>
+                  <div role="radiogroup" aria-label={tr("Video concept")} className="grid gap-3 sm:grid-cols-2">
                     {concepts.map((c) => (
                       <button key={c.id} type="button" role="radio" aria-checked={draft.concept === c.id} onClick={() => changeConcept(c.id)}
                         className={cn("rounded-card border p-4 text-left transition-colors", draft.concept === c.id ? "border-accent ring-1 ring-accent" : "border-line hover:border-field-line")}>
-                        <span className="block text-sm font-medium">{c.label}</span><span className="mt-1 block text-xs text-muted">{c.description}</span>
+                        <span className="block text-sm font-medium">{tr(c.label)}</span><span className="mt-1 block text-xs text-muted">{tr(c.description)}</span>
                       </button>
                     ))}
                   </div>
                 </StudioSection>
-                <StudioSection step={4} title="Format and motion">
+                <StudioSection step={4} title={tr("Format and motion")}>
                   <div className="space-y-5">
-                    <div><p className="mb-1.5 text-sm font-medium">Aspect ratio</p>
-                      <ChoiceChips label="Aspect ratio" value={draft.aspectRatio} onChange={(aspectRatio) => patch({ aspectRatio })} options={aspectRatios.map((a) => ({ value: a.value, label: a.label, hint: a.hint }))} /></div>
-                    <div><p className="mb-1.5 text-sm font-medium">Duration</p>
-                      <ChoiceChips label="Duration" value={draft.durationSec} onChange={(durationSec) => patch({ durationSec, scenes: retime(draft.scenes, durationSec) })} options={videoDurations.map((d) => ({ value: d, label: `${d}s` }))} /></div>
-                    <div><p className="mb-1.5 text-sm font-medium">Visual style</p>
-                      <ChoiceChips label="Visual style" value={draft.visualStyle} onChange={(visualStyle) => patch({ visualStyle })} options={visualStyles.map((v) => ({ value: v, label: v }))} /></div>
+                    <div><p className="mb-1.5 text-sm font-medium">{tr("Aspect ratio")}</p>
+                      <ChoiceChips label={tr("Aspect ratio")} value={draft.aspectRatio} onChange={(aspectRatio) => patch({ aspectRatio })} options={aspectRatios.map((a) => ({ value: a.value, label: a.label, hint: a.hint }))} /></div>
+                    <div><p className="mb-1.5 text-sm font-medium">{tr("Duration")}</p>
+                      <ChoiceChips label={tr("Duration")} value={draft.durationSec} onChange={(durationSec) => patch({ durationSec, scenes: retime(draft.scenes, durationSec) })} options={videoDurations.map((d) => ({ value: d, label: `${d}s` }))} /></div>
+                    <div><p className="mb-1.5 text-sm font-medium">{tr("Visual style")}</p>
+                      <ChoiceChips label={tr("Visual style")} value={draft.visualStyle} onChange={(visualStyle) => patch({ visualStyle })} options={visualStyles.map((v) => ({ value: v, label: v }))} /></div>
                     <div className="grid gap-4 sm:grid-cols-2">
-                      <div><label htmlFor="motion" className="mb-1.5 block text-sm font-medium">Camera motion</label>
-                        <Select id="motion" value={draft.motion} onChange={(e) => patch({ motion: e.target.value as MotionId })}>{motions.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}</Select></div>
-                      <div><label htmlFor="music" className="mb-1.5 block text-sm font-medium">Music mood</label>
-                        <Select id="music" value={draft.music} onChange={(e) => patch({ music: e.target.value })}>{musicMoods.map((m) => <option key={m}>{m}</option>)}</Select></div>
+                      <div><label htmlFor="motion" className="mb-1.5 block text-sm font-medium">{tr("Camera motion")}</label>
+                        <Select id="motion" value={draft.motion} onChange={(e) => patch({ motion: e.target.value as MotionId })}>{motions.map((m) => <option key={m.id} value={m.id}>{tr(m.label)}</option>)}</Select></div>
+                      <div><label htmlFor="music" className="mb-1.5 block text-sm font-medium">{tr("Music mood")}</label>
+                        <Select id="music" value={draft.music} onChange={(e) => patch({ music: e.target.value })}>{musicMoods.map((m) => <option key={m} value={m}>{tr(m)}</option>)}</Select></div>
                     </div>
                     <div className="flex items-center justify-between rounded-field border border-line px-4 py-3">
-                      <div><p className="text-sm font-medium">Captions</p><p className="text-xs text-muted">Show scene captions on the video</p></div>
-                      <Switch checked={draft.captions} onChange={(e) => patch({ captions: e.target.checked })} aria-label="Captions" />
+                      <div><p className="text-sm font-medium">{tr("Captions")}</p><p className="text-xs text-muted">{tr("Show scene captions on the video")}</p></div>
+                      <Switch checked={draft.captions} onChange={(e) => patch({ captions: e.target.checked })} aria-label={tr("Captions")} />
                     </div>
                   </div>
                 </StudioSection>
-                <StudioSection step={5} title="Storyboard" description="Edit, reorder and time your scenes.">
+                <StudioSection step={5} title={tr("Storyboard")} description={tr("Edit, reorder and time your scenes.")}>
                   <StoryboardEditor scenes={draft.scenes} images={images} total={draft.durationSec}
                     onChange={(scenes) => patch({ scenes, edited: true })}
                     onRebuild={() => patch({ scenes: storyboardFor(selected, draft.concept, draft.imageIds, draft.durationSec), edited: false })} />
-                  <label htmlFor="notes" className="mb-1.5 mt-5 block text-sm font-medium">Direction notes <span className="font-normal text-muted">(optional)</span></label>
-                  <Textarea id="notes" value={draft.notes} onChange={(e) => patch({ notes: e.target.value })} placeholder="Soft morning light, wooden table…" />
+                  <label htmlFor="notes" className="mb-1.5 mt-5 block text-sm font-medium">{tr("Direction notes")} <span className="font-normal text-muted">{tr("(optional)")}</span></label>
+                  <Textarea id="notes" value={draft.notes} onChange={(e) => patch({ notes: e.target.value })} placeholder={tr("Soft morning light, wooden table…")} />
                 </StudioSection>
               </>
             )}
@@ -237,30 +239,30 @@ function Studio() {
 
           <div className="min-w-0">
             <Card className="p-5 xl:sticky xl:top-24">
-              <h2 className="mb-4 text-sm font-semibold">Storyboard preview</h2>
+              <h2 className="mb-4 text-sm font-semibold">{tr("Storyboard preview")}</h2>
               <AnimaticPreview scenes={ready ? draft.scenes : []} images={images} ratio={draft.aspectRatio} motion={draft.motion} captions={draft.captions} />
-              <label htmlFor="title" className="mb-1.5 mt-5 block text-sm font-medium">Project name</label>
+              <label htmlFor="title" className="mb-1.5 mt-5 block text-sm font-medium">{tr("Project name")}</label>
               <Input id="title" value={draft.title} maxLength={80} onChange={(e) => patch({ title: e.target.value })} />
-              <p role="status" className="mt-4 rounded-field bg-accent-soft p-3 text-xs text-accent-ink">Development mode: no video provider is connected. You can build and save projects, but no video will be produced.</p>
+              <p role="status" className="mt-4 rounded-field bg-accent-soft p-3 text-xs text-accent-ink">{tr("Development mode: no video provider is connected. You can build and save projects, but no video will be produced.")}</p>
               {issues.length > 0 && (
-                <ul className="mt-4 space-y-1.5 text-sm" aria-label="Before you can generate">
-                  {issues.map((i) => <li key={i} className="flex items-start gap-2 text-muted"><Circle className="mt-1 size-3 shrink-0" />{i}</li>)}
+                <ul className="mt-4 space-y-1.5 text-sm" aria-label={tr("Before you can generate")}>
+                  {issues.map((i) => <li key={i} className="flex items-start gap-2 text-muted"><Circle className="mt-1 size-3 shrink-0" />{tr(i)}</li>)}
                 </ul>
               )}
-              <p role="status" className="mt-2 text-xs text-muted">{draft.projectId ? autosaved || "Changes to this project save automatically." : ""}</p>
+              <p role="status" className="mt-2 text-xs text-muted">{draft.projectId ? autosaved || tr("Changes to this project save automatically.") : ""}</p>
               <div className="mt-5 flex gap-2">
-                <Button variant="outline" size="lg" onClick={() => void act("save")} disabled={!ready || busy !== null}>{busy === "save" ? <Loader2 className="animate-spin" /> : <Save />} Save draft</Button>
+                <Button variant="outline" size="lg" onClick={() => void act("save")} disabled={!ready || busy !== null}>{busy === "save" ? <Loader2 className="animate-spin" /> : <Save />} {tr("Save draft")}</Button>
                 <Button variant="accent" size="lg" className="flex-1" onClick={() => void act("generate")} disabled={!ready || issues.length > 0 || busy !== null}>
-                  {busy === "generate" ? <Loader2 className="animate-spin" /> : <Sparkles />} Generate video
+                  {busy === "generate" ? <Loader2 className="animate-spin" /> : <Sparkles />} {tr("Generate video")}
                 </Button>
               </div>
               {message && (
                 <p role={message.kind === "error" ? "alert" : "status"} className={cn("mt-4 flex items-start gap-2 rounded-field p-3 text-sm", message.kind === "ok" ? "bg-success-soft text-success" : "bg-danger-soft text-danger")}>
-                  {message.kind === "ok" ? <CheckCircle2 className="mt-0.5 size-4 shrink-0" /> : <AlertTriangle className="mt-0.5 size-4 shrink-0" />}{message.text}
+                  {message.kind === "ok" ? <CheckCircle2 className="mt-0.5 size-4 shrink-0" /> : <AlertTriangle className="mt-0.5 size-4 shrink-0" />}{tr(message.text)}
                 </p>
               )}
               {job && (
-                <p role="status" className="mt-4 rounded-field border border-line p-3 text-sm"><strong className="font-medium">{videoStatus(job)}.</strong> {job.error ?? "Saved in your video library."} <span className="text-xs text-muted">Attempt {job.attempts}.</span></p>
+                <p role="status" className="mt-4 rounded-field border border-line p-3 text-sm"><strong className="font-medium">{videoStatus(job)}.</strong> {tr(job.error) ?? tr("Saved in your video library.")} <span className="text-xs text-muted">{tr("Attempt {attempts}.", { attempts: job.attempts })}</span></p>
               )}
             </Card>
           </div>

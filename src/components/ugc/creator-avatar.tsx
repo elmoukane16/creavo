@@ -1,4 +1,7 @@
+"use client";
+
 import { UserRound } from "lucide-react";
+import { useT } from "@/lib/i18n/use-t";
 import { cn } from "@/lib/utils";
 import type { AiCreator } from "@/lib/ugc/types";
 
@@ -7,20 +10,21 @@ import type { AiCreator } from "@/lib/ugc/types";
  * licensed previewUrl it is shown instead.
  */
 export function CreatorAvatar({ creator, className }: { creator: AiCreator; className?: string }) {
+  const tr = useT();
   if (creator.previewUrl) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={creator.previewUrl} alt={`${creator.name} preview`} className={cn("object-cover", className)} />;
+    return <img src={creator.previewUrl} alt={tr("{name} preview", { name: tr(creator.name) })} className={cn("object-cover", className)} />;
   }
   const l = creator.look;
   if (!l) {
     return (
-      <div className={cn("grid place-items-center bg-cream text-ink/60", className)} role="img" aria-label={`${creator.name} (demo placeholder)`}>
+      <div className={cn("grid place-items-center bg-cream text-ink/60", className)} role="img" aria-label={tr("{name} (demo placeholder)", { name: tr(creator.name) })}>
         <UserRound className="size-1/2" strokeWidth={1.5} />
       </div>
     );
   }
   return (
-    <svg viewBox="0 0 100 125" preserveAspectRatio="xMidYMid slice" className={cn("block", className)} role="img" aria-label={`${creator.name} (demo placeholder illustration)`}>
+    <svg viewBox="0 0 100 125" preserveAspectRatio="xMidYMid slice" className={cn("block", className)} role="img" aria-label={tr("{name} (demo placeholder illustration)", { name: tr(creator.name) })}>
       <rect width="100" height="125" fill={creator.gender === "female" ? "#fdeee6" : "#efece6"} />
       {(l.hairStyle === "long") && <path d="M27 54 C26 18 74 18 73 54 L77 104 L23 104Z" fill={l.hair} />}
       <path d="M6 125 C6 100 26 90 50 90 C74 90 94 100 94 125Z" fill={l.top} />

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { AlertTriangle, Clapperboard, Download, Eye, Film, Loader2, RefreshCw, RotateCcw, Trash2, Pencil } from "lucide-react";
+import { useT } from "@/lib/i18n/use-t";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -29,6 +30,7 @@ function statusLabel(project: UgcProject, job?: VideoGenerationJob) {
 }
 
 export function VideoLibrary({ onCreate, onOpen }: { onCreate: () => void; onOpen: (p: UgcProject) => void }) {
+  const tr = useT();
   const user = useUser();
   const { projects, jobs, assets, error, loading, refresh } = useUgcLibrary(user.id);
   const { products } = useProducts();
@@ -41,16 +43,16 @@ export function VideoLibrary({ onCreate, onOpen }: { onCreate: () => void; onOpe
   const [message, setMessage] = React.useState<string | null>(null);
 
   if (error) {
-    return <Card><EmptyState icon={AlertTriangle} title="Could not load your video library" description={error}><Button variant="outline" onClick={() => void refresh()}><RefreshCw /> Try again</Button></EmptyState></Card>;
+    return <Card><EmptyState icon={AlertTriangle} title={tr("Could not load your video library")} description={tr(error)}><Button variant="outline" onClick={() => void refresh()}><RefreshCw /> {tr("Try again")}</Button></EmptyState></Card>;
   }
-  if (loading) return <div role="status" aria-label="Loading library" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-64" />)}</div>;
+  if (loading) return <div role="status" aria-label={tr("Loading library")} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-64" />)}</div>;
 
   const all = projects ?? [];
   if (all.length === 0) {
     return (
       <Card>
-        <EmptyState icon={Film} title="No videos yet" description="Projects you create in the studio are saved here with their status, so you can preview, download, retry or delete them.">
-          <Button variant="accent" onClick={onCreate}><Clapperboard /> Create your first video</Button>
+        <EmptyState icon={Film} title={tr("No videos yet")} description={tr("Projects you create in the studio are saved here with their status, so you can preview, download, retry or delete them.")}>
+          <Button variant="accent" onClick={onCreate}><Clapperboard /> {tr("Create your first video")}</Button>
         </EmptyState>
       </Card>
     );
@@ -84,19 +86,19 @@ export function VideoLibrary({ onCreate, onOpen }: { onCreate: () => void; onOpe
   return (
     <>
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-muted">{rows.length} project{rows.length === 1 ? "" : "s"}</p>
+        <p className="text-sm text-muted">{rows.length === 1 ? tr("1 project") : tr("{n} projects", { n: rows.length })}</p>
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
         <LibraryFilters search={search} onSearch={setSearch} status={status} onStatus={setStatus} />
-        <Select aria-label="Filter by product" value={productId} onChange={(e) => setProductId(e.target.value)} className="sm:w-64">
-          <option value="all">All products</option>
+        <Select aria-label={tr("Filter by product")} value={productId} onChange={(e) => setProductId(e.target.value)} className="sm:w-64">
+          <option value="all">{tr("All products")}</option>
           {(products ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </Select>
         </div>
       </div>
-      {message && <p role="status" className="mb-4 rounded-field bg-cream/60 p-3 text-sm">{message}</p>}
+      {message && <p role="status" className="mb-4 rounded-field bg-cream/60 p-3 text-sm">{tr(message)}</p>}
 
       {rows.length === 0 ? (
-        <Card><EmptyState icon={Film} title="No matching projects" description="Change the search or filters, or create a new video." /></Card>
+        <Card><EmptyState icon={Film} title={tr("No matching projects")} description={tr("Change the search or filters, or create a new video.")} /></Card>
       ) : (
         <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {rows.map((p) => {
@@ -116,24 +118,24 @@ export function VideoLibrary({ onCreate, onOpen }: { onCreate: () => void; onOpe
                     <p className="truncate text-sm font-semibold">{p.title}</p>
                     <p className="mt-0.5 truncate text-xs text-muted">{productName(p.productId)}</p>
                     <div className="mt-3 flex flex-wrap gap-1.5">
-                      <Badge tone="outline">{videoTypes.find((t) => t.id === p.videoType)?.label}</Badge>
-                      <Badge tone="outline">{languages.find((l) => l.code === p.language)?.label}</Badge>
+                      <Badge tone="outline">{tr(videoTypes.find((t) => t.id === p.videoType)?.label)}</Badge>
+                      <Badge tone="outline">{tr(languages.find((l) => l.code === p.language)?.label)}</Badge>
                       <Badge tone="outline">{p.durationSec}s · {p.aspectRatio}</Badge>
                     </div>
-                    <p className="mt-3 text-xs text-muted">Created {formatDate(p.createdAt)}</p>
-                    {job?.status === "failed" && job.error && <p className="mt-2 text-xs text-accent-ink">{job.error}</p>}
+                    <p className="mt-3 text-xs text-muted">{tr("Created {x}", { x: formatDate(p.createdAt) })}</p>
+                    {job?.status === "failed" && job.error && <p className="mt-2 text-xs text-accent-ink">{tr(job.error)}</p>}
                     <div className="mt-auto flex flex-wrap gap-2 pt-4">
-                      <Button size="sm" variant="outline" onClick={() => setPreview({ project: p, asset })}><Eye /> Preview</Button>
-                      <Button size="sm" variant="outline" onClick={() => onOpen(p)} disabled={!products?.some((x) => x.id === p.productId)}><Pencil /> Edit</Button>
+                      <Button size="sm" variant="outline" onClick={() => setPreview({ project: p, asset })}><Eye /> {tr("Preview")}</Button>
+                      <Button size="sm" variant="outline" onClick={() => onOpen(p)} disabled={!products?.some((x) => x.id === p.productId)}><Pencil /> {tr("Edit")}</Button>
                       {asset?.url ? (
-                        <Button size="sm" variant="outline" asChild><a href={asset.url} download target="_blank" rel="noreferrer"><Download /> Download</a></Button>
+                        <Button size="sm" variant="outline" asChild><a href={asset.url} download target="_blank" rel="noreferrer"><Download /> {tr("Download")}</a></Button>
                       ) : (
-                        <Button size="sm" variant="outline" disabled title="No video file exists yet"><Download /> Download</Button>
+                        <Button size="sm" variant="outline" disabled title={tr("No video file exists yet")}><Download /> {tr("Download")}</Button>
                       )}
                       <Button size="sm" variant="outline" onClick={() => void rerun(p)} disabled={busy || !products?.some((x) => x.id === p.productId)}>
-                        {busy ? <Loader2 className="animate-spin" /> : <RotateCcw />}{job?.status === "failed" ? "Retry" : "Regenerate"}
+                        {busy ? <Loader2 className="animate-spin" /> : <RotateCcw />}{job?.status === "failed" ? tr("Retry") : tr("Regenerate")}
                       </Button>
-                      <Button size="sm" variant="ghost" onClick={() => setToDelete(p)} aria-label={`Delete ${p.title}`}><Trash2 /></Button>
+                      <Button size="sm" variant="ghost" onClick={() => setToDelete(p)} aria-label={tr("Delete {title}", { title: p.title })}><Trash2 /></Button>
                     </div>
                   </div>
                 </Card>
@@ -143,41 +145,41 @@ export function VideoLibrary({ onCreate, onOpen }: { onCreate: () => void; onOpe
         </ul>
       )}
 
-      <Dialog open={preview !== null} title={preview?.project.title ?? "Preview"} onClose={() => setPreview(null)}>
+      <Dialog open={preview !== null} title={preview?.project.title ?? tr("Preview")} onClose={() => setPreview(null)}>
         {preview?.asset?.url ? (
           <video src={preview.asset.url} controls className="w-full rounded-field bg-black" />
         ) : (
           <div className="rounded-field bg-cream/60 p-5 text-sm">
-            <p className="font-medium">No video file exists for this project.</p>
-            <p className="mt-1 text-muted">{preview && latestJob(preview.project.id)?.error ? latestJob(preview.project.id)?.error : "Generate the video to see it here."}</p>
+            <p className="font-medium">{tr("No video file exists for this project.")}</p>
+            <p className="mt-1 text-muted">{preview && latestJob(preview.project.id)?.error ? latestJob(preview.project.id)?.error : tr("Generate the video to see it here.")}</p>
           </div>
         )}
         {preview && (
           <div className="mt-4">
-            <p className="mb-2 text-sm font-medium">Generation history</p>
+            <p className="mb-2 text-sm font-medium">{tr("Generation history")}</p>
             <ul className="divide-y divide-line rounded-field border border-line text-sm">
               {jobs.filter((j) => j.projectId === preview.project.id).map((j) => (
                 <li key={j.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
-                  <span className="flex items-center gap-2"><StatusBadge status={statusLabel(preview.project, j)} /><span className="text-xs text-muted">{j.attempts} attempt{j.attempts === 1 ? "" : "s"}</span></span>
-                  <span className="text-xs text-muted">Updated {formatDate(j.updatedAt)}</span>
-                  {j.error && <span className="w-full text-xs text-accent-ink">{j.error}</span>}
+                  <span className="flex items-center gap-2"><StatusBadge status={statusLabel(preview.project, j)} /><span className="text-xs text-muted">{j.attempts === 1 ? tr("1 attempt") : tr("{n} attempts", { n: j.attempts })}</span></span>
+                  <span className="text-xs text-muted">{tr("Updated {x}", { x: formatDate(j.updatedAt) })}</span>
+                  {j.error && <span className="w-full text-xs text-accent-ink">{tr(j.error)}</span>}
                 </li>
               ))}
-              {jobs.every((j) => j.projectId !== preview.project.id) && <li className="px-4 py-2.5 text-xs text-muted">No generation has been attempted yet.</li>}
+              {jobs.every((j) => j.projectId !== preview.project.id) && <li className="px-4 py-2.5 text-xs text-muted">{tr("No generation has been attempted yet.")}</li>}
             </ul>
           </div>
         )}
         {preview && (
           <details className="mt-4 rounded-field border border-line">
-            <summary className="cursor-pointer px-4 py-2.5 text-sm font-medium">Script used</summary>
+            <summary className="cursor-pointer px-4 py-2.5 text-sm font-medium">{tr("Script used")}</summary>
             <p className="whitespace-pre-wrap border-t border-line px-4 py-3 text-sm text-muted">{preview.project.scriptText}</p>
           </details>
         )}
       </Dialog>
 
       <ConfirmDialog
-        open={toDelete !== null} busy={busyId === toDelete?.id} title="Delete this video project?"
-        description={<>“{toDelete?.title}”, its generation jobs and any generated video will be permanently removed. Saved script versions are kept.</>}
+        open={toDelete !== null} busy={busyId === toDelete?.id} title={tr("Delete this video project?")}
+        description={<>{tr("“{x}”, its generation jobs and any generated video will be permanently removed. Saved script versions are kept.", { x: toDelete?.title })}</>}
         onConfirm={remove} onCancel={() => setToDelete(null)}
       />
     </>

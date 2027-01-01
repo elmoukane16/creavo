@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { AlertTriangle, CheckCircle2, LayoutGrid, List, Package, Plus, RefreshCw, Search, SearchX } from "lucide-react";
+import { useT } from "@/lib/i18n/use-t";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -29,6 +30,7 @@ type Filter = "all" | ProductStatus;
 type View = "grid" | "list";
 
 export function ProductsView() {
+  const tr = useT();
   const { products, error, loading, refresh } = useProducts();
   const [filter, setFilter] = React.useState<Filter>("all");
   const [view, setView] = React.useState<View>("grid");
@@ -66,8 +68,8 @@ export function ProductsView() {
   if (error) {
     return (
       <Card>
-        <EmptyState icon={AlertTriangle} title="Could not load your products" description={error}>
-          <Button variant="outline" onClick={() => void refresh()}><RefreshCw /> Try again</Button>
+        <EmptyState icon={AlertTriangle} title={tr("Could not load your products")} description={tr(error)}>
+          <Button variant="outline" onClick={() => void refresh()}><RefreshCw /> {tr("Try again")}</Button>
         </EmptyState>
       </Card>
     );
@@ -75,7 +77,7 @@ export function ProductsView() {
 
   if (loading) {
     return (
-      <div role="status" aria-label="Loading products">
+      <div role="status" aria-label={tr("Loading products")}>
         <Skeleton className="mb-6 h-12 w-full" />
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="aspect-[4/5]" />)}
@@ -93,15 +95,15 @@ export function ProductsView() {
       <>
       {banner}
       <Card>
-        <EmptyState icon={Package} title="Create your first product" description="STORAVID works product-first: save a product once, then generate videos, images, copy and landing pages from it.">
-          <div className="flex flex-wrap justify-center gap-2"><Button asChild variant="accent"><Link href="/products/new"><Plus /> Add product</Link></Button>{tools}</div>
+        <EmptyState icon={Package} title={tr("Create your first product")} description={tr("STORAVID works product-first: save a product once, then generate videos, images, copy and landing pages from it.")}>
+          <div className="flex flex-wrap justify-center gap-2"><Button asChild variant="accent"><Link href="/products/new"><Plus /> {tr("Add product")}</Link></Button>{tools}</div>
         </EmptyState>
       </Card>
       </>
     );
   }
 
-  const rows = all.filter((p) => (filter === "all" || p.status === filter) && `${p.name} ${p.category} ${p.targetCountry}`.toLowerCase().includes(q.trim().toLowerCase()));
+  const rows = all.filter((p) => (filter === "all" || p.status === filter) && `${p.name} ${tr(p.category)} ${tr(p.targetCountry)}`.toLowerCase().includes(q.trim().toLowerCase()));
   const count = (s: ProductStatus) => all.filter((p) => p.status === s).length;
 
   return (
@@ -109,7 +111,7 @@ export function ProductsView() {
       {banner}
       {tools && <div className="mb-4 flex flex-wrap gap-2">{tools}</div>}
       {notice && (
-        <p role="status" className="mb-4 flex items-center gap-2 rounded-field bg-success-soft px-3 py-2 text-sm text-success"><CheckCircle2 className="size-4" /> {notice}</p>
+        <p role="status" className="mb-4 flex items-center gap-2 rounded-field bg-success-soft px-3 py-2 text-sm text-success"><CheckCircle2 className="size-4" /> {tr(notice)}</p>
       )}
       <div className="mb-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <SegmentedFilter<Filter>
@@ -122,11 +124,11 @@ export function ProductsView() {
         <div className="flex gap-2">
           <div className="relative flex-1 lg:w-72 lg:flex-none">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search products" className="pl-9" aria-label="Search products" />
+            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr("Search products")} className="pl-9" aria-label={tr("Search products")} />
           </div>
-          <div className="inline-flex rounded-full border border-line bg-field p-0.5" role="group" aria-label="View">
+          <div className="inline-flex rounded-full border border-line bg-field p-0.5" role="group" aria-label={tr("View")}>
             {([["grid", LayoutGrid, "Grid view"], ["list", List, "List view"]] as const).map(([v, Icon, label]) => (
-              <button key={v} onClick={() => changeView(v)} aria-label={label} aria-pressed={view === v} className={cn("grid size-9 place-items-center rounded-full transition-colors", view === v ? "bg-accent text-on-accent" : "text-muted hover:text-ink")}>
+              <button key={v} onClick={() => changeView(v)} aria-label={tr(label)} aria-pressed={view === v} className={cn("grid size-9 place-items-center rounded-full transition-colors", view === v ? "bg-accent text-on-accent" : "text-muted hover:text-ink")}>
                 <Icon className="size-4" />
               </button>
             ))}
@@ -136,8 +138,8 @@ export function ProductsView() {
 
       {rows.length === 0 ? (
         <Card>
-          <EmptyState icon={SearchX} title="No products match" description="Try a different search term or status filter.">
-            <Button variant="outline" onClick={() => { setQ(""); setFilter("all"); }}>Clear filters</Button>
+          <EmptyState icon={SearchX} title={tr("No products match")} description={tr("Try a different search term or status filter.")}>
+            <Button variant="outline" onClick={() => { setQ(""); setFilter("all"); }}>{tr("Clear filters")}</Button>
           </EmptyState>
         </Card>
       ) : view === "grid" ? (
@@ -147,20 +149,20 @@ export function ProductsView() {
       ) : (
         <Card>
           <Table>
-            <thead><tr><Th>Product</Th><Th>Market</Th><Th>Price</Th><Th>Status</Th><Th>Updated</Th><Th><span className="sr-only">Actions</span></Th></tr></thead>
+            <thead><tr><Th>{tr("Product")}</Th><Th>{tr("Market")}</Th><Th>{tr("Price")}</Th><Th>{tr("Status")}</Th><Th>{tr("Updated")}</Th><Th><span className="sr-only">{tr("Actions")}</span></Th></tr></thead>
             <tbody>
               {rows.map((p, i) => (
                 <tr key={p.id} className="hover:bg-cream/40">
-                  <Td label="Product">
+                  <Td label={tr("Product")}>
                     <Link href={`/products/${p.id}`} className="flex items-center gap-3">
                       <ProductImage product={p} seed={i} className="size-11 shrink-0 rounded-field" />
-                      <span><span className="flex items-center gap-2 font-medium">{p.name}{p.isDemo && <Badge tone="accent">Demo</Badge>}</span><span className="text-xs text-muted">{p.category}</span></span>
+                      <span><span className="flex items-center gap-2 font-medium">{p.name}{p.isDemo && <Badge tone="accent">{tr("Demo")}</Badge>}</span><span className="text-xs text-muted">{tr(p.category)}</span></span>
                     </Link>
                   </Td>
-                  <Td label="Market" className="text-muted">{p.targetCountry} · {p.targetLanguage}</Td>
-                  <Td label="Price" className="font-medium">{formatCurrency(p.price, p.currency)}</Td>
-                  <Td label="Status"><StatusBadge status={p.status} /></Td>
-                  <Td label="Updated" className="text-muted">{formatDate(p.updatedAt)}</Td>
+                  <Td label={tr("Market")} className="text-muted">{tr(p.targetCountry)} · {tr(p.targetLanguage)}</Td>
+                  <Td label={tr("Price")} className="font-medium">{formatCurrency(p.price, p.currency)}</Td>
+                  <Td label={tr("Status")}><StatusBadge status={p.status} /></Td>
+                  <Td label={tr("Updated")} className="text-muted">{formatDate(p.updatedAt)}</Td>
                   <Td className="text-right"><div className="flex justify-end"><ProductActions id={p.id} name={p.name} onDelete={() => { setDeleteError(null); setToDelete(p); }} /></div></Td>
                 </tr>
               ))}
@@ -171,8 +173,8 @@ export function ProductsView() {
 
       <ConfirmDialog
         open={toDelete !== null} busy={busy} error={deleteError}
-        title="Delete this product?"
-        description={<>“{toDelete?.name}” and its images will be permanently removed. This cannot be undone.</>}
+        title={tr("Delete this product?")}
+        description={<>{tr("“{x}” and its images will be permanently removed. This cannot be undone.", { x: toDelete?.name })}</>}
         onConfirm={confirmDelete} onCancel={() => setToDelete(null)}
       />
     </>

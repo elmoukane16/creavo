@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { AlertTriangle, Clapperboard, FileText, History, ImageIcon, LayoutTemplate, RefreshCw, Trash2, type LucideIcon } from "lucide-react";
+import { useT } from "@/lib/i18n/use-t";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,6 +20,7 @@ const icons: Record<AssetKind, LucideIcon> = { video: Clapperboard, image: Image
 
 /** Assets generated for one product. Fed by the generation tools via assetRepository.add(). */
 export function ProductHistory({ productId }: { productId: string }) {
+  const tr = useT();
   const { assets, error, loading, refresh } = useAssets(productId);
   const [filter, setFilter] = React.useState<Filter>("all");
   const [removeError, setRemoveError] = React.useState<string | null>(null);
@@ -36,32 +38,32 @@ export function ProductHistory({ productId }: { productId: string }) {
   return (
     <Card>
       <CardHeader>
-        <div><CardTitle>Project history</CardTitle><CardDescription>Everything generated for this product</CardDescription></div>
+        <div><CardTitle>{tr("Project history")}</CardTitle><CardDescription>{tr("Everything generated for this product")}</CardDescription></div>
       </CardHeader>
       <CardContent>
         {error ? (
-          <EmptyState icon={AlertTriangle} title="Could not load project history" description={error}>
-            <Button variant="outline" onClick={() => void refresh()}><RefreshCw /> Try again</Button>
+          <EmptyState icon={AlertTriangle} title={tr("Could not load project history")} description={tr(error)}>
+            <Button variant="outline" onClick={() => void refresh()}><RefreshCw /> {tr("Try again")}</Button>
           </EmptyState>
         ) : loading ? (
-          <div role="status" aria-label="Loading project history" className="space-y-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-16" />)}</div>
+          <div role="status" aria-label={tr("Loading project history")} className="space-y-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-16" />)}</div>
         ) : (
           <>
             <SegmentedFilter<Filter>
               value={filter} onChange={setFilter}
-              options={[{ value: "all", label: `All (${all.length})` }, ...assetKinds.map((k) => ({ value: k.kind as Filter, label: `${k.plural} (${all.filter((a) => a.kind === k.kind).length})` }))]}
+              options={[{ value: "all", label: `All (${all.length})` }, ...assetKinds.map((k) => ({ value: k.kind as Filter, label: `${tr(k.plural)} (${all.filter((a) => a.kind === k.kind).length})` }))]}
             />
-            {removeError && <p role="alert" className="mt-4 rounded-field bg-danger-soft p-3 text-sm text-danger">{removeError}</p>}
+            {removeError && <p role="alert" className="mt-4 rounded-field bg-danger-soft p-3 text-sm text-danger">{tr(removeError)}</p>}
 
             {rows.length === 0 ? (
               <EmptyState
                 icon={History}
-                title={filter === "all" ? "Nothing generated yet" : `No ${kindMeta?.plural.toLowerCase()} yet`}
-                description={filter === "all" ? "Videos, images, copy and landing pages you create for this product will be saved here." : `${kindMeta?.plural} created for this product will appear here.`}
+                title={filter === "all" ? tr("Nothing generated yet") : tr("No {x} yet", { x: tr(kindMeta?.plural ?? "").toLowerCase() })}
+                description={filter === "all" ? tr("Videos, images, copy and landing pages you create for this product will be saved here.") : tr("{x} created for this product will appear here.", { x: tr(kindMeta?.plural ?? "") })}
               >
                 <Button asChild variant="outline">
                   <Link href={`${filter === "all" ? "/ugc-studio" : kindMeta!.toolHref}?product=${encodeURIComponent(productId)}`}>
-                    Open {filter === "all" ? "AI UGC Studio" : kindMeta!.toolLabel}
+                    {tr("Open {x}", { x: filter === "all" ? tr("AI UGC Studio") : tr(kindMeta!.toolLabel) })}
                   </Link>
                 </Button>
               </EmptyState>
@@ -81,18 +83,18 @@ export function ProductHistory({ productId }: { productId: string }) {
                         <p className="truncate text-sm font-medium">{a.title}</p>
                         {a.text && (
                           <details className="text-sm">
-                            <summary className="cursor-pointer text-xs text-muted underline underline-offset-2">Read</summary>
+                            <summary className="cursor-pointer text-xs text-muted underline underline-offset-2">{tr("Read")}</summary>
                             <p className="mt-2 whitespace-pre-line break-words">{a.text}</p>
                           </details>
                         )}
                         {a.url && /^(\/(?!\/)|https?:\/\/)/i.test(a.url) && a.kind !== "image" && (
-                          <a href={a.url} className="text-xs text-muted underline underline-offset-2" {...(a.url.startsWith("/") ? {} : { target: "_blank", rel: "noreferrer" })}>Open</a>
+                          <a href={a.url} className="text-xs text-muted underline underline-offset-2" {...(a.url.startsWith("/") ? {} : { target: "_blank", rel: "noreferrer" })}>{tr("Open")}</a>
                         )}
-                        <p className="truncate text-xs text-muted">{a.source.replace(/-/g, " ")} · {formatDate(a.createdAt)}{a.creditsUsed ? ` · ${a.creditsUsed} credits` : ""}</p>
+                        <p className="truncate text-xs text-muted">{a.source.replace(/-/g, " ")} · {formatDate(a.createdAt)}{a.creditsUsed ? tr(" · {creditsUsed} credits", { creditsUsed: a.creditsUsed }) : ""}</p>
                       </div>
                       <Badge tone="outline" className="hidden sm:inline-flex">{assetKinds.find((k) => k.kind === a.kind)?.label}</Badge>
                       <StatusBadge status={a.status === "completed" ? "Completed" : a.status} />
-                      <Button variant="ghost" size="sm" onClick={() => void remove(a.id)} aria-label={`Remove ${a.title}`}><Trash2 /></Button>
+                      <Button variant="ghost" size="sm" onClick={() => void remove(a.id)} aria-label={tr("Remove {title}", { title: a.title })}><Trash2 /></Button>
                     </li>
                   );
                 })}

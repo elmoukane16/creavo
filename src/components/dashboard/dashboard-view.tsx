@@ -3,6 +3,9 @@
 import * as React from "react";
 import Link from "next/link";
 import { Banknote, Clapperboard, Film, ImageIcon, Package, Plus, RefreshCw, Rocket, ShoppingBag, type LucideIcon } from "lucide-react";
+import { translate } from "@/lib/i18n/translate";
+import { currentLanguage, currentLocale } from "@/lib/language-store";
+import { useT } from "@/lib/i18n/use-t";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -22,8 +25,7 @@ import { BarSeries } from "./bar-series";
 const card = "min-w-0 rounded-card border border-line bg-surface shadow-xs";
 /** From a billion up the full amount no longer fits a card, so it is shortened; the full one is in the tooltip. */
 const headline = (value: number, currency: string, mixed: boolean) => value < 1e9 ? money(value, currency, mixed)
-  : formatAmount(value, currency, "en-US", { code: true, compact: true });
-const plural = (n: number, one: string, many = `${one}s`) => `${formatNumber(n)} ${n === 1 ? one : many}`;
+  : formatAmount(value, currency, currentLocale(), { code: true, compact: true });
 
 const actions = [
   { label: "Launch a product", href: "/launch", icon: Rocket },
@@ -34,6 +36,7 @@ const actions = [
 ];
 
 export function DashboardView() {
+  const tr = useT();
   const user = useUser();
   const { data, error, loading, refresh } = useDashboard(user.id);
   // The bell checks once a minute; when it finds new orders, the numbers here follow.
@@ -45,7 +48,7 @@ export function DashboardView() {
 
   return (
     <div className="space-y-4 sm:space-y-5">
-      <nav aria-label="Quick actions" className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-2.5">
+      <nav aria-label={tr("Quick actions")} className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-2.5">
         {actions.map((a, i) => (
           <Link
             key={a.href} href={a.href}
@@ -54,13 +57,13 @@ export function DashboardView() {
               i === 0 ? "col-span-2 border-accent bg-accent text-on-accent hover:bg-accent-hover" : "border-line bg-surface hover:border-field-line",
             )}
           >
-            <a.icon className={cn("size-[18px] shrink-0", i > 0 && "text-accent-ink")} /> {a.label}
+            <a.icon className={cn("size-[18px] shrink-0", i > 0 && "text-accent-ink")} /> {tr(a.label)}
           </Link>
         ))}
       </nav>
       {error && !data ? (
         <section className={card} role="alert">
-          <Empty title="Could not load your dashboard" text={error}><Button variant="outline" onClick={() => void refresh()}><RefreshCw /> Try again</Button></Empty>
+          <Empty title={tr("Could not load your dashboard")} text={tr(error)}><Button variant="outline" onClick={() => void refresh()}><RefreshCw /> {tr("Try again")}</Button></Empty>
         </section>
       ) : loading || !data ? <Loading /> : <Content data={data} />}
     </div>
@@ -68,8 +71,9 @@ export function DashboardView() {
 }
 
 function Loading() {
+  const tr = useT();
   return (
-    <div role="status" aria-label="Loading dashboard" className="space-y-5">
+    <div role="status" aria-label={tr("Loading dashboard")} className="space-y-5">
       <Skeleton className="h-32" />
       <div className="grid gap-5 lg:grid-cols-5"><Skeleton className="h-72 lg:col-span-3" /><Skeleton className="h-72 lg:col-span-2" /></div>
       <Skeleton className="h-64" />
@@ -78,16 +82,18 @@ function Loading() {
 }
 
 function Empty({ title, text, children }: { title: string; text: string; children?: React.ReactNode }) {
+  const tr = useT();
   return (
     <div className="px-5 pt-2 pb-5 text-sm">
-      <p className="font-semibold">{title}</p>
-      <p className="mt-0.5 max-w-[46ch] text-muted">{text}</p>
+      <p className="font-semibold">{tr(title)}</p>
+      <p className="mt-0.5 max-w-[46ch] text-muted">{tr(text)}</p>
       {children && <div className="mt-3.5">{children}</div>}
     </div>
   );
 }
 
 function Content({ data }: { data: DashboardData }) {
+  const tr = useT();
   const { products, orders } = data;
   const videos = data.assets.filter((a) => a.kind === "video" && a.status === "completed").length;
   const projects = data.projects.length + data.videos.length;
@@ -97,14 +103,14 @@ function Content({ data }: { data: DashboardData }) {
   const [main, ...others] = [...revenue].sort((a, b) => b.paidOrders - a.paidOrders);
 
   const stats: Stat[] = [
-    { label: "Total products", icon: Package, href: "/products", value: formatNumber(products.length), hint: `${formatNumber(products.filter((p) => p.status === "active").length)} active` },
+    { label: "Total products", icon: Package, href: "/products", value: formatNumber(products.length), hint: tr("{n} active", { n: formatNumber(products.filter((p) => p.status === "active").length) }) },
     { label: "Total orders", icon: ShoppingBag, href: "/orders", value: formatNumber(orders.length), hint: !orders.length ? "None yet" : toFulfil ? `${formatNumber(toFulfil)} to fulfil` : "All handled", urgent: toFulfil > 0 },
-    { label: "Videos created", icon: Film, href: "/ugc-studio", value: formatNumber(videos), hint: projects ? plural(projects, "saved project") : "No projects yet" },
+    { label: "Videos created", icon: Film, href: "/ugc-studio", value: formatNumber(videos), hint: projects === 1 ? tr("1 project") : projects ? tr("{n} projects", { n: projects }) : "No projects yet" },
   ];
   if (main) {
     stats.push({
       label: "Revenue", icon: Banknote, href: "/orders", value: headline(main.total, main.currency, mixed), full: money(main.total, main.currency, mixed),
-      hint: [`${plural(main.paidOrders, "order")} marked paid`, ...others.map((r) => `plus ${headline(r.total, r.currency, mixed)}`)].join(", "),
+      hint: [main.paidOrders === 1 ? tr("1 order marked paid") : tr("{n} orders marked paid", { n: formatNumber(main.paidOrders) }), ...others.map((r) => tr("plus {amount}", { amount: headline(r.total, r.currency, mixed) }))].join(", "),
     });
   }
 
@@ -126,23 +132,25 @@ interface Stat { label: string; icon: LucideIcon; href: string; value: string; h
 
 /** One panel split by hairlines. The 1px gaps over a line-coloured background draw them at any column count. */
 function Overview({ stats }: { stats: Stat[] }) {
+  const tr = useT();
   return (
-    <section aria-label="Overview" className={cn("grid grid-cols-2 gap-px overflow-hidden rounded-card border border-line bg-line shadow-xs", stats.length === 4 ? "lg:grid-cols-4" : "sm:grid-cols-3")}>
+    <section aria-label={tr("Overview")} className={cn("grid grid-cols-2 gap-px overflow-hidden rounded-card border border-line bg-line shadow-xs", stats.length === 4 ? "lg:grid-cols-4" : "sm:grid-cols-3")}>
       {stats.map((s, i) => (
         <Link key={s.label} href={s.href} className={cn("min-w-0 bg-surface px-4 py-3.5 transition-colors hover:bg-cream/50 sm:px-5 sm:py-5", stats.length === 3 && i === 2 && "col-span-2 sm:col-span-1")}>
-          <span className="flex items-center justify-between text-sm font-medium text-muted">{s.label}<s.icon className="hidden size-[18px] sm:block" /></span>
+          <span className="flex items-center justify-between text-sm font-medium text-muted">{tr(s.label)}<s.icon className="hidden size-[18px] sm:block" /></span>
           <span title={s.full} className="mt-1 block truncate text-[clamp(1.0625rem,5.4vw,1.5rem)] leading-tight font-semibold tracking-tight tabular-nums sm:mt-2 sm:text-[28px]">{s.value}</span>
-          <span className={cn("mt-0.5 block text-[13px]", s.urgent ? "font-semibold text-accent-ink" : "text-muted")}>{s.hint}</span>
+          <span className={cn("mt-0.5 block text-[13px]", s.urgent ? "font-semibold text-accent-ink" : "text-muted")}>{tr(s.hint)}</span>
         </Link>
       ))}
     </section>
   );
 }
 
-const count = (v: number) => plural(v, "order");
-const compact = new Intl.NumberFormat("en-US", { notation: "compact" });
+const count = (v: number) => translate(currentLanguage(), v === 1 ? "1 order" : "{n} orders", { n: formatNumber(v) });
+const compact = { format: (n: number) => new Intl.NumberFormat(currentLocale(), { notation: "compact" }).format(n) };
 
 function Performance({ orders, mixed, published }: { orders: Order[]; mixed: boolean; published: boolean }) {
+  const tr = useT();
   const [range, setRange] = React.useState<Range>(30);
   const [picked, setPicked] = React.useState("");
   const today = new Date().toLocaleDateString("en-CA");
@@ -155,34 +163,34 @@ function Performance({ orders, mixed, published }: { orders: Order[]; mixed: boo
   const orderBars = React.useMemo(() => series(orders, range, today, () => 1), [orders, range, today]);
   const revenueBars = React.useMemo(() => series(orders.filter((o) => o.payment === "paid" && o.currency === currency), range, today, (o) => o.total), [orders, range, today, currency]);
   const earned = revenueBars.reduce((a, b) => a + b.value, 0);
-  const note = range === 90 ? "by week" : "by day";
+  const note = range === 90 ? tr("by week") : tr("by day");
 
   return (
     <section aria-labelledby="performance" className="space-y-4 pt-1">
       <div className="flex items-center justify-between gap-2 sm:gap-4">
-        <h2 id="performance" className="font-semibold tracking-tight">Performance</h2>
-        <div role="group" aria-label="Date range" className="flex rounded-full border border-line bg-field p-[3px]">
+        <h2 id="performance" className="font-semibold tracking-tight">{tr("Performance")}</h2>
+        <div role="group" aria-label={tr("Date range")} className="flex rounded-full border border-line bg-field p-[3px]">
           {RANGES.map((r) => (
             <button
               key={r} type="button" aria-pressed={r === range} onClick={() => setRange(r)}
               className={cn("min-h-8 rounded-full px-1.5 text-[13px] font-medium whitespace-nowrap transition-colors pointer-coarse:min-h-11 min-[360px]:px-3 min-[360px]:text-sm sm:px-3.5", r === range ? "bg-accent text-on-accent" : "text-muted hover:text-ink")}
-            >{r} days</button>
+            >{tr("{r} days", { r })}</button>
           ))}
         </div>
       </div>
 
       <div className={cn("grid gap-4 sm:gap-5", paid.length > 0 && "lg:grid-cols-5")}>
         <div className={cn(card, paid.length > 0 && "lg:col-span-3")}>
-          <h3 className="px-5 pt-5 text-sm font-semibold">Orders</h3>
+          <h3 className="px-5 pt-5 text-sm font-semibold">{tr("Orders")}</h3>
           {current.length === 0 ? (
-            orders.length > 0 ? <Empty title="No orders in this period" text="Choose a longer range to see earlier orders." />
-              : published ? <Empty title="No orders yet" text="Your sales page is live. Share its link, and each order will show here on the day it arrives."><Button asChild variant="outline"><Link href="/landing-pages">Open Landing Pages</Link></Button></Empty>
-                : <Empty title="No orders yet" text="Publish a sales page and share its link. Each order will show here on the day it arrives."><Button asChild variant="outline"><Link href="/landing-pages">Open Landing Pages</Link></Button></Empty>
+            orders.length > 0 ? <Empty title={tr("No orders in this period")} text={tr("Choose a longer range to see earlier orders.")} />
+              : published ? <Empty title={tr("No orders yet")} text={tr("Your sales page is live. Share its link, and each order will show here on the day it arrives.")}><Button asChild variant="outline"><Link href="/landing-pages">{tr("Open Landing Pages")}</Link></Button></Empty>
+                : <Empty title={tr("No orders yet")} text={tr("Publish a sales page and share its link. Each order will show here on the day it arrives.")}><Button asChild variant="outline"><Link href="/landing-pages">{tr("Open Landing Pages")}</Link></Button></Empty>
           ) : (
             <div className="px-5 pb-4">
               <p className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">{formatNumber(current.length)}</p>
-              <p className="text-[13px] text-muted">{formatNumber(before)} in the {range} days before, shown {note}</p>
-              <BarSeries data={orderBars} title={`Orders ${note}, last ${range} days`} color="fill-chart-orders" format={count} axis={formatNumber} />
+              <p className="text-[13px] text-muted">{tr("{before} in the {range} days before, shown {note}", { before: formatNumber(before), range, note })}</p>
+              <BarSeries data={orderBars} title={tr("Orders {note}, last {range} days", { note, range })} color="fill-chart-orders" format={count} axis={formatNumber} />
             </div>
           )}
         </div>
@@ -190,18 +198,18 @@ function Performance({ orders, mixed, published }: { orders: Order[]; mixed: boo
         {paid.length > 0 && currency && (
           <div className={cn(card, "lg:col-span-2")}>
             <div className="flex items-center justify-between gap-3 px-5 pt-5">
-              <h3 className="text-sm font-semibold">Revenue from paid orders</h3>
+              <h3 className="text-sm font-semibold">{tr("Revenue from paid orders")}</h3>
               {currencies.length > 1 && (
-                <select aria-label="Currency" value={currency} onChange={(e) => setPicked(e.target.value)} className="-my-1 rounded-field border border-field-line bg-field px-2 py-1 text-[13px] pointer-coarse:min-h-11">
-                  {currencies.map((c) => <option key={c}>{c}</option>)}
+                <select aria-label={tr("Currency")} value={currency} onChange={(e) => setPicked(e.target.value)} className="-my-1 rounded-field border border-field-line bg-field px-2 py-1 text-[13px] pointer-coarse:min-h-11">
+                  {currencies.map((c) => <option key={c} value={c}>{tr(c)}</option>)}
                 </select>
               )}
             </div>
-            {earned === 0 ? <Empty title="No paid orders in this period" text="Orders count here once you mark them paid." /> : (
+            {earned === 0 ? <Empty title={tr("No paid orders in this period")} text={tr("Orders count here once you mark them paid.")} /> : (
               <div className="px-5 pb-4">
                 <p className="mt-1 truncate text-2xl font-semibold tracking-tight tabular-nums">{money(earned, currency, mixed)}</p>
-                <p className="text-[13px] text-muted">By order date, shown {note}</p>
-                <BarSeries data={revenueBars} title={`Paid revenue in ${currency} ${note}, last ${range} days`} color="fill-chart-revenue" format={(v) => money(v, currency, mixed)} axis={(v) => compact.format(v)} />
+                <p className="text-[13px] text-muted">{tr("By order date, shown {note}", { note })}</p>
+                <BarSeries data={revenueBars} title={tr("Paid revenue in {currency} {note}, last {range} days", { currency, note, range })} color="fill-chart-revenue" format={(v) => money(v, currency, mixed)} axis={(v) => compact.format(v)} />
               </div>
             )}
           </div>
@@ -215,15 +223,16 @@ const stages: OrderStatus[] = ["pending", "confirmed", "processing", "shipped", 
 
 /** The road every cash-on-delivery order takes. The first stop is the merchant's to-do list: buyers to call. */
 function OrderStages({ orders }: { orders: Order[] }) {
+  const tr = useT();
   const n = (s: OrderStatus) => orders.filter((o) => o.status === s).length;
   const ended = (["returned", "cancelled", "refunded"] as const).filter((s) => n(s) > 0).map((s) => `${formatNumber(n(s))} ${s}`).join(", ");
   return (
     <section aria-labelledby="stages" className={cn(card, "px-3 py-4 min-[360px]:px-4 sm:px-5 sm:py-[18px]")}>
       <div className="flex flex-wrap justify-between gap-x-4 gap-y-1">
-        <h3 id="stages" className="text-sm font-semibold">Where your orders stand</h3>
+        <h3 id="stages" className="text-sm font-semibold">{tr("Where your orders stand")}</h3>
         {(n("pending") > 0 || ended) && (
           <p className="text-[13px] text-muted">
-            {n("pending") > 0 && <strong className="font-semibold text-accent-ink">{formatNumber(n("pending"))} to confirm by phone</strong>}
+            {n("pending") > 0 && <strong className="font-semibold text-accent-ink">{tr("{x} to confirm by phone", { x: formatNumber(n("pending")) })}</strong>}
             {n("pending") > 0 && ended && ", "}{ended}
           </p>
         )}
@@ -237,7 +246,7 @@ function OrderStages({ orders }: { orders: Order[] }) {
               {i < stages.length - 1 && <span aria-hidden className="absolute inset-x-0 top-[5px] h-0.5 bg-line" />}
               <span aria-hidden className={cn("absolute top-0 left-0 size-3 rounded-full border-2", call ? "border-accent bg-accent ring-4 ring-accent-soft" : total ? "border-ink bg-ink" : "border-mist bg-surface")} />
               <span className="block text-lg leading-tight font-semibold tracking-tight tabular-nums sm:text-xl">{formatNumber(total)}</span>
-              <span className={cn("block text-[10px] capitalize min-[360px]:text-[11px] sm:text-[13px]", call ? "font-semibold text-accent-ink" : "text-muted")}>{status}</span>
+              <span className={cn("block text-[10px] capitalize min-[360px]:text-[11px] sm:text-[13px]", call ? "font-semibold text-accent-ink" : "text-muted")}>{tr(status)}</span>
             </li>
           );
         })}
@@ -247,11 +256,12 @@ function OrderStages({ orders }: { orders: Order[] }) {
 }
 
 function Panel({ title, link, className, children }: { title: string; link?: { label: string; href: string }; className?: string; children: React.ReactNode }) {
+  const tr = useT();
   return (
     <section className={cn(card, "pb-1.5", className)}>
       <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-1.5">
-        <h3 className="text-sm font-semibold">{title}</h3>
-        {link && <Link href={link.href} className="-my-3 py-3 text-[13px] text-muted underline decoration-line underline-offset-4 transition-colors hover:text-ink hover:decoration-ink">{link.label}</Link>}
+        <h3 className="text-sm font-semibold">{tr(title)}</h3>
+        {link && <Link href={link.href} className="-my-3 py-3 text-[13px] text-muted underline decoration-line underline-offset-4 transition-colors hover:text-ink hover:decoration-ink">{tr(link.label)}</Link>}
       </div>
       {children}
     </section>
@@ -261,10 +271,11 @@ function Panel({ title, link, className, children }: { title: string; link?: { l
 const line = "flex items-center gap-3 px-5 py-2.5 text-sm transition-colors hover:bg-cream/50";
 
 function RecentOrders({ orders, mixed }: { orders: Order[]; mixed: boolean }) {
+  const tr = useT();
   return (
-    <Panel title="Recent orders" link={orders.length ? { label: "All orders", href: "/orders" } : undefined} className="lg:col-span-2 xl:col-span-1">
+    <Panel title={tr("Recent orders")} link={orders.length ? { label: "All orders", href: "/orders" } : undefined} className="lg:col-span-2 xl:col-span-1">
       {orders.length === 0 ? (
-        <p className="px-5 pt-2 pb-5 text-sm text-muted">Your five latest orders will be listed here. Sold one by phone? <Link href="/orders" className="font-medium text-ink underline underline-offset-4">Add it yourself</Link>.</p>
+        <p className="px-5 pt-2 pb-5 text-sm text-muted">{tr("Your five latest orders will be listed here. Sold one by phone?")} <Link href="/orders" className="font-medium text-ink underline underline-offset-4">{tr("Add it yourself")}</Link>.</p>
       ) : (
         <ul>
           {orders.slice(0, 5).map((o) => (
@@ -288,10 +299,11 @@ function RecentOrders({ orders, mixed }: { orders: Order[]; mixed: boolean }) {
 }
 
 function RecentProducts({ data: { products }, mixed }: { data: DashboardData; mixed: boolean }) {
+  const tr = useT();
   return (
-    <Panel title="Recent products" link={products.length ? { label: "All products", href: "/products" } : undefined}>
+    <Panel title={tr("Recent products")} link={products.length ? { label: "All products", href: "/products" } : undefined}>
       {products.length === 0 ? (
-        <Empty title="No products yet" text="Every STORAVID tool starts from a saved product."><Button asChild variant="outline"><Link href="/products/new">Add product</Link></Button></Empty>
+        <Empty title={tr("No products yet")} text={tr("Every STORAVID tool starts from a saved product.")}><Button asChild variant="outline"><Link href="/products/new">{tr("Add product")}</Link></Button></Empty>
       ) : (
         <ul>
           {products.slice(0, 5).map((p, i) => (
@@ -300,7 +312,7 @@ function RecentProducts({ data: { products }, mixed }: { data: DashboardData; mi
                 <ProductImage product={p} seed={i} className="size-10 shrink-0 rounded-field" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{p.name}</span>
-                  <span className="block truncate text-[13px] text-muted">{money(p.price, p.currency, mixed)}{p.isDemo ? ", sample" : ""}</span>
+                  <span className="block truncate text-[13px] text-muted">{money(p.price, p.currency, mixed)}{p.isDemo ? tr(", sample") : ""}</span>
                 </span>
                 <StatusBadge status={p.status} />
               </Link>
@@ -325,13 +337,14 @@ function recentVideos({ products, projects, videos, jobs }: DashboardData) {
 }
 
 function RecentVideos({ data }: { data: DashboardData }) {
+  const tr = useT();
   const videos = recentVideos(data);
   const hasProduct = data.products.length > 0;
   return (
-    <Panel title="Recent video projects">
+    <Panel title={tr("Recent video projects")}>
       {videos.length === 0 ? (
-        <Empty title="No video projects yet" text={hasProduct ? "Pick a product and plan your first video. It will be saved here." : "Add a product first, then plan a video for it."}>
-          <Button asChild variant="outline"><Link href={hasProduct ? "/ugc-studio" : "/products/new"}>{hasProduct ? "Create UGC video" : "Add product"}</Link></Button>
+        <Empty title={tr("No video projects yet")} text={hasProduct ? tr("Pick a product and plan your first video. It will be saved here.") : tr("Add a product first, then plan a video for it.")}>
+          <Button asChild variant="outline"><Link href={hasProduct ? "/ugc-studio" : "/products/new"}>{hasProduct ? tr("Create UGC video") : tr("Add product")}</Link></Button>
         </Empty>
       ) : (
         <ul>

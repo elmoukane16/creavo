@@ -1,26 +1,9 @@
 "use client";
 
 import * as React from "react";
+import { currentLanguage, watchLanguage, type AppLanguage } from "./language-store";
 
-export type AppLanguage = "en" | "fr";
-const KEY = "storavid-language";
-const CHANGED = "storavid-language-changed";
-let memory: AppLanguage = "en"; // used when the browser refuses to store anything
+export { setLanguage, type AppLanguage } from "./language-store";
 
-const read = (): AppLanguage => {
-  try { return localStorage.getItem(KEY) === "fr" ? "fr" : "en"; } catch { return memory; }
-};
-const watch = (notify: () => void) => {
-  window.addEventListener(CHANGED, notify);
-  window.addEventListener("storage", notify);
-  return () => { window.removeEventListener(CHANGED, notify); window.removeEventListener("storage", notify); };
-};
-
-export function setLanguage(language: AppLanguage) {
-  memory = language;
-  try { localStorage.setItem(KEY, language); } catch {}
-  window.dispatchEvent(new Event(CHANGED));
-}
-
-/** The merchant's language for the screens that are translated. Kept on this device. */
-export const useLanguage = () => React.useSyncExternalStore(watch, read, () => "en" as AppLanguage);
+/** Kept on this device. The first paint is English, like the page the server sent, then the chosen language. */
+export const useLanguage = () => React.useSyncExternalStore(watchLanguage, currentLanguage, () => "en" as AppLanguage);

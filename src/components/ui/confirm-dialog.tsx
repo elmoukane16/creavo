@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/lib/i18n/use-t";
 import * as React from "react";
 import { Loader2, TriangleAlert } from "lucide-react";
 import { Button } from "./button";
@@ -8,6 +9,7 @@ export function ConfirmDialog({ open, title, description, confirmLabel = "Delete
   open: boolean; title: string; description: React.ReactNode; confirmLabel?: string; cancelLabel?: string; busy?: boolean; error?: string | null;
   onConfirm: () => void; onCancel: () => void;
 }) {
+  const tr = useT();
   const cancelRef = React.useRef<HTMLButtonElement>(null);
 
   React.useEffect(() => {
@@ -26,7 +28,7 @@ export function ConfirmDialog({ open, title, description, confirmLabel = "Delete
         <span className="grid size-11 place-items-center rounded-full bg-danger-soft"><TriangleAlert className="size-5 text-danger" /></span>
         <h2 id="confirm-title" className="mt-4 text-base font-semibold">{title}</h2>
         <p id="confirm-desc" className="mt-1.5 text-sm text-muted">{description}</p>
-        {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
+        {error && <p role="alert" className="mt-3 text-sm text-danger">{tr(error)}</p>}
         <div className="mt-6 flex justify-end gap-2">
           <Button ref={cancelRef} variant="outline" onClick={onCancel} disabled={busy}>{cancelLabel}</Button>
           <Button onClick={onConfirm} disabled={busy} className="bg-danger hover:bg-danger/85">

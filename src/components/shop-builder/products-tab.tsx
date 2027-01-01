@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
+import { useT } from "@/lib/i18n/use-t";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -17,17 +18,18 @@ export function ProductsTab({ products, entries, pages, currency, busy, onAdd, o
   products: Product[]; entries: ShopEntry[]; pages: LandingPage[]; currency: string; busy: boolean;
   onAdd: (p: Product) => void; onChange: (e: ShopEntry, patch: Partial<ShopEntry>) => void; onMove: (index: number, by: -1 | 1) => void; onRemove: (e: ShopEntry) => void;
 }) {
+  const tr = useT();
   const [chosen, setChosen] = React.useState("");
   const rest = products.filter((p) => !entries.some((e) => e.productId === p.id));
   const pick = rest.find((p) => p.id === chosen) ?? rest[0];
   return (
     <div className="space-y-4">
       <Card className="p-5">
-        <h2 className="mb-3 text-sm font-semibold">Add a product</h2>
-        {rest.length === 0 ? <p className="text-sm text-muted">{products.length ? "Every product is already in this shop." : "You have no products yet."} <Link href="/launch" className="underline underline-offset-2">Launch a product</Link></p> : (
+        <h2 className="mb-3 text-sm font-semibold">{tr("Add a product")}</h2>
+        {rest.length === 0 ? <p className="text-sm text-muted">{products.length ? tr("Every product is already in this shop.") : tr("You have no products yet.")} <Link href="/launch" className="underline underline-offset-2">{tr("Launch a product")}</Link></p> : (
           <div className="flex flex-col gap-3 sm:flex-row">
-            <Select aria-label="Product to add" value={pick?.id ?? ""} onChange={(e) => setChosen(e.target.value)}>{rest.map((p) => <option key={p.id} value={p.id}>{p.name} · {formatCurrency(p.price, p.currency)}</option>)}</Select>
-            <Button type="button" disabled={busy || !pick} onClick={() => pick && onAdd(pick)}><Plus /> Add</Button>
+            <Select aria-label={tr("Product to add")} value={pick?.id ?? ""} onChange={(e) => setChosen(e.target.value)}>{rest.map((p) => <option key={p.id} value={p.id}>{p.name} · {formatCurrency(p.price, p.currency)}</option>)}</Select>
+            <Button type="button" disabled={busy || !pick} onClick={() => pick && onAdd(pick)}><Plus /> {tr("Add")}</Button>
           </div>
         )}
       </Card>
@@ -47,20 +49,20 @@ export function ProductsTab({ products, entries, pages, currency, busy, onAdd, o
                   <div className="min-w-0 flex-1">
                     <Link href={`/products/${p.id}`} className="line-clamp-2 font-medium hover:underline">{p.name}</Link>
                     <p className="text-sm text-muted">{formatCurrency(p.price, p.currency)}</p>
-                    <Badge tone={why ? "accent" : "success"} className="mt-1">{why || (e.soldOut ? "On show, sold out" : "On sale")}</Badge>
+                    <Badge tone={why ? "accent" : "success"} className="mt-1">{tr(why) || (e.soldOut ? tr("On show, sold out") : tr("On sale"))}</Badge>
                   </div>
                   <div className="flex shrink-0">
-                    <Button type="button" size="sm" variant="ghost" aria-label={`Move ${p.name} up`} disabled={busy || i === 0} onClick={() => onMove(i, -1)}><ArrowUp /></Button>
-                    <Button type="button" size="sm" variant="ghost" aria-label={`Move ${p.name} down`} disabled={busy || i === entries.length - 1} onClick={() => onMove(i, 1)}><ArrowDown /></Button>
-                    <Button type="button" size="sm" variant="ghost" aria-label={`Remove ${p.name} from the shop`} disabled={busy} onClick={() => onRemove(e)}><X /></Button>
+                    <Button type="button" size="sm" variant="ghost" aria-label={tr("Move {name} up", { name: p.name })} disabled={busy || i === 0} onClick={() => onMove(i, -1)}><ArrowUp /></Button>
+                    <Button type="button" size="sm" variant="ghost" aria-label={tr("Move {name} down", { name: p.name })} disabled={busy || i === entries.length - 1} onClick={() => onMove(i, 1)}><ArrowDown /></Button>
+                    <Button type="button" size="sm" variant="ghost" aria-label={tr("Remove {name} from the shop", { name: p.name })} disabled={busy} onClick={() => onRemove(e)}><X /></Button>
                   </div>
                 </div>
                 <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2 border-t border-line pt-3 text-sm">
                   {([["visible", "Show in shop"], ["featured", "Featured"], ["soldOut", "Sold out"]] as const).map(([key, label]) => (
-                    <span key={key} className="flex items-center gap-2"><Switch checked={e[key]} disabled={busy} aria-label={`${label}: ${p.name}`} onChange={(ev) => onChange(e, { [key]: ev.target.checked })} /> {label}</span>
+                    <span key={key} className="flex items-center gap-2"><Switch checked={e[key]} disabled={busy} aria-label={`${tr(label)}: ${p.name}`} onChange={(ev) => onChange(e, { [key]: ev.target.checked })} /> {tr(label)}</span>
                   ))}
                 </div>
-                {offers.map((l) => <p key={l.id} className="mt-3 rounded-field bg-cream px-3 py-2 text-sm">Its landing page sells it at {formatCurrency(l.price, l.currency)}. <Link href={`/landing-pages/${l.id}`} className="underline underline-offset-2">Open the page</Link></p>)}
+                {offers.map((l) => <p key={l.id} className="mt-3 rounded-field bg-cream px-3 py-2 text-sm">{tr("Its landing page sells it at")} {formatCurrency(l.price, l.currency)}. <Link href={`/landing-pages/${l.id}`} className="underline underline-offset-2">{tr("Open the page")}</Link></p>)}
               </Card></li>
             );
           })}

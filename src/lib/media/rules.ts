@@ -1,3 +1,4 @@
+import { currentLocale } from "../language-store.ts";
 import type { MediaFile, MediaKind } from "./types.ts";
 
 const MB = 1024 * 1024;
@@ -44,7 +45,7 @@ export async function hashOf(data: ArrayBuffer) {
   return [...new Uint8Array(await crypto.subtle.digest("SHA-256", data))].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-export const sizeText = (bytes: number) => (bytes >= MB ? `${(bytes / MB).toLocaleString("en-US", { maximumFractionDigits: 1 })} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
+export const sizeText = (bytes: number) => (bytes >= MB ? `${(bytes / MB).toLocaleString(currentLocale(), { maximumFractionDigits: 1 })} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
 export const spaceUsed = (files: Pick<MediaFile, "sizeBytes">[]) => files.reduce((sum, f) => sum + f.sizeBytes, 0);
 export const foldersOf = (files: Pick<MediaFile, "folder">[]) => [...new Set(files.map((f) => f.folder).filter(Boolean))].sort((a, b) => a.localeCompare(b));
 

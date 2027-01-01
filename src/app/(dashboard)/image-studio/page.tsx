@@ -1,3 +1,4 @@
+import { T } from "@/lib/i18n/use-t";
 import { AdMaker } from "@/components/studio/ad-maker";
 import { PageHeader } from "@/components/shared/page-header";
 import { StudioWorkbench } from "@/components/studio/studio-workbench";
@@ -13,8 +14,8 @@ export default function ImageStudioPage() {
     <>
       <PageHeader title="Image Studio" description="Make ads from your own product photos." />
       <AdMaker />
-      <h2 className="mb-1 mt-10 text-sm font-semibold">AI image generation</h2>
-      <p className="mb-4 text-sm text-muted">No image AI is connected yet, so these controls cannot create pictures.</p>
+      <h2 className="mb-1 mt-10 text-sm font-semibold"><T>{"AI image generation"}</T></h2>
+      <p className="mb-4 text-sm text-muted"><T>{"No image AI is connected yet, so these controls cannot create pictures."}</T></p>
       <StudioWorkbench
         kind="image" submitLabel="Generate images" creditCost={6}
         outputIcon="image" outputTitle="Your images will appear here" outputHint="Describe a scene or pick a preset to create variations."
@@ -28,7 +29,7 @@ export default function ImageStudioPage() {
           <Field label="Variations"><OptionGroup name="count" options={[{ value: "1", label: "1" }, { value: "4", label: "4" }, { value: "8", label: "8" }]} defaultValue="4" /></Field>
         </>}
       />
-      <h2 className="mb-4 mt-10 text-sm font-semibold">Recent image sets</h2>
+      <h2 className="mb-4 mt-10 text-sm font-semibold"><T>{"Recent image sets"}</T></h2>
       <RecentImages />
     </>
   );

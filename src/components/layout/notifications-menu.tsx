@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Bell } from "lucide-react";
+import { useT } from "@/lib/i18n/use-t";
 import { Dropdown } from "@/components/ui/dropdown";
 import { listNewOrders, markOrdersSeen } from "@/lib/commerce/repository";
 import type { NewOrder } from "@/lib/commerce/types";
@@ -23,6 +24,7 @@ const EVERY = 60_000;
  * It works while STORAVID is open; nothing is sent by email, SMS or push.
  */
 export function NotificationsMenu() {
+  const tr = useT();
   const pathname = usePathname();
   const [orders, setOrders] = React.useState<NewOrder[]>([]);
   const [count, setCount] = React.useState(0);
@@ -56,7 +58,7 @@ export function NotificationsMenu() {
 
   return (
     <Dropdown
-      label={count ? `Notifications, ${count} new ${count === 1 ? "order" : "orders"}` : "Notifications"}
+      label={count ? count === 1 ? tr("Notifications, 1 new order") : tr("Notifications, {n} new orders", { n: count }) : tr("Notifications")}
       triggerClassName="relative grid size-10 place-items-center rounded-field pointer-coarse:size-11 transition-colors hover:bg-cream"
       panelClassName="w-[min(22rem,calc(100vw-5rem))]"
       trigger={<>
@@ -67,18 +69,18 @@ export function NotificationsMenu() {
       {(close) => (
         <>
           <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
-            <p className="text-sm font-semibold">Notifications</p>
-            {count > 0 && <button type="button" className="text-xs font-medium underline" onClick={() => read()}>Mark all as read</button>}
+            <p className="text-sm font-semibold">{tr("Notifications")}</p>
+            {count > 0 && <button type="button" className="text-xs font-medium underline" onClick={() => read()}>{tr("Mark all as read")}</button>}
           </div>
-          {failed && <p role="alert" className="px-4 py-3 text-sm text-danger">Could not check for new orders.</p>}
+          {failed && <p role="alert" className="px-4 py-3 text-sm text-danger">{tr("Could not check for new orders.")}</p>}
           {orders.length === 0 ? (
-            <p className="px-4 py-8 text-center text-sm text-muted">No new orders.</p>
+            <p className="px-4 py-8 text-center text-sm text-muted">{tr("No new orders.")}</p>
           ) : (
             <ul className="max-h-80 divide-y divide-line overflow-y-auto">
               {orders.map((o) => (
                 <li key={o.id}>
                   <Link href={`/orders?order=${encodeURIComponent(o.reference)}`} onClick={() => { close(); read(o.id); }} className="block px-4 py-3 text-sm hover:bg-cream">
-                    <span className="block font-medium">New order {o.reference}</span>
+                    <span className="block font-medium">{tr("New order {reference}", { reference: o.reference })}</span>
                     <span className="block text-muted">{[o.customerName, o.productName, formatCurrency(Number(o.total), o.currency)].filter(Boolean).join(" · ")}</span>
                   </Link>
                 </li>

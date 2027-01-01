@@ -1,13 +1,15 @@
 "use client";
 
+import { useT } from "@/lib/i18n/use-t";
 import * as React from "react";
+import { currentLocale } from "@/lib/language-store";
 import { axisMax, type Bucket } from "@/lib/dashboard/series";
 
 const HEIGHT = 190;
 const TOP = 8;
 const BOTTOM = 22;
 
-const day = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+const day = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString(currentLocale(), { month: "short", day: "numeric", timeZone: "UTC" });
 const period = (b: Bucket) => (b.from === b.to ? day(b.to) : `${day(b.from)} to ${day(b.to)}`);
 
 /** Bars over time for one measure, with a hover label. The same numbers are in a table for screen readers. */
@@ -17,6 +19,7 @@ export function BarSeries({ data, title, color, format, axis }: {
   color: string;
   format: (value: number) => string; axis: (value: number) => string;
 }) {
+  const tr = useT();
   const box = React.useRef<HTMLDivElement>(null);
   const [width, setWidth] = React.useState(0);
   const [hover, setHover] = React.useState<number | null>(null);
@@ -74,7 +77,7 @@ export function BarSeries({ data, title, color, format, axis }: {
         </div>
       )}
       <table className="sr-only">
-        <caption>{title}</caption>
+        <caption>{tr(title)}</caption>
         <tbody>{data.map((b) => <tr key={b.to}><th scope="row">{period(b)}</th><td>{format(b.value)}</td></tr>)}</tbody>
       </table>
     </div>

@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { ArrowLeft, Copy, ExternalLink, RefreshCw, Store as StoreIcon } from "lucide-react";
+import { useT } from "@/lib/i18n/use-t";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -28,6 +29,7 @@ type Tab = "products" | "design" | "info";
 interface Loaded { store: Store; products: Product[]; pages: LandingPage[] }
 
 export function ShopBuilder({ storeId }: { storeId: string }) {
+  const tr = useT();
   const [data, setData] = React.useState<Loaded | null | undefined>(undefined);
   const [shop, setShop] = React.useState<Storefront | null>(null);
   /** As last saved: what buyers get, and what "unsaved" is measured against. */
@@ -67,7 +69,7 @@ export function ShopBuilder({ storeId }: { storeId: string }) {
   }, [dirty]);
 
   if (data === undefined) return <Skeleton className="h-96" />;
-  if (!data || !shop || !saved) return <Card><EmptyState icon={StoreIcon} title="Store not found" description={error || "It may have been deleted."}><Button asChild variant="outline"><Link href="/stores">Back to My Stores</Link></Button></EmptyState></Card>;
+  if (!data || !shop || !saved) return <Card><EmptyState icon={StoreIcon} title={tr("Store not found")} description={tr(error) || tr("It may have been deleted.")}><Button asChild variant="outline"><Link href="/stores">{tr("Back to My Stores")}</Link></Button></EmptyState></Card>;
 
   const { store, products, pages } = data;
   const published = saved.status === "published";
@@ -98,7 +100,7 @@ export function ShopBuilder({ storeId }: { storeId: string }) {
     setEntries(next);
     return { next, failed };
   }
-  const photoProblem = (names: string[]) => `Photos could not be prepared for ${names.join(", ")}, so buyers do not see ${names.length === 1 ? "it" : "them"}. Choose “Update photos” to try again.`;
+  const photoProblem = (names: string[]) => `Photos could not be prepared for ${names.join(", ")}, so buyers do not see them yet. Choose “Update photos” to try again.`;
 
   const trimmed = (status: Storefront["status"]): Storefront => ({
     ...shop, status, slug: shop.slug.trim(), tagline: shop.tagline.trim(), about: shop.about.trim(), phone: shop.phone.trim(), whatsapp: shop.whatsapp.trim(), deliveryNote: shop.deliveryNote.trim(), returnsNote: shop.returnsNote.trim(),
@@ -180,29 +182,29 @@ export function ShopBuilder({ storeId }: { storeId: string }) {
 
   return (
     <>
-      <Link href="/stores" className="mb-3 inline-flex items-center gap-1 text-sm text-muted hover:text-ink pointer-coarse:min-h-11"><ArrowLeft className="size-4" /> My Stores</Link>
+      <Link href="/stores" className="mb-3 inline-flex items-center gap-1 text-sm text-muted hover:text-ink pointer-coarse:min-h-11"><ArrowLeft className="size-4" /> {tr("My Stores")}</Link>
       <PageHeader
-        title={`${store.name}: online shop`}
-        description={published ? "Published: anyone with the link can order." : "Draft: only you can see it."}
+        title={tr("{name}: online shop", { name: store.name })}
+        description={published ? tr("Published: anyone with the link can order.") : tr("Draft: only you can see it.")}
         actions={<>
           <StatusBadge status={saved.status} />
-          <Button variant="outline" disabled={busy || !dirty} onClick={() => void save()}>Save</Button>
-          {published ? <Button variant="outline" disabled={busy} onClick={() => void unpublish()}>Close shop</Button> : <Button disabled={busy} onClick={() => void publish()}>Publish</Button>}
+          <Button variant="outline" disabled={busy || !dirty} onClick={() => void save()}>{tr("Save")}</Button>
+          {published ? <Button variant="outline" disabled={busy} onClick={() => void unpublish()}>{tr("Close shop")}</Button> : <Button disabled={busy} onClick={() => void publish()}>{tr("Publish")}</Button>}
         </>}
       />
-      <div role="status">{(working || notice) && <p className="mb-4 rounded-field bg-cream p-3 text-sm">{working || notice}</p>}</div>
-      {error && <p role="alert" className="mb-4 rounded-field bg-danger-soft p-3 text-sm text-danger">{error}</p>}
-      {outdated.length > 0 && !busy && <p className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-field bg-accent-soft p-3 text-sm text-accent-ink">{outdated.length} {outdated.length === 1 ? "product has" : "products have"} photos that buyers do not see yet. <Button size="sm" variant="outline" onClick={() => void updatePhotos()}><RefreshCw /> Update photos</Button></p>}
+      <div role="status">{(working || notice) && <p className="mb-4 rounded-field bg-cream p-3 text-sm">{working || tr(notice)}</p>}</div>
+      {error && <p role="alert" className="mb-4 rounded-field bg-danger-soft p-3 text-sm text-danger">{tr(error)}</p>}
+      {outdated.length > 0 && !busy && <p className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-field bg-accent-soft p-3 text-sm text-accent-ink">{outdated.length === 1 ? tr("1 product has photos that buyers do not see yet.") : tr("{n} products have photos that buyers do not see yet.", { n: outdated.length })} <Button size="sm" variant="outline" onClick={() => void updatePhotos()}><RefreshCw /> {tr("Update photos")}</Button></p>}
       {published ? (
         <Card className="mb-6 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="min-w-0 truncate text-sm font-medium">{window.location.origin}{link}</p>
           <div className="flex gap-2">
-            <Button variant="outline" size="sm" onClick={() => void navigator.clipboard.writeText(`${window.location.origin}${link}`).then(() => setNotice("Link copied."), () => setError("Could not copy the link."))}><Copy /> Copy link</Button>
-            <Button asChild variant="outline" size="sm"><a href={link} target="_blank" rel="noreferrer"><ExternalLink /> Open</a></Button>
+            <Button variant="outline" size="sm" onClick={() => void navigator.clipboard.writeText(`${window.location.origin}${link}`).then(() => setNotice("Link copied."), () => setError("Could not copy the link."))}><Copy /> {tr("Copy link")}</Button>
+            <Button asChild variant="outline" size="sm"><a href={link} target="_blank" rel="noreferrer"><ExternalLink /> {tr("Open")}</a></Button>
           </div>
         </Card>
       ) : missing.length > 0 && (
-        <Card className="mb-6 p-5"><h2 className="text-sm font-semibold">Before you can publish</h2><ul className="mt-2 list-disc space-y-1 pl-5 text-sm">{missing.map((m) => <li key={m}>{m}</li>)}</ul></Card>
+        <Card className="mb-6 p-5"><h2 className="text-sm font-semibold">{tr("Before you can publish")}</h2><ul className="mt-2 list-disc space-y-1 pl-5 text-sm">{missing.map((m) => <li key={m}>{tr(m)}</li>)}</ul></Card>
       )}
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">

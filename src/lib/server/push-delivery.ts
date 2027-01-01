@@ -4,7 +4,7 @@ export interface Subscription { id: string; endpoint: string; p256dh: string; au
 /** What appears on a lock screen: the order number and amount, never who ordered or where they live. */
 export function orderMessage(order: { reference: string; total: number | string; currency: string }) {
   return {
-    title: "New order",
+    title: "New order / Nouvelle commande",
     body: `${order.reference} · ${Number(order.total).toLocaleString("fr-FR")} ${order.currency}`,
     url: `/orders?order=${encodeURIComponent(order.reference)}`,
     tag: order.reference,

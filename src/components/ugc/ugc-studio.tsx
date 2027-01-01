@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Suspense } from "react";
+import { useT } from "@/lib/i18n/use-t";
 import { SegmentedFilter } from "@/components/ui/tabs";
 import { useUser } from "@/components/providers/user-provider";
 import { useCreators } from "@/lib/ugc/use-creators";
@@ -32,6 +33,7 @@ import { WorkflowSteps } from "./workflow-steps";
 type Tab = "create" | "library";
 
 function Studio() {
+  const tr = useT();
   const user = useUser();
   const { products, error, loading, selected, linkedProductMissing, select } = useSelectedProduct();
   const [tab, setTab] = React.useState<Tab>("create");
@@ -86,7 +88,7 @@ function Studio() {
   const issues: string[] = [];
   if (!selected) issues.push("Select a product");
   if (!creator) issues.push("Choose a creator");
-  else if (!creator.languages.includes(draft.language)) issues.push(`${creator.name} does not support ${languages.find((l) => l.code === draft.language)?.label}`);
+  else if (!creator.languages.includes(draft.language)) issues.push(tr("{name} does not support {label}", { name: tr(creator.name), label: tr(languages.find((l) => l.code === draft.language)?.label) }));
   else if (!creator.voiceAvailable) issues.push(`${creator.name} has no voice available`);
   else if (!draft.voiceId) issues.push("Choose a voice");
   if (text.length < 20) issues.push("Write or generate a script");
@@ -168,24 +170,24 @@ function Studio() {
               { id: "step-5", label: "Script", done: text.length >= 20 },
               { id: "step-6", label: "Settings", done: Boolean(selected) },
             ]} />
-            <StudioSection step={1} title="Product" description="Every video is linked to a saved product.">
+            <StudioSection step={1} title={tr("Product")} description={tr("Every video is linked to a saved product.")}>
               <ProductPanel products={products} selected={selected} loading={loading} error={error} linkedProductMissing={linkedProductMissing} onSelect={select} />
             </StudioSection>
             {selected && (
               <>
-                <StudioSection step={2} title="AI creator" description="Choose who presents your product.">
+                <StudioSection step={2} title={tr("AI creator")} description={tr("Choose who presents your product.")}>
                   <CreatorPicker creators={creators} source={creatorSource} value={draft.creatorId} language={draft.language} onChange={(creatorId) => update({ creatorId })} />
                 </StudioSection>
-                <StudioSection step={3} title="Video style" description="Pick the format of the video.">
+                <StudioSection step={3} title={tr("Video style")} description={tr("Pick the format of the video.")}>
                   <VideoTypePicker value={draft.videoType} onChange={(videoType) => update({ videoType })} />
                 </StudioSection>
-                <StudioSection step={4} title="Language and voice">
+                <StudioSection step={4} title={tr("Language and voice")}>
                   <VoicePanel creators={creators} draft={draft} onChange={update} />
                 </StudioSection>
-                <StudioSection step={5} title="Script" description="Hook, problem, product, benefits and call to action.">
+                <StudioSection step={5} title={tr("Script")} description={tr("Hook, problem, product, benefits and call to action.")}>
                   <ScriptEditor product={selected} ownerId={user.id} draft={draft} onChange={update} />
                 </StudioSection>
-                <StudioSection step={6} title="Video settings">
+                <StudioSection step={6} title={tr("Video settings")}>
                   <VideoSettings draft={draft} onChange={update} />
                 </StudioSection>
               </>
@@ -194,9 +196,9 @@ function Studio() {
           <div className="min-w-0">
             <div className="space-y-3 xl:sticky xl:top-24">
               <PreviewPanel product={selected} creators={creators} script={text} draft={draft} capabilities={caps} issues={issues} job={job} videoUrl={videoUrl} generating={generating} onGenerate={generate} onRetry={retry} />
-              {selected && <Button variant="outline" className="w-full" onClick={() => void saveDraft()} disabled={generating}><Save /> Save draft</Button>}
-              <p role="status" className="text-xs text-muted">{draftId ? autosaved || "Draft saved. Changes save automatically." : ""}</p>
-              {formError && <p role="alert" className="rounded-field bg-danger-soft p-3 text-sm text-danger">{formError}</p>}
+              {selected && <Button variant="outline" className="w-full" onClick={() => void saveDraft()} disabled={generating}><Save /> {tr("Save draft")}</Button>}
+              <p role="status" className="text-xs text-muted">{draftId ? autosaved || tr("Draft saved. Changes save automatically.") : ""}</p>
+              {formError && <p role="alert" className="rounded-field bg-danger-soft p-3 text-sm text-danger">{tr(formError)}</p>}
             </div>
           </div>
         </div>

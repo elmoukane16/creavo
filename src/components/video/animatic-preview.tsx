@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Pause, Play, RotateCcw } from "lucide-react";
+import { useT } from "@/lib/i18n/use-t";
 import { Button } from "@/components/ui/button";
 import { Thumb } from "@/components/shared/thumb";
 import type { ProductImage } from "@/lib/products/types";
@@ -17,6 +18,7 @@ const motionTo: Record<MotionId, string> = { "zoom-in": "scale(1.18)", "zoom-out
 export function AnimaticPreview({ scenes, images, ratio, motion, captions }: {
   scenes: Scene[]; images: ProductImage[]; ratio: AspectRatio; motion: MotionId; captions: boolean;
 }) {
+  const tr = useT();
   const [index, setIndex] = React.useState(0);
   const [playing, setPlaying] = React.useState(false);
   const [moved, setMoved] = React.useState(false);
@@ -43,22 +45,22 @@ export function AnimaticPreview({ scenes, images, ratio, motion, captions }: {
   return (
     <div>
       <div className="flex justify-center rounded-card bg-cream/50 p-4">
-        <div className={cn("relative w-full overflow-hidden rounded-field bg-cream", frame[ratio])} aria-label="Storyboard preview">
+        <div className={cn("relative w-full overflow-hidden rounded-field bg-cream", frame[ratio])} aria-label={tr("Storyboard preview")}>
           {image ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img key={scene?.id} src={image.url} alt="" className="absolute inset-0 size-full object-cover"
               style={{ transform: playing && moved ? motionTo[motion] : motionFrom[motion], transition: playing && moved ? `transform ${scene?.seconds ?? 2}s linear` : "none" }} />
-          ) : <Thumb className="absolute inset-0 size-full rounded-none" label="No image for this scene" />}
+          ) : <Thumb className="absolute inset-0 size-full rounded-none" label={tr("No image for this scene")} />}
           {captions && scene?.caption && <p className="absolute inset-x-3 bottom-9 rounded-md bg-ink/80 px-2 py-1 text-center text-xs font-medium text-paper">{scene.caption}</p>}
-          <span className="absolute bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-surface/95 px-2.5 py-1 text-[10px] text-muted shadow-sm">Preview — not a rendered video</span>
+          <span className="absolute bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-surface/95 px-2.5 py-1 text-[10px] text-muted shadow-sm">{tr("Preview — not a rendered video")}</span>
         </div>
       </div>
       <div className="mt-3 flex items-center gap-2">
-        <Button type="button" variant="outline" size="sm" onClick={toggle} disabled={!scenes.length}>{playing ? <Pause /> : <Play />}{playing ? "Pause" : "Play"}</Button>
-        <Button type="button" variant="ghost" size="sm" onClick={() => { setPlaying(false); setIndex(0); }} aria-label="Restart preview"><RotateCcw /></Button>
+        <Button type="button" variant="outline" size="sm" onClick={toggle} disabled={!scenes.length}>{playing ? <Pause /> : <Play />}{playing ? tr("Pause") : tr("Play")}</Button>
+        <Button type="button" variant="ghost" size="sm" onClick={() => { setPlaying(false); setIndex(0); }} aria-label={tr("Restart preview")}><RotateCcw /></Button>
         <div className="ml-auto flex">
           {scenes.map((s, i) => (
-            <button key={s.id} type="button" onClick={() => { setPlaying(false); setIndex(i); }} aria-label={`Show scene ${i + 1}`} aria-current={i === safe}
+            <button key={s.id} type="button" onClick={() => { setPlaying(false); setIndex(i); }} aria-label={tr("Show scene {x}", { x: i + 1 })} aria-current={i === safe}
               className="grid h-6 min-w-6 place-items-center"><span aria-hidden className={cn("h-2 rounded-full transition-all duration-200", i === safe ? "w-5 bg-accent" : "w-2 bg-field-line")} /></button>
           ))}
         </div>

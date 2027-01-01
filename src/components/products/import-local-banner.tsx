@@ -1,12 +1,14 @@
 "use client";
 
 import * as React from "react";
+import { useT } from "@/lib/i18n/use-t";
 import { Button } from "@/components/ui/button";
 import { useUser } from "@/components/providers/user-provider";
 import { copyLocalProducts, copyLocalProjects, pendingLocalProducts, pendingLocalProjects } from "@/lib/products/import-local";
 import { supabaseEnabled } from "@/lib/supabase/env";
 
 export function ImportLocalBanner({ onDone }: { onDone: () => void }) {
+  const tr = useT();
   const user = useUser();
   const [count, setCount] = React.useState({ products: 0, projects: 0 });
   const [busy, setBusy] = React.useState(false);
@@ -22,8 +24,8 @@ export function ImportLocalBanner({ onDone }: { onDone: () => void }) {
   if (!count.products && !count.projects) return null;
 
   const found = [
-    count.products && `${count.products} product${count.products === 1 ? "" : "s"}`,
-    count.projects && `${count.projects} video project${count.projects === 1 ? "" : "s"}`,
+    count.products && (count.products === 1 ? tr("1 product") : tr("{n} products", { n: count.products })),
+    count.projects && (count.projects === 1 ? tr("1 video project") : tr("{n} video projects", { n: count.projects })),
   ].filter(Boolean).join(" and ");
 
   async function copy() {
@@ -43,9 +45,9 @@ export function ImportLocalBanner({ onDone }: { onDone: () => void }) {
 
   return (
     <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-cream/60 p-4 text-sm">
-      <p>Saved only in this browser: {found}. Copy to your account? The originals stay here.</p>
-      <Button size="sm" variant="accent" onClick={copy} disabled={busy}>{busy ? "Copying…" : "Copy to my account"}</Button>
-      {error && <p role="alert" className="w-full text-danger">{error}</p>}
+      <p>{tr("Saved only in this browser: {found}. Copy to your account? The originals stay here.", { found })}</p>
+      <Button size="sm" variant="accent" onClick={copy} disabled={busy}>{busy ? tr("Copying…") : tr("Copy to my account")}</Button>
+      {error && <p role="alert" className="w-full text-danger">{tr(error)}</p>}
     </div>
   );
 }

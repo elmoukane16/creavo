@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { Download, ImageIcon, Images, Loader2 } from "lucide-react";
+import { useT } from "@/lib/i18n/use-t";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -25,19 +26,21 @@ const isFrench = (product: Product) => /^(fr|french|français)/i.test(product.ta
 
 /** Ads made in the browser from the product's own photos. Free, and nothing leaves the device. */
 export function AdMaker() {
+  const tr = useT();
   const { products, error, refresh } = useProducts();
-  if (error) return <Card className="p-6 text-sm"><p className="mb-3">{error}</p><Button variant="outline" onClick={() => void refresh()}>Try again</Button></Card>;
+  if (error) return <Card className="p-6 text-sm"><p className="mb-3">{tr(error)}</p><Button variant="outline" onClick={() => void refresh()}>{tr("Try again")}</Button></Card>;
   if (!products) return <Skeleton className="h-64" />;
   const withPhotos = products.filter((p) => p.images.length > 0);
   if (withPhotos.length === 0) {
     return (
-      <Card><EmptyState icon={ImageIcon} title="Add a product with a photo first" description="The ad is made from your own product photos."><Button asChild><Link href="/products/new">Add product</Link></Button></EmptyState></Card>
+      <Card><EmptyState icon={ImageIcon} title={tr("Add a product with a photo first")} description={tr("The ad is made from your own product photos.")}><Button asChild><Link href="/products/new">{tr("Add product")}</Link></Button></EmptyState></Card>
     );
   }
   return <Editor products={withPhotos} />;
 }
 
 function Editor({ products }: { products: Product[] }) {
+  const tr = useT();
   const [productId, setProductId] = React.useState(products[0].id);
   const product = products.find((p) => p.id === productId) ?? products[0];
   const french = isFrench(product);
@@ -119,7 +122,7 @@ function Editor({ products }: { products: Product[] }) {
   const choose = (id: string, label: string, value: string, onChange: (v: string) => void, options: { value: string; label: string }[]) => (
     <FormField id={id} label={label}>
       <Select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
-        {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        {options.map((o) => <option key={o.value} value={o.value}>{tr(o.label)}</option>)}
       </Select>
     </FormField>
   );
@@ -142,15 +145,15 @@ function Editor({ products }: { products: Product[] }) {
         {text("ad-top", spec.top, top, (v) => type({ top: v }), 90)}
         {spec.bottom && text("ad-bottom", spec.bottom, bottom, (v) => type({ bottom: v }), 90)}
         {text("ad-delivery", "Delivery line", delivery, (v) => type({ delivery: v }), 60)}
-        <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" className="size-4" checked={showPrice} onChange={(e) => setShowPrice(e.target.checked)} /> Show the price</label>
-        {layout === "compare" && <p className="text-xs text-muted sm:col-span-2">Use only real photos of your own product and results. Ad platforms reject misleading before and after pictures.</p>}
+        <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" className="size-4" checked={showPrice} onChange={(e) => setShowPrice(e.target.checked)} /> {tr("Show the price")}</label>
+        {layout === "compare" && <p className="text-xs text-muted sm:col-span-2">{tr("Use only real photos of your own product and results. Ad platforms reject misleading before and after pictures.")}</p>}
       </Card>
       <Card className="p-4">
-        {problem && <p role="alert" className="mb-3 text-sm text-danger">{problem}</p>}
-        <canvas ref={canvas} width={format.width} height={format.height} role="img" aria-label="Ad preview" className="mx-auto block max-h-[70dvh] w-auto max-w-full rounded-field border border-line" />
-        <Button className="mt-3 w-full" disabled={!photos} onClick={download}><Download /> Download PNG</Button>
-        {supabaseEnabled && <Button variant="outline" className="mt-2 w-full" disabled={!photos || saving === "busy"} onClick={() => void keep()}>{saving === "busy" ? <Loader2 className="animate-spin" /> : <Images />} Save to media library</Button>}
-        {saving && saving !== "busy" && <p role="status" className="mt-2 text-center text-sm text-muted">{saving.text} <Link href="/media" className="text-ink underline underline-offset-4">Open it</Link></p>}
+        {problem && <p role="alert" className="mb-3 text-sm text-danger">{tr(problem)}</p>}
+        <canvas ref={canvas} width={format.width} height={format.height} role="img" aria-label={tr("Ad preview")} className="mx-auto block max-h-[70dvh] w-auto max-w-full rounded-field border border-line" />
+        <Button className="mt-3 w-full" disabled={!photos} onClick={download}><Download /> {tr("Download PNG")}</Button>
+        {supabaseEnabled && <Button variant="outline" className="mt-2 w-full" disabled={!photos || saving === "busy"} onClick={() => void keep()}>{saving === "busy" ? <Loader2 className="animate-spin" /> : <Images />} {tr("Save to media library")}</Button>}
+        {saving && saving !== "busy" && <p role="status" className="mt-2 text-center text-sm text-muted">{tr(saving.text)} <Link href="/media" className="text-ink underline underline-offset-4">{tr("Open it")}</Link></p>}
       </Card>
     </div>
   );
