@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import sharp from "sharp";
 import { cutOut } from "../src/lib/landing/cutout.ts";
-import { detectColor, fromHex, paletteOf, toHex, type Mood } from "../src/lib/landing/palette.ts";
+import { colorName, detectColor, fromHex, paletteOf, toHex, type Mood } from "../src/lib/landing/palette.ts";
 import { contrast } from "../src/lib/themes/registry.ts";
 
 const COLOURS = { orange: "#e8740f", vert: "#15803d", rose: "#d6337c", bleu: "#1d4ed8", jaune: "#f2c21a", marron: "#6b3e1f", noir: "#1b1b1d", blanc: "#f4f4f2" };
@@ -55,4 +55,15 @@ test("a plain background is taken out, the product is not touched", async () => 
   assert.equal(px(5, 5)[3], 0); assert.deepEqual(px(100, 60), [29, 78, 216, 255]);
   assert.equal(px(100, 115)[3], 255, "the white label inside stays");
   const shadow = px(140, 177); assert.ok(shadow[3] > 5 && shadow[3] < 120, `a soft shadow: ${shadow}`);
+});
+
+test("a light product on a light background is never eaten: the photo keeps its frame", async () => {
+  for (const [c, back] of [["#f7f5ee", "#f1ece0"], ["#ffffff", "#ffffff"], ["#fdfdfd", "#f4f4f4"]]) {
+    const data = await draw(shot(c, back), 200), cut = cutOut(data, 200, 200);
+    if (cut) for (const y of [60, 90, 150, 165]) assert.equal(data[(y * 200 + 100) * 4 + 3], 255, `${c} on ${back} at ${y}`);
+  }
+});
+
+test("the colour is named in a plain word", () => {
+  assert.deepEqual(Object.values(COLOURS).map(colorName), ["orange", "green", "pink", "blue", "yellow", "brown", "black", "white"]);
 });

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowDown, ArrowUp, Check, Eye, EyeOff, ImagePlus, MessageCircleQuestion, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Eye, EyeOff, ImagePlus, MessageCircleQuestion, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { useT } from "@/lib/i18n/use-t";
 import { useLanguage } from "@/lib/language";
 import { Landing } from "@/components/themes/landing/landing";
@@ -10,10 +10,11 @@ import { LandingFrame } from "@/components/themes/landing/landing-frame";
 import { pictureOf } from "@/components/themes/landing/picture";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input, Label, Select, Textarea } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SegmentedFilter } from "@/components/ui/tabs";
-import { answersOf, BLOCKS, clarity, heaviest, isEmpty, landingProblems, LIBRARY, newBlock, SPOTS, withAnswers, type Block, type BlockItem, type BlockType, type PublicLanding } from "@/lib/landing/blocks";
+import { answersOf, BLOCKS, clarity, heaviest, isEmpty, landingProblems, LIBRARY, newBlock, rewritten, routineFrom, SPOTS, withAnswers, wouldLose, type Block, type BlockItem, type BlockType, type PublicLanding } from "@/lib/landing/blocks";
 import { pageEvents, type OwnReview, type PageEvent } from "@/lib/landing/repository";
 import { promises, wordsOf, type Guarantee } from "@/lib/landing/words";
 import { validateFile } from "@/lib/products/images";
@@ -24,7 +25,7 @@ import { readyThemes, type ThemeId } from "@/lib/themes/registry";
 import { cn } from "@/lib/utils";
 import { ColorsCard, GuaranteeCard, ReviewsCard } from "./cards";
 import { Guide } from "./guide";
-import type { ShopProductState } from "./use-shop-product";
+import { pageAsSeen, type ShopProductState } from "./use-shop-product";
 
 export const problemsOf = (page: LandingPage, s: ShopProductState) => landingProblems(page.blocks ?? [], { storeId: page.storeId, shop: s.shop, onSale: s.onSale });
 /** A phone of 390 by 844, the one the model is measured on. */
@@ -77,11 +78,13 @@ const WORDS: Record<BlockType, { title?: string; text?: string; button?: string;
   foryou: { title: "Title", item: ["Situation", null] }, imagine: { title: "Title", text: "One sentence", photo: true }, benefits: { title: "Title", item: ["Benefit", "In a few words"], photos: true },
 };
 
-function BlockCard({ b, page, product, look, known, first, last, set, move, remove }: { b: Block; page: LandingPage; product: Product; look: Look; known: { reviews: number; delivery: boolean }; first: boolean; last: boolean; set: (patch: Partial<Block>) => void; move: (by: -1 | 1) => void; remove: () => void }) {
+function BlockCard({ b, page, product, look, known, fresh, first, last, set, move, remove }: { b: Block; page: LandingPage; product: Product; look: Look; known: { reviews: number; delivery: boolean }; /** The section as STORAVID would write it from the product. */ fresh?: Block; first: boolean; last: boolean; set: (patch: Partial<Block>) => void; move: (by: -1 | 1) => void; remove: () => void }) {
   const tr = useT();
   const kind = BLOCKS.find((k) => k.type === b.type)!, words = WORDS[b.type], items = b.items ?? [], pairs = b.type === "compare", own = wordsOf(page.language, page.voice);
   const setItem = (i: number, patch: Partial<BlockItem>) => set({ items: items.map((x, n) => (n === i ? { ...x, ...patch } : x)) });
   const usual: Partial<Record<BlockType, string>> = { show: own.show, reviews: own.reviews, offers: own.howMany, form: own.where, more: own.more, steps: own.steps, foryou: own.forYou, imagine: own.imagine, benefits: own.benefits };
+  const [sure, setSure] = React.useState(false);
+  const again = () => { setSure(false); if (fresh) set(rewritten(b, fresh)); };
   const name = tr(kind.label), empty = isEmpty(b, known);
   return (
     <li className={cn("rounded-card border border-line bg-surface", b.hidden && "opacity-70")}>
@@ -107,7 +110,9 @@ function BlockCard({ b, page, product, look, known, first, last, set, move, remo
           {words.item && items.length < (kind.items ?? 6) && <Button type="button" size="sm" variant="outline" onClick={() => set({ items: [...items, ...(pairs ? [{ title: "", text: "" }, { title: "", text: "" }] : [{ title: "", text: "" }])] })}><Plus /> {pairs ? tr("Add a pair") : tr("Add")}</Button>}
         </div>
       </details>
+      <ConfirmDialog open={sure} title={tr("Replace your words?")} description={tr("This section contains words you wrote. Writing it again from the product removes them.")} confirmLabel="Replace" onConfirm={again} onCancel={() => setSure(false)} />
       <div className="flex justify-end gap-1 border-t border-line px-2 py-1">
+        {fresh && ["hero", "show", "more"].includes(b.type) && <Button type="button" size="sm" variant="ghost" className="mr-auto" onClick={() => (wouldLose(b, fresh) ? setSure(true) : again())}><RefreshCw /> {tr("Write again")}</Button>}
         <Button type="button" size="sm" variant="ghost" aria-label={tr("Move {label} up", { label: name })} disabled={first} onClick={() => move(-1)}><ArrowUp /></Button>
         <Button type="button" size="sm" variant="ghost" aria-label={tr("Move {label} down", { label: name })} disabled={last} onClick={() => move(1)}><ArrowDown /></Button>
         {!kind.fixed && <Button type="button" size="sm" variant="ghost" aria-label={b.hidden ? tr("Show {label}", { label: name }) : tr("Hide {label}", { label: name })} onClick={() => set({ hidden: !b.hidden })}>{b.hidden ? <EyeOff /> : <Eye />}</Button>}
@@ -132,6 +137,7 @@ export function LandingEditor({ page, state, change }: { page: LandingPage; stat
   const tr = useT(), language = useLanguage();
   const [view, setView] = React.useState<"phone" | "computer">("phone");
   const [adding, setAdding] = React.useState("");
+  const [all, setAll] = React.useState(false);
   const [asking, setAsking] = React.useState(false);
   const [reviews, setReviews] = React.useState<OwnReview[]>([]);
   const [promised, setPromised] = React.useState<Guarantee | null>(null);
@@ -139,7 +145,7 @@ export function LandingEditor({ page, state, change }: { page: LandingPage; stat
   const [width, setWidth] = React.useState(390);
   const [length, setLength] = React.useState<{ screens: number; parts: Partial<Record<BlockType, number>> }>({ screens: 0, parts: {} });
   React.useEffect(() => { const o = new ResizeObserver(([e]) => setWidth(e.contentRect.width)); if (box.current) o.observe(box.current); return () => o.disconnect(); }, [state.loading, state.product]);
-  const { product, store, shop, entry, view: seen } = state;
+  const { product, shop, entry, view: seen } = state;
   const blocks = page.blocks ?? [];
   // Measured on the preview itself, as a phone of 390 by 844 shows it.
   React.useEffect(() => {
@@ -154,11 +160,12 @@ export function LandingEditor({ page, state, change }: { page: LandingPage; stat
   const setBlocks = (next: Block[]) => change({ blocks: next });
   const problems = state.loading ? [] : problemsOf(page, state);
   const rest = BLOCKS.filter((k) => !blocks.some((b) => b.type === k.type));
-  const full = view === "phone" ? 390 : 1200, currency = store?.currency ?? product.currency;
+  const full = view === "phone" ? 390 : 1200;
   const shown = reviews.filter((r) => !r.hidden), look: Look = { photos: seen.photos, cutouts: page.cutouts ?? {} };
   const known = { reviews: shown.length, delivery: !!shop?.deliveryNote };
   const pictures = new Set(blocks.filter((b) => !b.hidden).flatMap((b) => [b.photo, ...(b.items ?? []).map((i) => i.photo)]).filter(Boolean)).size;
   const advice = clarity(blocks, { guarantees: promises(guarantee, wordsOf(page.language, page.voice)).length, photos: pictures, screens: length.screens, delivery: known.delivery }, page.language);
+  const fresh = routineFrom(product, page.language, undefined, page.voice);
   const heavy = length.screens > 5 ? heaviest(length.parts) : undefined, voice = page.voice ?? {};
   return (
     <>
@@ -166,6 +173,8 @@ export function LandingEditor({ page, state, change }: { page: LandingPage; stat
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
         <div className="min-w-0 space-y-4">
           <Card className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="font-semibold">{tr("Write the page by talking")}</h2><p className="mt-1 text-sm text-muted">{tr("Six questions, as on the phone. Your words stay yours, and nothing is invented.")}</p></div><Button type="button" className="shrink-0" onClick={() => setAsking(true)}><MessageCircleQuestion /> {tr("Answer the questions")}</Button></Card>
+          <Button type="button" variant="outline" size="sm" onClick={() => setAll(true)}><RefreshCw /> {tr("Generate the whole page again")}</Button>
+          <ConfirmDialog open={all} title={tr("Generate the whole page again?")} description={tr("Every text goes back to what the product says, and the words you wrote are removed. Photos and colours stay. Nothing is online until you save.")} confirmLabel="Generate again" onCancel={() => setAll(false)} onConfirm={() => { setAll(false); setBlocks(fresh.map((f) => { const now = blocks.find((x) => x.type === f.type); return now ? rewritten(now, f) : f; })); }} />
           <Guide open={asking} start={answersOf(blocks, page.language)} onClose={() => setAsking(false)} onDone={(a) => { setBlocks(withAnswers(blocks, a, page.language)); setAsking(false); }} />
           <Card className="grid gap-4 p-5 sm:grid-cols-2">
             <div><Label htmlFor="l-store">{tr("Store")}</Label><Select id="l-store" value={page.storeId ?? ""} onChange={(e) => { setPromised(null); change({ storeId: e.target.value || null }); }}><option value="">{tr("Choose a store")}</option>{state.stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></div>
@@ -176,7 +185,7 @@ export function LandingEditor({ page, state, change }: { page: LandingPage; stat
             <div><Label htmlFor="l-me">{tr("You say")}</Label><Select id="l-me" value={voice.we ? "we" : "i"} onChange={(e) => change({ voice: { ...voice, we: e.target.value === "we" } })}><option value="i">{tr("“I”")}</option><option value="we">{tr("“we”")}</option></Select></div>
           </Card>
           <ColorsCard page={page} state={state} change={change} />
-          <ul className="space-y-3">{blocks.map((b, i) => <BlockCard key={b.id} b={b} page={page} product={product} look={look} known={known} first={i === 0} last={i === blocks.length - 1} set={(patch) => setBlocks(blocks.map((x) => (x.id === b.id ? { ...x, ...patch } : x)))} move={(by) => { const next = [...blocks]; [next[i], next[i + by]] = [next[i + by], next[i]]; setBlocks(next); }} remove={() => setBlocks(blocks.filter((x) => x.id !== b.id))} />)}</ul>
+          <ul className="space-y-3">{blocks.map((b, i) => <BlockCard key={b.id} b={b} page={page} product={product} look={look} known={known} fresh={fresh.find((f) => f.type === b.type)} first={i === 0} last={i === blocks.length - 1} set={(patch) => setBlocks(blocks.map((x) => (x.id === b.id ? { ...x, ...patch } : x)))} move={(by) => { const next = [...blocks]; [next[i], next[i + by]] = [next[i + by], next[i]]; setBlocks(next); }} remove={() => setBlocks(blocks.filter((x) => x.id !== b.id))} />)}</ul>
           {rest.length > 0 && <Card className="flex flex-col gap-3 p-4 sm:flex-row"><Select aria-label={tr("Section to add")} value={rest.some((k) => k.type === adding) ? adding : rest[0].type} onChange={(e) => setAdding(e.target.value)}>{rest.map((k) => <option key={k.type} value={k.type}>{tr(k.label)}</option>)}</Select><Button type="button" onClick={() => { const made = newBlock((rest.find((k) => k.type === adding) ?? rest[0]).type), at = blocks.findIndex((b) => b.type === "offers"); setBlocks(at < 0 ? [...blocks, made] : [...blocks.slice(0, at), made, ...blocks.slice(at)]); setAdding(""); }}><Plus /> {tr("Add a section")}</Button></Card>}
           {page.storeId && shop && <GuaranteeCard storeId={page.storeId} value={guarantee} onSaved={setPromised} />}
           <ReviewsCard productId={product.id} onChange={setReviews} />
@@ -200,9 +209,7 @@ export function LandingEditor({ page, state, change }: { page: LandingPage; stat
             {/* Not clickable: nobody orders from a preview. */}
             <div ref={paper} inert style={{ width: full, zoom: Math.min(1, width / full), "--screen": `${SCREEN}px` } as React.CSSProperties} className="mx-auto">
               <LandingFrame style={page.style ?? "pousse"} language={page.language}>
-                <Landing key={`${state.loading}${entry?.storeId}`} preview page={{ slug: page.slug, template: "routine", style: page.style ?? "pousse", language: page.language, title: page.title, shareTitle: "", sharePhoto: "", voice, palette: page.palette ?? {}, cutouts: page.cutouts ?? {}, blocks, photos: seen.photos, product: seen.product,
-                  reviews: { rating: reviews.length >= 5 ? { average: Math.round((reviews.reduce((s, r) => s + r.rating, 0) / reviews.length) * 10) / 10, count: reviews.length } : null, list: shown.slice(0, 8).map((r) => ({ id: r.id, rating: r.rating, body: r.body, name: r.firstName, city: r.city, delivered: r.source === "link" })) },
-                  shop: { slug: shop?.slug ?? "preview", name: store?.name ?? "", currency, country: store?.country, language: page.language, tagline: "", about: "", accent: "#000000", layout: "classic", sections: [], logoPath: "", coverPath: "", phone: shop?.phone ?? "", whatsapp: shop?.whatsapp ?? "", deliveryNote: shop?.deliveryNote ?? "", returnsNote: shop?.returnsNote ?? "", deliveryFee: shop?.deliveryFee, guarantee, categories: [] } }} />
+                <Landing key={`${state.loading}${entry?.storeId}`} preview page={pageAsSeen(page, state, { guarantee, reviews })!} />
               </LandingFrame>
             </div>
           </div>

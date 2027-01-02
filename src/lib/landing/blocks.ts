@@ -7,7 +7,7 @@ import type { PublicShop, QuantityOffer, ShopProduct } from "../shop/types";
 import type { Faq, PageLanguage } from "../storefront/types";
 import type { ThemeId } from "../themes/registry";
 import type { Palette } from "./palette.ts";
-import { wordsOf, type Voice } from "./words.ts";
+import { kindOf, openingOf, wordsOf, type Voice } from "./words.ts";
 
 export type BlockType = "hero" | "compare" | "show" | "reviews" | "offers" | "form" | "more" | "steps" | "foryou" | "imagine" | "benefits";
 export interface BlockItem { title: string; text: string; /** A product photo's id, "lib:name" from STORAVID's library, or a file of the public folder. */ photo?: string; /** Where a point lies on the photo, in percent. */ x?: number; y?: number }
@@ -62,17 +62,23 @@ export const SPOTS = [[58, 22], [42, 48], [56, 74]] as const;
 const split = (text: string): BlockItem => { const [title, ...rest] = text.split(/\s*[:–—]\s+/); return rest.length && title.length <= 30 ? { title, text: rest.join(" : ").slice(0, 70) } : { title: text.slice(0, 60), text: "" }; };
 
 /** The Routine model, filled only with what the merchant already wrote. Whatever is unknown stays empty for the guide to ask. */
-export function routineFrom(product: Product, language: PageLanguage, earlier?: { title: string; headline: string; benefits: string[]; faq: Faq[] }): Block[] {
-  const w = wordsOf(language), first = product.description.split(/\n|(?<=[.!?])\s/)[0]?.trim() ?? "", photos = product.images.map((i) => i.id);
+export function routineFrom(product: Product, language: PageLanguage, earlier?: { title: string; headline: string; benefits: string[]; faq: Faq[] }, voice: Voice = {}): Block[] {
+  const w = wordsOf(language), start = openingOf(language, kindOf(product.category), product.name, voice), first = product.description.split(/\n|(?<=[.!?])\s/)[0]?.trim() ?? "", photos = product.images.map((i) => i.id);
   const facts = (earlier?.benefits?.length ? earlier.benefits : product.benefits).slice(0, 3).map(split);
   return [
-    block("hero", { title: (earlier?.title || product.name).slice(0, 120), text: (earlier?.headline || first).slice(0, 110), photo: photos[0] }),
+    block("hero", { title: (earlier?.title || start.title).slice(0, 120), text: (earlier ? earlier.headline || first : start.text).slice(0, 110), photo: photos[0] }),
     block("compare", { items: [0, 1].flatMap((n) => [item(), item("", "", photos[n + 1] ?? photos[0])]) }),
-    block("show", { photo: photos[0], items: facts.map((f, i) => ({ ...f, x: SPOTS[i][0], y: SPOTS[i][1] })) }),
+    block("show", { text: first.slice(0, 130), photo: photos[0], items: facts.map((f, i) => ({ ...f, x: SPOTS[i][0], y: SPOTS[i][1] })) }),
     block("reviews"), block("offers"), block("form"),
     block("more", { items: [item(w.features, product.features.join("\n").slice(0, 600)), item(w.box, ""), ...(earlier?.faq ?? []).slice(0, 4).map((f) => item(f.q.slice(0, 120), f.a.slice(0, 600)))] }),
   ];
 }
+
+const spoken = (b: Block) => JSON.stringify([b.title ?? "", b.text ?? "", (b.items ?? []).map((i) => [i.title, i.text])]);
+/** True when writing a section again would lose words the merchant typed. */
+export const wouldLose = (now: Block, fresh: Block | undefined) => !!fresh && !isEmpty(now, { delivery: false }) && spoken(now) !== spoken(fresh);
+/** Writes one section again from the product. Its place, its photos and its visibility stay. */
+export const rewritten = (now: Block, fresh: Block): Block => ({ ...now, title: fresh.title, text: fresh.text, items: fresh.items?.map((i, n) => ({ ...i, photo: now.items?.[n]?.photo ?? i.photo, x: now.items?.[n]?.x ?? i.x, y: now.items?.[n]?.y ?? i.y })) });
 
 /** What the guide learned, put where it belongs. An empty answer leaves its section empty, and therefore hidden. */
 export interface Answers { hook: string; reply: string; problems: [string, string]; changes: [string, string]; use: string; questions: BlockItem[]; box: string }

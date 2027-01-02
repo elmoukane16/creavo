@@ -28,6 +28,16 @@ export type Words = ReturnType<typeof wordsOf>;
 /** Only what the merchant ticked, in the order a buyer asks. */
 export const promises = (g: Guarantee | undefined, w: Words): string[] => [g?.cod && w.cod, g?.open && w.open, g?.damaged && w.damaged, g?.exchange ? w.exchange(g.exchange) : false, g?.whatsapp && w.whatsapp].filter((x): x is string => !!x);
 
+/** The opening before the merchant tells more: a plain question for this kind of product. It promises nothing about the product itself. */
+const OPENINGS: Record<PageLanguage, Record<Kind, [string, string]>> = {
+  fr: { gadget: ["Vous cherchez un objet vraiment pratique ?", "Tu cherches un objet vraiment pratique ?"], beauty: ["Vous cherchez un soin simple ?", "Tu cherches un soin simple ?"], home: ["Il vous manque quelque chose à la maison ?", "Il te manque quelque chose à la maison ?"], clothes: ["Vous cherchez une tenue pour tous les jours ?", "Tu cherches une tenue pour tous les jours ?"], child: ["Vous cherchez quelque chose pour votre enfant ?", "Tu cherches quelque chose pour ton enfant ?"] },
+  en: { gadget: ["Looking for something really handy?", ""], beauty: ["Looking for simple care?", ""], home: ["Is something missing at home?", ""], clothes: ["Looking for something to wear every day?", ""], child: ["Looking for something for your child?", ""] },
+};
+export const openingOf = (language: PageLanguage, kind: Kind, name: string, { tu = false }: Voice = {}) => ({
+  title: OPENINGS[language][kind][language === "fr" && tu ? 1 : 0], text: language === "en" ? `Then take a look: ${name}.` : tu ? `Alors regarde bien : ${name}.` : `Alors regardez bien : ${name}.` });
+const KIND_OF: Record<string, Kind> = { "Beauty & Personal Care": "beauty", "Health & Wellness": "beauty", "Home & Kitchen": "home", "Pets": "home", "Fashion & Accessories": "clothes", "Baby & Kids": "child" };
+export const kindOf = (category: string): Kind => KIND_OF[category] ?? "gadget";
+
 /** Sentences to start from, by kind of product. Shown in grey in the guide, never saved or published. French and English like the guide. */
 export const KINDS = [{ id: "gadget", label: "Gadget" }, { id: "beauty", label: "Beauty" }, { id: "home", label: "Home" }, { id: "clothes", label: "Clothing" }, { id: "child", label: "Child" }] as const;
 export type Kind = (typeof KINDS)[number]["id"];
@@ -47,4 +57,10 @@ export const EXAMPLES: Record<"fr" | "en", Record<Kind, Example>> = {
     clothes: { hook: "Do these trousers pinch when you sit?", problem: ["They mark your waist", "They crease during the day"], change: ["These move with you", "In the evening they look like morning"], use: "Put them on and forget them.", ask: "Which size do I take?", box: "The trousers, in their bag" },
     child: { hook: "Does dinner always end on the floor?", problem: ["The plate tips over", "You clean the floor three times a day"], change: ["This one stays on the table", "One wipe and it’s clean"], use: "Put it down, press, it stays.", ask: "From what age?", box: "The plate and the spoon" },
   },
+};
+
+/** The page a buyer opens from a review link. */
+export const reviewWords = {
+  fr: { title: "Alors, il est comment ?", closed: "Ce lien ne fonctionne plus.", thanks: "Merci, c’est noté.", product: "Votre avis sur", stars: "Votre note", star: (n: number) => `${n} sur 5`, words: "Avec vos mots", name: "Prénom", city: "Ville (facultatif)", consent: "J’accepte que mon prénom, ma ville et mon avis soient affichés.", send: "Envoyer mon avis", bad: "Il manque la note, quelques mots ou votre prénom.", failed: "L’avis n’a pas pu être envoyé. Réessayez." },
+  en: { title: "So, how is it?", closed: "This link no longer works.", thanks: "Thank you, we have it.", product: "Your review of", stars: "Your score", star: (n: number) => `${n} out of 5`, words: "In your own words", name: "First name", city: "City (optional)", consent: "I agree that my first name, my city and my review are shown.", send: "Send my review", bad: "The score, a few words or your first name is missing.", failed: "The review could not be sent. Try again." },
 };

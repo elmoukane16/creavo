@@ -10,7 +10,7 @@ export function cutOut(data: Uint8ClampedArray, width: number, height: number): 
   /** How dark the background is here: 1 as at the edge, less in a shadow. Null when this is something else. */
   const shadeAt = (i: number) => {
     const parts = [0, 1, 2].map((k) => data[i + k] / mean[k]), k = (parts[0] + parts[1] + parts[2]) / 3;
-    return k > 0.5 && k < 1.18 && Math.max(...parts) - Math.min(...parts) < 0.085 ? Math.min(1, k) : null;
+    return k > 0.5 && k < 1.02 && Math.max(...parts) - Math.min(...parts) < 0.03 ? Math.min(1, k) : null;
   };
   let even = 0;
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) if (rim(x, y) && (shadeAt((y * width + x) * 4) ?? 0) > 0.9) even++;
@@ -22,7 +22,7 @@ export function cutOut(data: Uint8ClampedArray, width: number, height: number): 
     const p = y * width + x; if (out[p]) return;
     const k = shadeAt(p * 4);
     // From one pixel to the next a shadow changes slowly; the product's outline does not.
-    if (k === null || Math.abs(k - from) > 0.06) return;
+    if (k === null || Math.abs(k - from) > 0.04) return;
     out[p] = Math.max(1, Math.round(k * 255)); line.push(p);
   };
   for (let x = 0; x < width; x++) { visit(x, 0, 1); visit(x, height - 1, 1); }
@@ -30,6 +30,14 @@ export function cutOut(data: Uint8ClampedArray, width: number, height: number): 
   for (let head = 0; head < line.length; head++) { const p = line[head], x = p % width, y = (p - x) / width, k = out[p] / 255; visit(x + 1, y, k); visit(x - 1, y, k); visit(x, y + 1, k); visit(x, y - 1, k); }
   const share = line.length / out.length;
   if (share < 0.15 || share > 0.97) return false;
+  // A white product on white leaves holes between its left and right outline. Then nothing is taken out.
+  let holes = 0, span = 0;
+  for (let y = 0; y < height; y++) {
+    let a = -1, b = -1;
+    for (let x = 0; x < width; x++) if (!out[y * width + x]) { if (a < 0) a = x; b = x; }
+    for (let x = a; a >= 0 && x <= b; x++) { span++; if (out[y * width + x]) holes++; }
+  }
+  if (!span || holes / span > 0.16) return false;
   for (let p = 0; p < out.length; p++) {
     if (!out[p]) continue;
     const i = p * 4, k = out[p] / 255;

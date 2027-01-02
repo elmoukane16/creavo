@@ -93,9 +93,9 @@ export function Landing({ page, token = "", preview }: { page: PublicLanding; to
           <div className="px-5 pt-7 text-center @3xl:col-start-1 @3xl:self-end @3xl:px-0 @3xl:text-left"><h1 className="text-balance text-[2.1rem] font-semibold leading-[1.12] tracking-tight @3xl:text-6xl">{b.title}</h1>{b.text && <p className="mt-2.5 text-pretty text-lg">{b.text}</p>}</div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <div className="min-h-0 flex-1 py-3 @3xl:col-start-2 @3xl:row-span-2 @3xl:row-start-1">{main && <img src={pic(main, "l", true)} alt={product.name} width={1080} height={1080} fetchPriority="high" className={cn("h-full w-full @3xl:aspect-square @3xl:h-auto", photoClass(main))} />}</div>
-          <div data-order-target className="flex items-center justify-between gap-4 px-4 @3xl:col-start-1 @3xl:justify-start @3xl:gap-8 @3xl:self-start @3xl:px-0">
-            <p className="leading-tight"><span className="block whitespace-nowrap text-[1.7rem] font-semibold tracking-tight">{money(p.price)}</span>{w.payLong}</p>
-            {p.soldOut ? <p className="font-semibold">{p.t.soldOut}</p> : <button type="button" onClick={() => openFrom("hero")} className="t-btn min-h-14 shrink-0 text-lg">{b.button || w.order}</button>}
+          <div data-order-target className="flex items-center justify-between gap-2 px-4 @3xl:col-start-1 @3xl:justify-start @3xl:gap-8 @3xl:self-start @3xl:px-0">
+            <p className="leading-tight"><span className="block whitespace-nowrap text-[1.7rem] font-semibold tracking-tight">{money(p.price)}</span><span className="tracking-tight">{w.payLong}</span></p>
+            {p.soldOut ? <p className="font-semibold">{p.t.soldOut}</p> : <button type="button" onClick={() => openFrom("hero")} className="t-btn min-h-14 shrink-0 !px-5 text-lg">{b.button || w.order}</button>}
           </div>
         </div>
         {reviews.rating && <p className="mx-4 mt-1 inline-flex items-center gap-2 rounded-full bg-white/75 px-4 py-2 font-medium @3xl:mx-0"><Star aria-hidden className="size-4 fill-current" />{reviews.rating.average.toLocaleString(page.language === "fr" ? "fr-FR" : "en-US")} / 5, {w.reviewCount(reviews.rating.count)}</p>}

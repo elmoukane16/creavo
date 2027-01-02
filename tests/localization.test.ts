@@ -18,7 +18,7 @@ type P = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 const files = readdirSync("src", { recursive: true, withFileTypes: true }).filter((f) => f.isFile() && /\.tsx?$/.test(f.name)).map((f) => `${f.parentPath}/${f.name}`.replace(/\\/g, "/"));
 /** Buyer pages and the CRM have their own bilingual texts (shop/labels, storefront/labels, crm/labels). */
-const OWN = /^src\/(components\/(shop|storefront|crm|themes)\/|app\/(s|p)\/|app\/\(dashboard\)\/customers\/|app\/(opengraph-image|icon|apple-icon|manifest|layout)|lib\/(i18n|crm|shop\/labels|storefront\/labels))/;
+const OWN = /^src\/(components\/(shop|storefront|crm|themes)\/|app\/(s|p)\/|app\/\(dashboard\)\/customers\/|app\/(opengraph-image|icon|apple-icon|manifest|layout)|lib\/(i18n|crm|landing\/words|shop\/labels|storefront\/labels))/;
 /** Their labels are product and shop names, or translated where the list is made. */
 const DATA = /analytics-view|global-search/;
 const words = (s: string) => /[A-Za-z]{2}/.test(s);

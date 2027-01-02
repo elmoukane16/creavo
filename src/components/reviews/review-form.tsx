@@ -2,15 +2,12 @@
 
 import * as React from "react";
 import { Check, Star } from "lucide-react";
+import { reviewWords as TEXT } from "@/lib/landing/words";
 import type { PageLanguage } from "@/lib/storefront/types";
 import { browserClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
 export interface ReviewAsk { shop: string; language: PageLanguage; done: boolean; firstName: string; city: string; products: { id: string; name: string }[] }
-const TEXT = {
-  fr: { title: "Alors, il est comment ?", closed: "Ce lien ne fonctionne plus.", thanks: "Merci, c’est noté.", product: "Votre avis sur", stars: "Votre note", star: (n: number) => `${n} sur 5`, words: "Avec vos mots", name: "Prénom", city: "Ville (facultatif)", consent: "J’accepte que mon prénom, ma ville et mon avis soient affichés.", send: "Envoyer mon avis", bad: "Il manque la note, quelques mots ou votre prénom.", failed: "L’avis n’a pas pu être envoyé. Réessayez." },
-  en: { title: "So, how is it?", closed: "This link no longer works.", thanks: "Thank you, we have it.", product: "Your review of", stars: "Your score", star: (n: number) => `${n} out of 5`, words: "In your own words", name: "First name", city: "City (optional)", consent: "I agree that my first name, my city and my review are shown.", send: "Send my review", bad: "The score, a few words or your first name is missing.", failed: "The review could not be sent. Try again." },
-};
 
 export function ReviewForm({ link, ask }: { link: string; ask: ReviewAsk | null }) {
   const t = TEXT[ask?.language ?? "fr"];

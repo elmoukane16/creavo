@@ -49,7 +49,9 @@ export function paletteOf(color: string, mood: Mood = "soft"): Tokens {
   const muted = readable({ l: 0.42, c: grey ? 0.012 : Math.min(0.05, p.c * 0.4), h: warm }, backs, 4.8);
   // The button keeps the product's colour. White is used when a slightly darker button carries it, dark text otherwise.
   const own = { l: Math.min(0.74, Math.max(mood === "deep" ? 0.3 : 0.42, p.l)), c: grey ? 0.015 : p.c, h: warm };
-  const white = Array.from({ length: 11 }, (_, i) => ({ ...own, l: own.l - i * 0.01 })).find((x) => contrast(toHex(x), "#ffffff") >= 4.6);
+  // Oranges and yellows turn brown when darkened; greens, blues and pinks can give more.
+  const room = warm > 30 && warm < 115 ? 11 : 20;
+  const white = Array.from({ length: room }, (_, i) => ({ ...own, l: own.l - i * 0.01 })).find((x) => contrast(toHex(x), "#ffffff") >= 4.6);
   let button = white && !grey ? white : own, onButton = "#ffffff";
   if (grey) button = { l: 0.27, c: 0.015, h: warm };
   else if (!white) { onButton = ink; for (button = { ...own }; contrast(toHex({ ...button, l: button.l - 0.04 }), onButton) < 4.6 && button.l < 0.9;) button = { ...button, l: button.l + 0.01 }; }
@@ -65,6 +67,14 @@ export function paletteStyle(t: Partial<Tokens> | undefined): Record<string, str
     "--t-button": `linear-gradient(100deg, ${t.buttonA}, ${t.buttonB})`, "--t-on-button": t.onButton!, "--t-dark": `linear-gradient(160deg, ${t.darkA}, ${t.darkB})`, "--t-on-dark": "#ffffff", "--t-chosen": `linear-gradient(135deg, ${t.chosen}, ${t.paper})`, "--t-chosen-line": t.ink };
 }
 
+const NAMES: [number, string][] = [[18, "pink"], [45, "red"], [75, "orange"], [115, "yellow"], [165, "green"], [225, "turquoise"], [285, "blue"], [325, "purple"], [361, "pink"]];
+/** A plain word for a colour, to tell the merchant what was found. */
+export function colorName(hex: string): string {
+  const { l, c, h } = fromHex(hex);
+  if (c < 0.035) return l > 0.85 ? "white" : l < 0.32 ? "black" : "grey";
+  return h > 30 && h < 90 && l < 0.5 ? "brown" : NAMES.find(([most]) => h < most)![1];
+}
+
 export interface Detected { kind: "color" | "neutral" | "many"; color: string; /** Every colour found, strongest first, for the merchant to choose from. */ found: string[] }
 /**
  * The product's colour in a small copy of its photo. The edge tells what the background is; white, black, grey, skin and shadows
@@ -75,8 +85,10 @@ export function detectColor(data: Uint8ClampedArray, width: number, height: numb
   const edge: Lch[] = [];
   for (let x = 0; x < width; x++) for (const y of [0, 1, height - 2, height - 1]) { const p = at(x, y); if (p) edge.push(p); }
   for (let y = 0; y < height; y++) for (const x of [0, 1, width - 2, width - 1]) { const p = at(x, y); if (p) edge.push(p); }
-  const apart = (a: Lch, b: Lch) => Math.hypot(a.c * Math.cos(a.h * Math.PI / 180) - b.c * Math.cos(b.h * Math.PI / 180), a.c * Math.sin(a.h * Math.PI / 180) - b.c * Math.sin(b.h * Math.PI / 180));
-  const behind = (p: Lch) => edge.length > 0 && edge.reduce((n, e) => n + (apart(p, e) < 0.035 && Math.abs(p.l - e.l) < 0.3 ? 1 : 0), 0) / edge.length > 0.12;
+  // A hundred points of the edge say as much as all of them, and keep an old phone quick.
+  const flat = (p: Lch) => ({ l: p.l, a: p.c * Math.cos(p.h * Math.PI / 180), b: p.c * Math.sin(p.h * Math.PI / 180) });
+  const rim = edge.filter((_, i) => i % Math.max(1, Math.floor(edge.length / 100)) === 0).map(flat);
+  const behind = (p: Lch) => { const q = flat(p); let n = 0; for (const e of rim) if (Math.abs(q.l - e.l) < 0.3 && (q.a - e.a) ** 2 + (q.b - e.b) ** 2 < 0.001225) n++; return rim.length > 0 && n / rim.length > 0.12; };
   const bins = Array.from({ length: 24 }, () => ({ w: 0, l: 0, a: 0, b: 0 }));
   let seen = 0, coloured = 0, skin = 0;
   const skinBins = bins.map((b) => ({ ...b }));

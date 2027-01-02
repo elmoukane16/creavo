@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Tag, Globe, Languages, MessageSquareQuote, PackageX, Pencil, Target, Trash2 } from "lucide-react";
+import { Tag, Globe, Languages, MessageSquareQuote, PackageX, Pencil, Target, Trash2, Wand2 } from "lucide-react";
 import { useT } from "@/lib/i18n/use-t";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -139,6 +139,7 @@ export function ProductWorkspace({ id }: { id: string }) {
         ))}
       </div>
 
+      {supabaseEnabled && <div className="mt-6"><Button asChild><Link href={`/landing-pages/generate?product=${product.id}`}><Wand2 /> {tr("Generate a landing page")}</Link></Button></div>}
       {supabaseEnabled && <div className="mt-6"><VariantsCard key={product.id} product={product} /></div>}
 
       {/* Both are about the AI tools, so they come back with them. */}

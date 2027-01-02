@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { answersOf, clarity, filled, heaviest, isEmpty, landingProblems, pairsOf, routineFrom, withAnswers } from "../src/lib/landing/blocks.ts";
+import { answersOf, clarity, filled, heaviest, isEmpty, landingProblems, pairsOf, rewritten, routineFrom, withAnswers, wouldLose } from "../src/lib/landing/blocks.ts";
 import { promises, wordsOf } from "../src/lib/landing/words.ts";
 import { addToCart, parseCart, putInCart } from "../src/lib/shop/cart.ts";
 import { choose, firstChoice, linesOf, optionsOf } from "../src/lib/shop/choices.ts";
@@ -63,8 +63,11 @@ test("a landing page starts with the merchant's own words and leaves the rest to
   const product = { name: "Sérum", description: "Texture légère. Pour tous.", benefits: ["Pénètre vite : sans film gras", "Doux"], images: [{ id: "p0" }] } as unknown as Product;
   const blocks = routineFrom({ ...product, features: [] }, "fr");
   const of = (t: string) => blocks.find((b) => b.type === t)!;
-  assert.deepEqual([of("hero").title, of("hero").text, of("hero").photo], ["Sérum", "Texture légère.", "p0"]);
+  assert.deepEqual([of("hero").title, of("hero").text, of("hero").photo], ["Vous cherchez un objet vraiment pratique ?", "Alors regardez bien : Sérum.", "p0"]);
   assert.deepEqual(filled(of("show")).map((i) => [i.title, i.text]), [["Pénètre vite", "sans film gras"], ["Doux", ""]]);
+  assert.equal(of("show").text, "Texture légère.");
+  const mine = { ...of("show"), text: "Mes mots" }, again = routineFrom({ ...product, features: [] }, "fr").find((b) => b.type === "show");
+  assert.deepEqual([wouldLose(mine, again), wouldLose(of("show"), again), rewritten({ ...mine, photo: "x" }, again!).photo, rewritten(mine, again!).text], [true, false, "x", "Texture légère."], "words typed by hand are never replaced in silence");
   assert.ok(isEmpty(of("compare")) && isEmpty(of("more")) && isEmpty(of("reviews")), "no problem, no question and no review is invented");
   assert.ok(!isEmpty(of("more"), { delivery: true }), "the delivery answer comes from the shop");
   assert.deepEqual(blocks.map((b) => b.type), ["hero", "compare", "show", "reviews", "offers", "form", "more"]);

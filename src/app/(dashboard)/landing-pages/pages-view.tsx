@@ -3,22 +3,19 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, Copy, ExternalLink, LayoutTemplate, Pencil, Plus } from "lucide-react";
+import { AlertTriangle, Copy, ExternalLink, LayoutTemplate, Pencil } from "lucide-react";
 import { useT } from "@/lib/i18n/use-t";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Select } from "@/components/ui/input";
+import { GenerateList } from "@/components/landing-generator/product-list";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useList } from "@/lib/commerce/use-list";
 import { listStores } from "@/lib/commerce/repository";
 import { useProducts } from "@/lib/products/use-products";
-import { routineFrom } from "@/lib/landing/blocks";
-import { getStorefront } from "@/lib/shop/repository";
-import { copyOf, draftFrom } from "@/lib/storefront/draft";
-import { readyThemes, type ThemeId } from "@/lib/themes/registry";
+import { copyOf } from "@/lib/storefront/draft";
 import { listPages, pageStats, savePage } from "@/lib/storefront/repository";
 import { formatCurrency } from "@/lib/utils";
 
@@ -29,30 +26,8 @@ export function PagesView() {
   const { items: stats } = useList(pageStats);
   const { items: stores } = useList(listStores);
   const { products } = useProducts();
-  const [productId, setProductId] = React.useState("");
-  const [storeId, setStoreId] = React.useState("");
-  const [style, setStyle] = React.useState<ThemeId>("pousse");
   const [creating, setCreating] = React.useState(false);
   const [createError, setCreateError] = React.useState("");
-
-  async function create() {
-    const product = products?.find((p) => p.id === productId) ?? products?.[0];
-    if (!product) return;
-    setCreating(true);
-    setCreateError("");
-    try {
-      const store = stores?.find((s) => s.id === storeId) ?? stores?.[0] ?? null;
-      const shop = store && await getStorefront(store.id).catch(() => null);
-      const draft = draftFrom(product, store?.id ?? null);
-      const language = shop?.language ?? draft.language;
-      const page = { ...draft, language, template: "routine" as const, style, blocks: routineFrom(product, language) };
-      await savePage(page);
-      router.push(`/landing-pages/${page.id}`);
-    } catch (e) {
-      setCreateError(e instanceof Error ? e.message : "Could not create the page.");
-      setCreating(false);
-    }
-  }
 
   async function duplicate(id: string) {
     const page = pages?.find((p) => p.id === id);
@@ -66,22 +41,9 @@ export function PagesView() {
     <>
       <PageHeader title={tr("Landing Page Builder")} description={tr("Publish a product page with a cash-on-delivery order form.")} />
 
-      <Card className="mb-6 p-4">
-        {products && products.length === 0 ? (
-          <p className="text-sm">{tr("Add a product first.")} <Link href="/products/new" className="font-medium underline">{tr("Add product")}</Link></p>
-        ) : (
-          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-            <Select aria-label={tr("Product for the new page")} value={productId} onChange={(e) => setProductId(e.target.value)} className="sm:max-w-xs">
-              {(products ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </Select>
-            {(stores?.length ?? 0) > 1 && <Select aria-label={tr("Store")} value={storeId || stores![0].id} onChange={(e) => setStoreId(e.target.value)} className="sm:max-w-44">{stores!.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>}
-            <Select aria-label={tr("Model")} value="routine" onChange={() => undefined} className="sm:max-w-52"><option value="routine">{tr("Routine: benefits, use, offer")}</option></Select>
-            <Select aria-label={tr("Style")} value={style} onChange={(e) => setStyle(e.target.value as ThemeId)} className="sm:max-w-36">{readyThemes.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select>
-            <Button onClick={() => void create()} disabled={creating || !products?.length}><Plus /> {creating ? tr("Creating…") : tr("New page")}</Button>
-          </div>
-        )}
-        {createError && <p role="alert" className="mt-2 text-sm text-danger">{tr(createError)}</p>}
-      </Card>
+      <nav aria-label={tr("Pages")} className="mb-6 flex gap-6 border-b border-line text-sm font-medium"><span aria-current="page" className="-mb-px flex min-h-11 items-center border-b-2 border-accent">{tr("Landing pages")}</span><Link href="/stores" className="flex min-h-11 items-center text-muted hover:text-ink">{tr("Shop")}</Link></nav>
+      <GenerateList stores={stores} products={products} />
+      {createError && <p role="alert" className="mb-4 text-sm text-danger">{tr(createError)}</p>}
 
       {error ? (
         <Card><EmptyState icon={AlertTriangle} title={tr("Could not load your pages")} description={tr(error)}><Button variant="outline" onClick={() => void refresh()}>{tr("Try again")}</Button></EmptyState></Card>
