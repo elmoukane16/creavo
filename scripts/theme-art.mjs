@@ -46,6 +46,19 @@ const glow = (w, h) => `<rect width="${w}" height="${h}" fill="${LIME}"/><defs><
 await save(path("hero-phone.webp"), svg(1170, 900, glow(1170, 900), at(250, 740, 1.5, sprig(360, "#6f9f2c"), "b9") + podium(585, 715, 530, "#e2f2a6") + at(110, 760, 1.55, sprig(370)) + at(1085, 770, 1.45, sprig(340)) + group(590, 715, 1.33)));
 await save(path("hero-desktop.webp"), svg(1600, 1100, glow(1600, 1100), at(420, 900, 1.9, sprig(380, "#6f9f2c"), "b9") + podium(800, 870, 640, "#e2f2a6") + at(190, 950, 2, sprig(380)) + at(1430, 950, 1.9, sprig(360)) + group(800, 880, 1.7)));
 
+// Everyday annoyances, for the "problem" side of a landing page. The page greys them by itself.
+const lib = (f) => decodeURIComponent(new URL(`../public/themes/library/${f}.webp`, import.meta.url).pathname).replace(/^\/([A-Z]:)/, "$1");
+mkdirSync(lib("x").replace(/x\.webp$/, ""), { recursive: true });
+const room = (body, c = "#d9d3cb") => svg(600, 500, `<rect width="600" height="500" fill="${c}"/><rect y="370" width="600" height="130" fill="${shade(c, -22)}"/>`, body);
+const plate = (x, y, rx, c = "#efece6") => solid(`M${x - rx} ${y} q${rx} 26 ${rx * 2} 0 l-${rx * 0.35} 17 q-${rx * 0.65} 9 -${rx * 1.3} 0z`, c, 0.5) + `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${rx * 0.13}" fill="${shade(c, 8)}"/>`;
+const cup = (x, y, s, c) => at(x, y, s, floor(44) + solid("M-46 -92 h92 l-12 86 q-34 10 -68 0z", c, 0.6) + `<ellipse cx="0" cy="-92" rx="46" ry="9" fill="${shade(c, -40)}"/>`);
+await save(lib("dishes"), room(at(230, 410, 1, floor(120)) + [0, 1, 2, 3, 4, 5, 6].map((i) => plate(230 + (i % 2) * 8 - 4, 388 - i * 19, 118)).join("") + cup(222, 258, 0.9, "#c9c4bc") + cup(445, 410, 1.35, "#9a938a") + `<path d="M455 300 l60 -120" stroke="#8b8781" stroke-width="9" stroke-linecap="round"/>`));
+await save(lib("cables"), room(at(300, 420, 1, floor(190)) + ["#55524e", "#8d8780", "#34322f", "#a59e95"].map((c, i) => `<path d="M${90 + i * 30} ${390 - i * 12} c${120 + i * 20} -${230 - i * 40} ${170 - i * 30} ${130 + i * 20} ${250} -${60 + i * 30} s-${170 - i * 20} -${150 - i * 20} -${40 + i * 20} -${40} s${180 - i * 10} ${190} ${190 - i * 20} ${120 + i * 6}" fill="none" stroke="${c}" stroke-width="15" stroke-linecap="round"/>`).join("") + solid("M470 360 h62 v46 h-62z", "#6e6963")));
+await save(lib("shelf"), room([[90, 0.62, jar("#d8cfc0", "#a98a5c", "")], [190, 0.6, bottle("#8c9a86", "", "#d9d5cc", "")], [285, 0.66, tube("#d6cabd", "#9a8c7c", "")], [375, 0.58, pump("#8a7f74", "")], [465, 0.62, jar("#c9bfb4", "#7f766c", "")], [540, 0.56, bottle("#b59c86", "", "#cfc9bf", "")]].map(([x, s, what]) => at(x, 250, s, what) + at(x - 18, 452, s, what)).join("") + `<rect y="250" width="600" height="16" fill="#a89f94"/><rect y="452" width="600" height="16" fill="#a89f94"/>`));
+await save(lib("clock"), room(at(300, 425, 1, floor(150)) + `<circle cx="300" cy="245" r="165" fill="#8f8981"/><circle cx="300" cy="238" r="158" fill="#f3f0ea"/>` + Array.from({ length: 12 }, (_, i) => `<rect x="296" y="98" width="8" height="${i % 3 ? 16 : 28}" fill="#4a4743" transform="rotate(${i * 30} 300 238)"/>`).join("") + `<path d="M300 238 L300 138 M300 238 L372 282" stroke="#33312e" stroke-width="12" stroke-linecap="round"/><circle cx="300" cy="238" r="12" fill="#33312e"/>`));
+await save(lib("bag"), room(at(300, 425, 1, floor(190)) + `<path d="M215 190 q0 -110 85 -110 t85 110" fill="none" stroke="#6d655c" stroke-width="20"/>` + solid("M120 190 h360 q26 110 14 212 q-4 22 -30 22 h-328 q-26 0 -30 -22 q-12 -102 14 -212z", "#a3968a") + solid("M150 190 l30 -70 h60 l6 70z", "#c9c1b6") + solid("M350 190 l10 -90 h66 l14 90z", "#857b70")));
+await save(lib("stain"), room(solid("M150 60 h300 l70 70 l-50 60 l-30 -24 v284 h-280 v-284 l-30 24 l-50 -60z", "#e9e5de", 0.35) + `<path d="M280 250 q60 -50 100 6 q46 60 -16 92 q-20 46 -66 20 q-64 4 -52 -52 q-8 -46 34 -66z" fill="#9b8468" opacity=".75"/><circle cx="395" cy="375" r="14" fill="#9b8468" opacity=".6"/>`));
+
 /** Sample products for trying a shop out. Written only when a folder is given; they are never part of the site. */
 const samples = process.argv[2];
 if (samples) {
@@ -56,6 +69,7 @@ if (samples) {
   await save(`${samples}/serum-2.webp`, scene("#eef3dd", plants + at(540, 905, 2.05, bottle("#4ea33c", "sérum", "#2a2d24", "50 ml"))));
   await save(`${samples}/serum-3.webp`, scene("#e9f2cf", at(300, 860, 1.25, bottle("#2f7d2b")) + at(780, 860, 1.25, bottle("#2f7d2b")) + at(540, 900, 1.4, bottle("#4ea33c"))));
   await save(`${samples}/serum-4.webp`, svg(1080, 1080, glow(1080, 1080), podium(540, 860, 430, "#e2f2a6") + at(130, 900, 1.6, sprig(330)) + at(965, 900, 1.5, sprig(300)) + group(545, 862, 1.15)));
+  await save(`${samples}/serum-5.webp`, scene("#f1ece0", at(540, 965, 2.35, bottle("#4ea33c"))));
   await save(`${samples}/gel.webp`, scene("#efeee6", plants + at(540, 900, 2, tube("#f8f6ee", "#a9cf3a"))));
   await save(`${samples}/solaire.webp`, scene("#e7edd8", at(540, 905, 2.1, tube("#f5efdc", "#8a5f21", "soleil")) + at(860, 920, 1, stone(90))));
   await save(`${samples}/creme.webp`, scene("#f3e6d0", at(540, 840, 2.2, jar("#faf7ee", "#b5803c"))));

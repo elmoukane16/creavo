@@ -34,7 +34,7 @@ export async function resize(url: string, side: number, quality = 0.78): Promise
 }
 
 export async function uploadPublic(path: string, blob: Blob): Promise<string> {
-  const full = `${path}.${blob.type === "image/webp" ? "webp" : "jpg"}`;
+  const full = `${path}.${blob.type === "image/webp" ? "webp" : blob.type === "image/png" ? "png" : "jpg"}`;
   const { error } = await files().upload(full, blob, { contentType: blob.type, cacheControl: YEAR, upsert: true });
   if (error) throw new Error("A photo could not be uploaded.");
   return full;

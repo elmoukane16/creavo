@@ -45,7 +45,7 @@ export function PagesView() {
       const shop = store && await getStorefront(store.id).catch(() => null);
       const draft = draftFrom(product, store?.id ?? null);
       const language = shop?.language ?? draft.language;
-      const page = { ...draft, language, template: "routine" as const, style, blocks: routineFrom(product, shop, language) };
+      const page = { ...draft, language, template: "routine" as const, style, blocks: routineFrom(product, language) };
       await savePage(page);
       router.push(`/landing-pages/${page.id}`);
     } catch (e) {

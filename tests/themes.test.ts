@@ -2,7 +2,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { BLOCKS, filled, isEmpty, landingProblems, routineFrom } from "../src/lib/landing/blocks.ts";
+import { answersOf, clarity, filled, heaviest, isEmpty, landingProblems, pairsOf, routineFrom, withAnswers } from "../src/lib/landing/blocks.ts";
+import { promises, wordsOf } from "../src/lib/landing/words.ts";
 import { addToCart, parseCart, putInCart } from "../src/lib/shop/cart.ts";
 import { choose, firstChoice, linesOf, optionsOf } from "../src/lib/shop/choices.ts";
 import { readEdge } from "../src/lib/shop/edge.ts";
@@ -60,13 +61,36 @@ test("ordering again from the product page replaces, never doubles", () => {
 
 test("a landing page starts with the merchant's own words and leaves the rest to complete", () => {
   const product = { name: "Sérum", description: "Texture légère. Pour tous.", benefits: ["Pénètre vite : sans film gras", "Doux"], images: [{ id: "p0" }] } as unknown as Product;
-  const blocks = routineFrom(product, { deliveryNote: "Abidjan en 48 h", returnsNote: "" }, "fr");
+  const blocks = routineFrom({ ...product, features: [] }, "fr");
   const of = (t: string) => blocks.find((b) => b.type === t)!;
   assert.deepEqual([of("hero").title, of("hero").text, of("hero").photo], ["Sérum", "Texture légère.", "p0"]);
-  assert.deepEqual(of("benefits").items, [{ title: "Pénètre vite", text: "sans film gras" }, { title: "Doux", text: "" }]);
-  assert.ok(isEmpty(of("steps")), "no step is invented");
-  assert.deepEqual(filled(of("faq")), [{ title: "Quand vais-je recevoir ma commande ?", text: "Abidjan en 48 h" }]);
-  assert.ok(BLOCKS.every((b) => !["video", "reviews"].includes(b.type)), "nothing is offered that does not work yet");
+  assert.deepEqual(filled(of("show")).map((i) => [i.title, i.text]), [["Pénètre vite", "sans film gras"], ["Doux", ""]]);
+  assert.ok(isEmpty(of("compare")) && isEmpty(of("more")) && isEmpty(of("reviews")), "no problem, no question and no review is invented");
+  assert.ok(!isEmpty(of("more"), { delivery: true }), "the delivery answer comes from the shop");
+  assert.deepEqual(blocks.map((b) => b.type), ["hero", "compare", "show", "reviews", "offers", "form", "more"]);
+  const told = withAnswers(blocks, { hook: "Votre crème colle ?", reply: "", problems: ["Ça colle", ""], changes: ["Là, non", "Un flacon"], use: "Trois gouttes.", questions: [{ title: "Peau sensible ?", text: "" }, { title: "Combien ?", text: "30 ml" }], box: "Le flacon" }, "fr");
+  const now = (t: string) => told.find((b) => b.type === t)!;
+  assert.equal(now("hero").title, "Votre crème colle ?");
+  assert.equal(pairsOf(now("compare")).length, 1, "a solution without its problem stays hidden");
+  assert.deepEqual(filled(now("more")).map((i) => i.title), ["Ce qu’il y a dans le colis", "Combien ?"], "a question without an answer stays hidden");
+  assert.deepEqual(answersOf(told, "fr").box, "Le flacon");
+  assert.deepEqual(clarity(told, { guarantees: 1, photos: 2, screens: 5.4, delivery: true }, "fr").filter((c) => !c.ok).map((c) => c.label), ["Size and care", "At least 3 photos", "5 screens at most"]);
+  assert.equal(heaviest({ hero: 800, compare: 900, steps: 300, more: 400 }), "steps", "what was added by hand goes first");
+});
+
+test("the page promises only what was ticked, and keeps one tone", () => {
+  const w = wordsOf("fr");
+  assert.deepEqual(promises({}, w), []);
+  assert.deepEqual(promises({ cod: true, damaged: true, exchange: 7 }, w), ["Vous ne payez rien maintenant", "Abîmé ? Ne le payez pas", "Vous pouvez l’échanger sous 7 jours"]);
+  assert.equal(wordsOf("fr", { tu: true, we: true }).show, "Laisse-nous te le montrer");
+  const all = (v: object) => Object.values(wordsOf("fr", v)).map((x) => (typeof x === "function" ? (x as (a: number, b: number) => string)(2, 3) : x)).join(" ");
+  assert.ok(!/\b(vous|votre)\b/i.test(all({ tu: true })), "never vous in a page that says tu");
+  assert.ok(!/incroyable|révolutionnaire|vite|dernière chance|garanti/i.test(all({})), "no slogan, no pressure");
+  assert.deepEqual(Object.keys(wordsOf("en")).sort(), Object.keys(wordsOf("fr")).sort());
+});
+
+test("a page cannot go online without its form, its title or its shop", () => {
+  const blocks = routineFrom({ name: "Sérum", description: "", benefits: [], features: [], images: [] } as unknown as Product, "fr");
   assert.deepEqual(landingProblems(blocks, { storeId: "s", shop: { status: "published" }, onSale: true }), []);
   assert.equal(landingProblems(blocks.filter((b) => b.type !== "form"), { storeId: "s", shop: { status: "draft" }, onSale: false }).length, 3);
 });

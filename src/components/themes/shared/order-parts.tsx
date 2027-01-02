@@ -11,21 +11,22 @@ import { browserClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import type { ShopBasics } from "./pieces";
 import type { Extra, ExtraChoice, Place } from "./use-quote";
-import { keepPlaced, type Order, type Placed } from "./use-order";
+import { keepPlaced, type Order, type Placed, type Values } from "./use-order";
 
-export function OrderFields({ shop }: { shop: ShopBasics }) {
+export function OrderFields({ order, place }: { order: Order; /** Name of the single "city and address" field of a landing page. */ place?: string }) {
+  const { shop } = order;
   const f = labels[shop.language];
   const id = React.useId();
   const code = callingCode(shop.country ?? "");
-  const field = (name: string, label: string, props: React.InputHTMLAttributes<HTMLInputElement>) => (
-    <div className="t-field"><input id={`${id}-${name}`} name={name} placeholder=" " required {...props} /><label htmlFor={`${id}-${name}`}>{label}</label></div>
+  const field = (name: keyof Values, label: string, props: React.InputHTMLAttributes<HTMLInputElement>) => (
+    <div className="t-field"><input id={`${id}-${name}`} name={name} placeholder=" " required value={order.values[name]} onChange={(e) => order.setValue(name, e.target.value)} {...props} /><label htmlFor={`${id}-${name}`}>{label}</label></div>
   );
   return (
     <div className="space-y-3">
       {field("name", f.name, { autoComplete: "name", minLength: 2, maxLength: 120 })}
       {field("phone", code ? `${f.phone} (${code})` : f.phone, { type: "tel", autoComplete: "tel", minLength: 6, maxLength: 30 })}
-      {field("city", f.city, { autoComplete: "address-level2", minLength: 2, maxLength: 80 })}
-      {field("address", f.address, { autoComplete: "street-address", minLength: 3, maxLength: 300 })}
+      {place ? field("place", place, { autoComplete: "street-address", minLength: 3, maxLength: 300, enterKeyHint: "send" }) : <>{field("city", f.city, { autoComplete: "address-level2", minLength: 2, maxLength: 80 })}
+      {field("address", f.address, { autoComplete: "street-address", minLength: 3, maxLength: 300 })}</>}
       <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden className="absolute -left-[9999px] size-px" />
     </div>
   );

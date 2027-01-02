@@ -10,6 +10,7 @@ import { entryPrice, hiddenReason, type ShopEntry, type Storefront } from "@/lib
 import { getStorefront, listEntries } from "@/lib/shop/repository";
 import type { Store } from "@/lib/commerce/types";
 
+export type ShopProductState = ReturnType<typeof useShopProduct>;
 /** The product as the chosen store sells it, for the editor's preview. */
 export function useShopProduct(productId: string, storeId: string | null) {
   const [base, setBase] = React.useState<{ product: Product | null; variants: Variant[]; stores: Store[] } | null>(null);

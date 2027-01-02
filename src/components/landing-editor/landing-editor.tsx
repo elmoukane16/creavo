@@ -2,62 +2,109 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowDown, ArrowUp, Eye, EyeOff, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Eye, EyeOff, ImagePlus, MessageCircleQuestion, Plus, Trash2 } from "lucide-react";
 import { useT } from "@/lib/i18n/use-t";
+import { useLanguage } from "@/lib/language";
 import { Landing } from "@/components/themes/landing/landing";
 import { LandingFrame } from "@/components/themes/landing/landing-frame";
+import { pictureOf } from "@/components/themes/landing/picture";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input, Label, Select, Textarea } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SegmentedFilter } from "@/components/ui/tabs";
-import { BLOCKS, isEmpty, landingProblems, newBlock, type Block, type BlockItem, type BlockType } from "@/lib/landing/blocks";
+import { answersOf, BLOCKS, clarity, heaviest, isEmpty, landingProblems, LIBRARY, newBlock, SPOTS, withAnswers, type Block, type BlockItem, type BlockType, type PublicLanding } from "@/lib/landing/blocks";
+import { pageEvents, type OwnReview, type PageEvent } from "@/lib/landing/repository";
+import { promises, wordsOf, type Guarantee } from "@/lib/landing/words";
+import { validateFile } from "@/lib/products/images";
 import type { Product } from "@/lib/products";
+import { currentUserId, resize, uploadPublic } from "@/lib/shop/media";
 import { PAGE_LANGUAGES, type LandingPage, type PageLanguage } from "@/lib/storefront/types";
 import { readyThemes, type ThemeId } from "@/lib/themes/registry";
 import { cn } from "@/lib/utils";
-import type { useShopProduct } from "./use-shop-product";
+import { ColorsCard, GuaranteeCard, ReviewsCard } from "./cards";
+import { Guide } from "./guide";
+import type { ShopProductState } from "./use-shop-product";
 
-export type ShopProductState = ReturnType<typeof useShopProduct>;
 export const problemsOf = (page: LandingPage, s: ShopProductState) => landingProblems(page.blocks ?? [], { storeId: page.storeId, shop: s.shop, onSale: s.onSale });
+/** A phone of 390 by 844, the one the model is measured on. */
+const SCREEN = 844;
+type Look = Pick<PublicLanding, "photos" | "cutouts">;
 
-function Photos({ product, value, onChange, label }: { product: Product; value?: string; onChange: (id: string) => void; label: string }) {
+function Photos({ product, look, value, onChange, label, library, pageId }: { product: Product; look: Look; value?: string; onChange: (ref: string) => void; label: string; /** Also offers STORAVID's pictures of everyday annoyances. */ library?: boolean; pageId: string }) {
   const tr = useT();
-  if (!product.images.length) return <p className="text-sm text-muted">{tr("This product has no photo yet.")}</p>;
-  return <div role="group" aria-label={label} className="flex flex-wrap gap-2">{product.images.map((i, n) => <button key={i.id} type="button" aria-label={tr("Photo {n}", { n: n + 1 })} aria-pressed={value === i.id} onClick={() => onChange(value === i.id ? "" : i.id)} className={cn("size-14 overflow-hidden rounded-field border-2", value === i.id ? "border-accent" : "border-transparent opacity-60 hover:opacity-100")}>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={i.url} alt="" className="size-full object-cover" /></button>)}</div>;
+  const input = React.useRef<HTMLInputElement>(null);
+  const [state, setState] = React.useState("");
+  const refs = [...product.images.map((i) => i.id), ...(value?.includes("/") ? [value] : []), ...(library ? LIBRARY.map((l) => `lib:${l}`) : [])];
+  async function upload(file: File) {
+    const problem = validateFile(file);
+    if (problem) return setState(problem);
+    setState("Uploading…");
+    const url = URL.createObjectURL(file);
+    try { onChange(await uploadPublic(`${await currentUserId()}/landing/${pageId}/${crypto.randomUUID().slice(0, 12)}`, await resize(url, 900))); setState(""); } catch (e) { setState(e instanceof Error ? e.message : "A photo could not be uploaded."); } finally { URL.revokeObjectURL(url); }
+  }
+  return (
+    <div>
+      <div role="group" aria-label={label} className="flex flex-wrap gap-2">
+        {refs.map((ref, n) => <button key={ref} type="button" aria-label={ref.startsWith("lib:") ? tr("STORAVID picture {n}", { n: n + 1 }) : tr("Photo {n}", { n: n + 1 })} aria-pressed={value === ref} onClick={() => onChange(value === ref ? "" : ref)} className={cn("size-14 overflow-hidden rounded-field border-2", value === ref ? "border-accent" : "border-transparent opacity-60 hover:opacity-100")}>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={pictureOf(ref, look, "s")} alt="" className="size-full object-cover" /></button>)}
+        <button type="button" aria-label={tr("Add your photo")} onClick={() => input.current?.click()} className="grid size-14 place-items-center rounded-field border border-dashed border-field-line"><ImagePlus className="size-5" /></button>
+      </div>
+      <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void upload(f); }} />
+      {state && <p role="status" className="mt-1 text-sm text-muted">{tr(state)}</p>}
+    </div>
+  );
 }
 
-const WORDS: Partial<Record<BlockType, { title?: string; text?: string; button?: string; item?: [string, string] }>> = {
-  hero: { title: "Title", text: "One line under the title", button: "Button" }, form: { title: "Title of the form", button: "Button" }, photo: { text: "Text under the photo" },
-  benefits: { title: "Title", item: ["Benefit", "In a few words"] }, steps: { title: "Title", item: ["Step", "In a few words"] }, box: { title: "Title", item: ["What is inside", "Detail"] },
-  compare: { title: "Title", item: ["Label", "Text"] }, faq: { title: "Title", item: ["Question", "Answer"] }, variants: { title: "Title" }, offers: { title: "Title" },
+/** Places each point with a tap on the photo. */
+function Points({ b, look, product, set }: { b: Block; look: Look; product: Product; set: (patch: Partial<Block>) => void }) {
+  const tr = useT();
+  const [at, setAt] = React.useState(0);
+  const items = b.items ?? [], src = pictureOf(b.photo || product.images[0]?.id, look, "l", true);
+  if (!src || !items.length) return null;
+  return (
+    <div><p className="mb-2 text-sm">{tr("Choose a point, then tap the photo where it goes.")}</p>
+      <div className="mb-2 flex gap-2">{items.map((_, n) => <button key={n} type="button" aria-pressed={at === n} onClick={() => setAt(n)} className={cn("size-11 rounded-full border font-semibold", at === n ? "border-accent bg-accent text-on-accent" : "border-line")}>{n + 1}</button>)}</div>
+      <button type="button" aria-label={tr("Place point {n}", { n: at + 1 })} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); const pct = (v: number) => Math.round(Math.min(96, Math.max(4, v * 100))); if (e.detail) set({ items: items.map((x, n) => (n === at ? { ...x, x: pct((e.clientX - r.left) / r.width), y: pct((e.clientY - r.top) / r.height) } : x)) }); }} className="relative block aspect-[13/12] w-full max-w-72 overflow-hidden rounded-field bg-cream">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={src} alt="" className="size-full object-contain" />{items.map((x, n) => <span key={n} aria-hidden className={cn("absolute grid size-7 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full text-xs font-bold", at === n ? "bg-accent text-on-accent" : "bg-ink text-paper")} style={{ left: `${x.x ?? SPOTS[n % 3][0]}%`, top: `${x.y ?? SPOTS[n % 3][1]}%` }}>{n + 1}</span>)}
+      </button></div>
+  );
+}
+
+const WORDS: Record<BlockType, { title?: string; text?: string; button?: string; photo?: boolean; item?: [string, string | null]; photos?: boolean }> = {
+  hero: { title: "The question", text: "Your answer, in one line", button: "Button", photo: true }, compare: { title: "Title", text: "One sentence under the title", button: "Button", item: ["", "Spoken sentence"], photos: true }, show: { title: "Title", text: "One sentence", button: "Button", photo: true, item: ["Point", "In a few words"] },
+  reviews: { title: "Title" }, offers: { title: "Title" }, form: { title: "Title of the form" }, more: { title: "Title", item: ["Question", "Answer"] }, steps: { title: "Title", item: ["Step", "In a few words"], photos: true },
+  foryou: { title: "Title", item: ["Situation", null] }, imagine: { title: "Title", text: "One sentence", photo: true }, benefits: { title: "Title", item: ["Benefit", "In a few words"], photos: true },
 };
 
-function BlockCard({ b, product, first, last, set, move, remove }: { b: Block; product: Product; first: boolean; last: boolean; set: (patch: Partial<Block>) => void; move: (by: -1 | 1) => void; remove: () => void }) {
+function BlockCard({ b, page, product, look, known, first, last, set, move, remove }: { b: Block; page: LandingPage; product: Product; look: Look; known: { reviews: number; delivery: boolean }; first: boolean; last: boolean; set: (patch: Partial<Block>) => void; move: (by: -1 | 1) => void; remove: () => void }) {
   const tr = useT();
-  const kind = BLOCKS.find((k) => k.type === b.type)!, words = WORDS[b.type] ?? {}, items = b.items ?? [];
+  const kind = BLOCKS.find((k) => k.type === b.type)!, words = WORDS[b.type], items = b.items ?? [], pairs = b.type === "compare", own = wordsOf(page.language, page.voice);
   const setItem = (i: number, patch: Partial<BlockItem>) => set({ items: items.map((x, n) => (n === i ? { ...x, ...patch } : x)) });
-  const name = tr(kind.label), empty = isEmpty(b);
+  const usual: Partial<Record<BlockType, string>> = { show: own.show, reviews: own.reviews, offers: own.howMany, form: own.where, more: own.more, steps: own.steps, foryou: own.forYou, imagine: own.imagine, benefits: own.benefits };
+  const name = tr(kind.label), empty = isEmpty(b, known);
   return (
     <li className={cn("rounded-card border border-line bg-surface", b.hidden && "opacity-70")}>
       <details>
-        <summary className="flex min-h-14 cursor-pointer items-center gap-2 px-4"><span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{name}</span><span className={cn("block truncate text-xs", empty && !b.hidden ? "text-accent-ink" : "text-muted")}>{b.hidden ? tr("Hidden") : empty ? tr("To complete: buyers do not see it yet") : tr(kind.hint)}</span></span></summary>
+        <summary className="flex min-h-14 cursor-pointer items-center gap-2 px-4"><span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{name}</span><span className={cn("block text-xs", empty && !b.hidden ? "text-accent-ink" : "text-muted")}>{b.hidden ? tr("Hidden") : empty && b.type !== "reviews" ? tr("To complete: buyers do not see it yet") : tr(kind.hint)}</span></span></summary>
         <div className="space-y-4 border-t border-line p-4">
-          {words.title && <div><Label htmlFor={`${b.id}-t`}>{tr(words.title)}</Label><Input id={`${b.id}-t`} maxLength={120} value={b.title ?? ""} placeholder={b.type === "hero" ? undefined : tr("Optional")} onChange={(e) => set({ title: e.target.value })} /></div>}
-          {words.text && <div><Label htmlFor={`${b.id}-x`}>{tr(words.text)}</Label><Input id={`${b.id}-x`} maxLength={160} value={b.text ?? ""} onChange={(e) => set({ text: e.target.value })} /></div>}
-          {words.button && <div><Label htmlFor={`${b.id}-b`}>{tr(words.button)}</Label><Input id={`${b.id}-b`} maxLength={30} value={b.button ?? ""} placeholder={tr("Optional")} onChange={(e) => set({ button: e.target.value })} /></div>}
-          {(b.type === "hero" || b.type === "photo") && <Photos product={product} value={b.photo} label={tr("Photo")} onChange={(photo) => set({ photo })} />}
-          {b.type === "variants" && <p className="text-sm text-muted">{tr("Set them on the product’s page.")} <Link href={`/products/${product.id}`} className="underline underline-offset-2">{tr("Open the product")}</Link></p>}
+          {words.title && <div><Label htmlFor={`${b.id}-t`}>{tr(words.title)}</Label><Input id={`${b.id}-t`} maxLength={b.type === "hero" ? 90 : 60} value={b.title ?? ""} placeholder={usual[b.type]} onChange={(e) => set({ title: e.target.value })} /></div>}
+          {words.text && <div><Label htmlFor={`${b.id}-x`}>{tr(words.text)}</Label><Input id={`${b.id}-x`} maxLength={130} value={b.text ?? ""} onChange={(e) => set({ text: e.target.value })} /></div>}
+          {words.button && <div><Label htmlFor={`${b.id}-b`}>{tr(words.button)}</Label><Input id={`${b.id}-b`} maxLength={30} value={b.button ?? ""} placeholder={b.type === "hero" ? own.order : own.want} onChange={(e) => set({ button: e.target.value })} /></div>}
+          {words.photo && <Photos product={product} look={look} pageId={page.id} value={b.photo} label={tr("Photo")} onChange={(photo) => set({ photo })} />}
+          {b.type === "show" && <Points b={b} look={look} product={product} set={set} />}
+          {b.type === "offers" && page.storeId && <Link href={`/stores/${page.storeId}/offers/${product.id}`} className="inline-flex min-h-11 items-center text-sm underline underline-offset-4">{tr("Price, variants and offers come from the shop: change them there")}</Link>}
+          {b.type === "more" && <p className="text-sm text-muted">{tr("The delivery answer comes from the shop’s settings by itself.")}</p>}
           {words.item && items.map((x, i) => (
             <fieldset key={i} className="space-y-2 rounded-field border border-line p-3">
-              <legend className="px-1 text-xs text-muted">{b.type === "compare" ? (i ? tr("With") : tr("Without")) : `${tr(words.item![0])} ${i + 1}`}</legend>
-              <Input aria-label={`${tr(words.item![0])} ${i + 1}`} placeholder={tr(words.item![0])} maxLength={120} value={x.title} onChange={(e) => setItem(i, { title: e.target.value })} />
-              <Textarea aria-label={`${tr(words.item![1])} ${i + 1}`} placeholder={tr(words.item![1])} maxLength={600} value={x.text} className="min-h-16" onChange={(e) => setItem(i, { text: e.target.value })} />
-              {b.type === "steps" && <Photos product={product} value={x.photo} label={`${tr("Photo")} ${i + 1}`} onChange={(photo) => setItem(i, { photo })} />}
-              {b.type !== "compare" && <Button type="button" size="sm" variant="ghost" aria-label={`${tr("Remove")} ${i + 1}`} onClick={() => set({ items: items.filter((_, n) => n !== i) })}><Trash2 /> {tr("Remove")}</Button>}
+              <legend className="px-1 text-xs text-muted">{pairs ? tr(i % 2 ? "Solution {n}" : "Problem {n}", { n: Math.floor(i / 2) + 1 }) : `${tr(words.item![0])} ${i + 1}`}</legend>
+              {!pairs && <Input aria-label={`${tr(words.item![0])} ${i + 1}`} placeholder={tr(words.item![0])} maxLength={b.type === "show" ? 24 : 90} value={x.title} onChange={(e) => setItem(i, { title: e.target.value })} />}
+              {words.item![1] && (b.type === "more" ? <Textarea aria-label={`${tr(words.item![1])} ${i + 1}`} placeholder={tr(words.item![1])} maxLength={600} value={x.text} className="min-h-16" onChange={(e) => setItem(i, { text: e.target.value })} /> : <Input aria-label={`${tr(words.item![1])} ${i + 1}`} placeholder={tr(words.item![1])} maxLength={b.type === "show" ? 40 : 70} value={x.text} onChange={(e) => setItem(i, { text: e.target.value })} />)}
+              {words.photos && <Photos product={product} look={look} pageId={page.id} library={pairs && i % 2 === 0} value={x.photo} label={`${tr("Photo")} ${i + 1}`} onChange={(photo) => setItem(i, { photo })} />}
+              {(!pairs || (i % 2 === 1 && items.length > 2)) && <Button type="button" size="sm" variant="ghost" aria-label={`${tr("Remove")} ${i + 1}`} onClick={() => set({ items: items.filter((_, n) => (pairs ? n !== i && n !== i - 1 : n !== i)) })}><Trash2 /> {pairs ? tr("Remove this pair") : tr("Remove")}</Button>}
             </fieldset>
           ))}
-          {words.item && b.type !== "compare" && items.length < (kind.items ?? 6) && <Button type="button" size="sm" variant="outline" onClick={() => set({ items: [...items, { title: "", text: "" }] })}><Plus /> {tr("Add")}</Button>}
+          {words.item && items.length < (kind.items ?? 6) && <Button type="button" size="sm" variant="outline" onClick={() => set({ items: [...items, ...(pairs ? [{ title: "", text: "" }, { title: "", text: "" }] : [{ title: "", text: "" }])] })}><Plus /> {pairs ? tr("Add a pair") : tr("Add")}</Button>}
         </div>
       </details>
       <div className="flex justify-end gap-1 border-t border-line px-2 py-1">
@@ -70,53 +117,92 @@ function BlockCard({ b, product, first, last, set, move, remove }: { b: Block; p
   );
 }
 
-/** The blocks of a new landing page beside its live preview. Saving and publishing stay with the page around it. */
-export function LandingEditor({ page, state, change }: { page: LandingPage; state: ShopProductState; change: (patch: Partial<LandingPage>) => void }) {
+const OPENED: Record<string, string> = { hero: "First button", compare: "After problem and solution", show: "After the demonstration", bar: "Order bar" };
+function Reading({ pageId }: { pageId: string }) {
   const tr = useT();
+  const [events, setEvents] = React.useState<PageEvent[]>([]);
+  React.useEffect(() => { void pageEvents(pageId).then(setEvents); }, [pageId]);
+  const part = (kind: PageEvent["kind"], name: (k: string) => string) => { const own = events.filter((e) => e.kind === kind).sort((a, b) => b.n - a.n), all = own.reduce((s, e) => s + e.n, 0); return own.slice(0, 6).map((e) => <li key={e.key} className="flex justify-between gap-4"><span>{tr(name(e.key))}</span><span className="tabular-nums text-muted">{Math.round((e.n / all) * 100)} %</span></li>); };
+  if (!events.length) return null;
+  return <Card className="grid gap-5 p-5 text-sm sm:grid-cols-2"><div><h2 className="mb-2 font-semibold">{tr("Where visitors leave")}</h2><ul className="space-y-1.5">{part("left", (k) => (k === "end" ? "Read to the end" : BLOCKS.find((b) => b.type === k)?.label ?? k))}</ul></div><div><h2 className="mb-2 font-semibold">{tr("Which button opens the form")}</h2><ul className="space-y-1.5">{part("opened", (k) => OPENED[k] ?? k)}</ul></div></Card>;
+}
+
+/** The blocks of a landing page beside its live preview. Saving and publishing stay with the page around it. */
+export function LandingEditor({ page, state, change }: { page: LandingPage; state: ShopProductState; change: (patch: Partial<LandingPage>) => void }) {
+  const tr = useT(), language = useLanguage();
   const [view, setView] = React.useState<"phone" | "computer">("phone");
   const [adding, setAdding] = React.useState("");
-  const box = React.useRef<HTMLDivElement>(null);
+  const [asking, setAsking] = React.useState(false);
+  const [reviews, setReviews] = React.useState<OwnReview[]>([]);
+  const [promised, setPromised] = React.useState<Guarantee | null>(null);
+  const box = React.useRef<HTMLDivElement>(null), paper = React.useRef<HTMLDivElement>(null);
   const [width, setWidth] = React.useState(390);
-  React.useEffect(() => { const o = new ResizeObserver(([e]) => setWidth(e.contentRect.width)); if (box.current) o.observe(box.current); return () => o.disconnect(); }, [state.loading]);
+  const [length, setLength] = React.useState<{ screens: number; parts: Partial<Record<BlockType, number>> }>({ screens: 0, parts: {} });
+  React.useEffect(() => { const o = new ResizeObserver(([e]) => setWidth(e.contentRect.width)); if (box.current) o.observe(box.current); return () => o.disconnect(); }, [state.loading, state.product]);
   const { product, store, shop, entry, view: seen } = state;
   const blocks = page.blocks ?? [];
-  const setBlocks = (next: Block[]) => change({ blocks: next });
+  // Measured on the preview itself, as a phone of 390 by 844 shows it.
+  React.useEffect(() => {
+    const el = paper.current;
+    if (!el || view !== "phone") return;
+    const measure = () => { const r = el.getBoundingClientRect(); if (!r.width) return; const k = 390 / r.width; setLength({ screens: Math.round((r.height * k * 10) / SCREEN) / 10, parts: Object.fromEntries([...el.querySelectorAll<HTMLElement>("[data-part]")].map((x) => [x.dataset.part, x.getBoundingClientRect().height * k])) }); };
+    const o = new ResizeObserver(measure); o.observe(el); measure();
+    return () => o.disconnect();
+  }, [view, state.loading, product, page.blocks]);
   if (!product || !seen) return state.error ? <p role="alert" className="text-sm text-danger">{tr(state.error)}</p> : <Skeleton className="h-96" />;
+  const guarantee = promised ?? shop?.guarantee ?? { cod: true };
+  const setBlocks = (next: Block[]) => change({ blocks: next });
   const problems = state.loading ? [] : problemsOf(page, state);
-  const rest = BLOCKS.filter((k) => k.type === "photo" || !blocks.some((b) => b.type === k.type));
-  const full = view === "phone" ? 390 : 1200;
-  const currency = store?.currency ?? product.currency;
+  const rest = BLOCKS.filter((k) => !blocks.some((b) => b.type === k.type));
+  const full = view === "phone" ? 390 : 1200, currency = store?.currency ?? product.currency;
+  const shown = reviews.filter((r) => !r.hidden), look: Look = { photos: seen.photos, cutouts: page.cutouts ?? {} };
+  const known = { reviews: shown.length, delivery: !!shop?.deliveryNote };
+  const pictures = new Set(blocks.filter((b) => !b.hidden).flatMap((b) => [b.photo, ...(b.items ?? []).map((i) => i.photo)]).filter(Boolean)).size;
+  const advice = clarity(blocks, { guarantees: promises(guarantee, wordsOf(page.language, page.voice)).length, photos: pictures, screens: length.screens, delivery: known.delivery }, page.language);
+  const heavy = length.screens > 5 ? heaviest(length.parts) : undefined, voice = page.voice ?? {};
   return (
     <>
       {page.status !== "published" && problems.length > 0 && <Card className="mb-6 p-5"><h2 className="text-sm font-semibold">{tr("Before you can publish")}</h2><ul className="mt-2 list-disc space-y-1 pl-5 text-sm">{problems.map((m) => <li key={m}>{tr(m)}</li>)}</ul>{page.storeId && !state.onSale && <Link href={`/stores/${page.storeId}/shop`} className="mt-3 inline-flex min-h-11 items-center text-sm underline underline-offset-4">{tr("Open the sales site")}</Link>}</Card>}
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
         <div className="min-w-0 space-y-4">
+          <Card className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="font-semibold">{tr("Write the page by talking")}</h2><p className="mt-1 text-sm text-muted">{tr("Six questions, as on the phone. Your words stay yours, and nothing is invented.")}</p></div><Button type="button" className="shrink-0" onClick={() => setAsking(true)}><MessageCircleQuestion /> {tr("Answer the questions")}</Button></Card>
+          <Guide open={asking} start={answersOf(blocks, page.language)} onClose={() => setAsking(false)} onDone={(a) => { setBlocks(withAnswers(blocks, a, page.language)); setAsking(false); }} />
           <Card className="grid gap-4 p-5 sm:grid-cols-2">
-            <div><Label htmlFor="l-store">{tr("Store")}</Label><Select id="l-store" value={page.storeId ?? ""} onChange={(e) => change({ storeId: e.target.value || null })}><option value="">{tr("Choose a store")}</option>{state.stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></div>
-            <div><Label htmlFor="l-style">{tr("Style")}</Label><Select id="l-style" value={page.style} onChange={(e) => change({ style: e.target.value as ThemeId })}>{readyThemes.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select></div>
+            <div><Label htmlFor="l-store">{tr("Store")}</Label><Select id="l-store" value={page.storeId ?? ""} onChange={(e) => { setPromised(null); change({ storeId: e.target.value || null }); }}><option value="">{tr("Choose a store")}</option>{state.stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></div>
             <div><Label htmlFor="l-slug">{tr("Page address (after /p/)")}</Label><Input id="l-slug" maxLength={80} value={page.slug} onChange={(e) => change({ slug: e.target.value.toLowerCase().replace(/\s+/g, "-") })} />{page.status === "published" && <p className="mt-1 text-xs text-muted">{tr("Changing it breaks links you already shared.")}</p>}</div>
+            <div><Label htmlFor="l-style">{tr("Style")}</Label><Select id="l-style" value={page.style} onChange={(e) => change({ style: e.target.value as ThemeId })}>{readyThemes.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select></div>
             <div><Label htmlFor="l-language">{tr("Page language")}</Label><Select id="l-language" value={page.language} onChange={(e) => change({ language: e.target.value as PageLanguage })}>{PAGE_LANGUAGES.map((l) => <option key={l.id} value={l.id}>{tr(l.label)}</option>)}</Select></div>
-            {page.storeId && entry && <Link href={`/stores/${page.storeId}/offers/${product.id}`} className="inline-flex min-h-11 items-center text-sm underline underline-offset-4 sm:col-span-2">{tr("Price, variants and offers come from the shop: change them there")}</Link>}
+            {page.language === "fr" && <div><Label htmlFor="l-you">{tr("You speak to the buyer with")}</Label><Select id="l-you" value={voice.tu ? "tu" : "vous"} onChange={(e) => change({ voice: { ...voice, tu: e.target.value === "tu" } })}><option value="vous">{tr("“vous”")}</option><option value="tu">{tr("“tu”")}</option></Select></div>}
+            <div><Label htmlFor="l-me">{tr("You say")}</Label><Select id="l-me" value={voice.we ? "we" : "i"} onChange={(e) => change({ voice: { ...voice, we: e.target.value === "we" } })}><option value="i">{tr("“I”")}</option><option value="we">{tr("“we”")}</option></Select></div>
           </Card>
-          <ul className="space-y-3">{blocks.map((b, i) => <BlockCard key={b.id} b={b} product={product} first={i === 0} last={i === blocks.length - 1} set={(patch) => setBlocks(blocks.map((x) => (x.id === b.id ? { ...x, ...patch } : x)))} move={(by) => { const next = [...blocks]; [next[i], next[i + by]] = [next[i + by], next[i]]; setBlocks(next); }} remove={() => setBlocks(blocks.filter((x) => x.id !== b.id))} />)}</ul>
-          {rest.length > 0 && blocks.length < 20 && (
-            <Card className="flex flex-col gap-3 p-4 sm:flex-row"><Select aria-label={tr("Section to add")} value={adding || rest[0].type} onChange={(e) => setAdding(e.target.value)}>{rest.map((k) => <option key={k.type} value={k.type}>{tr(k.label)}</option>)}</Select><Button type="button" onClick={() => { setBlocks([...blocks, newBlock((rest.find((k) => k.type === adding) ?? rest[0]).type)]); setAdding(""); }}><Plus /> {tr("Add a section")}</Button></Card>
-          )}
+          <ColorsCard page={page} state={state} change={change} />
+          <ul className="space-y-3">{blocks.map((b, i) => <BlockCard key={b.id} b={b} page={page} product={product} look={look} known={known} first={i === 0} last={i === blocks.length - 1} set={(patch) => setBlocks(blocks.map((x) => (x.id === b.id ? { ...x, ...patch } : x)))} move={(by) => { const next = [...blocks]; [next[i], next[i + by]] = [next[i + by], next[i]]; setBlocks(next); }} remove={() => setBlocks(blocks.filter((x) => x.id !== b.id))} />)}</ul>
+          {rest.length > 0 && <Card className="flex flex-col gap-3 p-4 sm:flex-row"><Select aria-label={tr("Section to add")} value={rest.some((k) => k.type === adding) ? adding : rest[0].type} onChange={(e) => setAdding(e.target.value)}>{rest.map((k) => <option key={k.type} value={k.type}>{tr(k.label)}</option>)}</Select><Button type="button" onClick={() => { const made = newBlock((rest.find((k) => k.type === adding) ?? rest[0]).type), at = blocks.findIndex((b) => b.type === "offers"); setBlocks(at < 0 ? [...blocks, made] : [...blocks.slice(0, at), made, ...blocks.slice(at)]); setAdding(""); }}><Plus /> {tr("Add a section")}</Button></Card>}
+          {page.storeId && shop && <GuaranteeCard storeId={page.storeId} value={guarantee} onSaved={setPromised} />}
+          <ReviewsCard productId={product.id} onChange={setReviews} />
           <Card className="grid gap-4 p-5">
-            <h2 className="text-sm font-semibold">{tr("When the link is shared on Facebook or WhatsApp")}</h2>
+            <h2 className="font-semibold">{tr("When the link is shared on Facebook or WhatsApp")}</h2>
             <div><Label htmlFor="l-title">{tr("Name of the page")}</Label><Input id="l-title" maxLength={120} value={page.title} onChange={(e) => change({ title: e.target.value })} /></div>
             <div><Label htmlFor="l-share">{tr("Title shown with the link")}</Label><Input id="l-share" maxLength={120} value={page.shareTitle ?? ""} placeholder={page.title} onChange={(e) => change({ shareTitle: e.target.value })} /></div>
-            <div><p className="mb-1.5 text-sm font-medium">{tr("Photo shown with the link")}</p><Photos product={product} value={page.sharePhoto || product.images[0]?.id} label={tr("Photo shown with the link")} onChange={(sharePhoto) => change({ sharePhoto })} /></div>
+            <div><p className="mb-1.5 text-sm font-medium">{tr("Photo shown with the link")}</p><div role="group" aria-label={tr("Photo shown with the link")} className="flex flex-wrap gap-2">{product.images.map((i, n) => { const on = (page.sharePhoto || product.images[0].id) === i.id; return <button key={i.id} type="button" aria-label={tr("Photo {n}", { n: n + 1 })} aria-pressed={on} onClick={() => change({ sharePhoto: i.id })} className={cn("size-14 overflow-hidden rounded-field border-2", on ? "border-accent" : "border-transparent opacity-60")}>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={i.url} alt="" className="size-full object-cover" /></button>; })}</div></div>
           </Card>
+          <Reading pageId={page.id} />
         </div>
         <div>
+          <Card className="mb-4 p-4">
+            <div className="flex items-baseline justify-between gap-3"><h2 className="font-semibold">{tr("Clear page")}</h2>{view === "phone" && length.screens > 0 && <p data-screens={length.screens} className={cn("text-sm font-semibold", length.screens > 5 ? "text-accent-ink" : "text-success")}>{tr("{n} screens", { n: length.screens.toLocaleString(language === "fr" ? "fr-FR" : "en-US") })}</p>}</div>
+            {heavy && <p className="mt-2 text-sm">{tr("Long page: fold or remove “{x}” first.", { x: tr(BLOCKS.find((b) => b.type === heavy)?.label ?? "") })}</p>}
+            <ul className="mt-2 grid gap-x-4 gap-y-1 text-sm sm:grid-cols-2">{advice.map((a) => <li key={a.label} className={cn("flex items-center gap-2", !a.ok && "text-muted")}>{a.ok ? <Check aria-hidden className="size-4 shrink-0 text-success" /> : <span aria-hidden className="grid size-4 shrink-0 place-items-center">○</span>}{tr(a.label)}<span className="sr-only">{a.ok ? tr("done") : tr("missing")}</span></li>)}</ul>
+            <p className="mt-2 text-xs text-muted">{tr("Advice only: you can publish without everything.")}</p>
+          </Card>
           <div className="mb-3 flex items-center justify-between gap-3"><h2 className="text-sm font-semibold">{tr("Preview")}</h2><SegmentedFilter<"phone" | "computer"> value={view} onChange={setView} options={[{ value: "phone", label: "Phone" }, { value: "computer", label: "Computer" }]} /></div>
           <div ref={box} className="max-h-[80dvh] overflow-y-auto rounded-card border border-line" tabIndex={0} role="region" aria-label={tr("Preview")}>
             {/* Not clickable: nobody orders from a preview. */}
-            <div inert style={{ width: full, zoom: Math.min(1, width / full) }} className="mx-auto">
+            <div ref={paper} inert style={{ width: full, zoom: Math.min(1, width / full), "--screen": `${SCREEN}px` } as React.CSSProperties} className="mx-auto">
               <LandingFrame style={page.style ?? "pousse"} language={page.language}>
-                <Landing key={`${state.loading}${entry?.storeId}`} preview page={{ slug: page.slug, template: "routine", style: page.style ?? "pousse", language: page.language, title: page.title, shareTitle: "", sharePhoto: "", blocks, photos: seen.photos, product: seen.product,
-                  shop: { slug: shop?.slug ?? "preview", name: store?.name ?? "", currency, country: store?.country, language: page.language, tagline: "", about: "", accent: "#000000", layout: "classic", sections: [], logoPath: "", coverPath: "", phone: shop?.phone ?? "", whatsapp: shop?.whatsapp ?? "", deliveryNote: "", returnsNote: "", categories: [] } }} />
+                <Landing key={`${state.loading}${entry?.storeId}`} preview page={{ slug: page.slug, template: "routine", style: page.style ?? "pousse", language: page.language, title: page.title, shareTitle: "", sharePhoto: "", voice, palette: page.palette ?? {}, cutouts: page.cutouts ?? {}, blocks, photos: seen.photos, product: seen.product,
+                  reviews: { rating: reviews.length >= 5 ? { average: Math.round((reviews.reduce((s, r) => s + r.rating, 0) / reviews.length) * 10) / 10, count: reviews.length } : null, list: shown.slice(0, 8).map((r) => ({ id: r.id, rating: r.rating, body: r.body, name: r.firstName, city: r.city, delivered: r.source === "link" })) },
+                  shop: { slug: shop?.slug ?? "preview", name: store?.name ?? "", currency, country: store?.country, language: page.language, tagline: "", about: "", accent: "#000000", layout: "classic", sections: [], logoPath: "", coverPath: "", phone: shop?.phone ?? "", whatsapp: shop?.whatsapp ?? "", deliveryNote: shop?.deliveryNote ?? "", returnsNote: shop?.returnsNote ?? "", deliveryFee: shop?.deliveryFee, guarantee, categories: [] } }} />
               </LandingFrame>
             </div>
           </div>

@@ -4,6 +4,7 @@ import * as React from "react";
 import { Check, Phone, X } from "lucide-react";
 import { currentLocale } from "@/lib/language-store";
 import { useT, type Translate } from "@/lib/i18n/use-t";
+import { ReviewLinkButton } from "@/components/reviews/review-link-button";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Select } from "@/components/ui/input";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -183,6 +184,7 @@ export function OrderDetails({ order, storeName, otherOrders, mixed, next, focus
             <div><dt>{tr("Product")}</dt><dd>{order.productName || "—"}</dd></div>
             <div><dt>{tr("Quantity")}</dt><dd>{order.items}</dd></div>
           </>}
+          {status === "delivered" && order.source === "checkout" && <ReviewLinkButton orderId={order.id} />}
           {order.source === "checkout" && <div><dt>{tr("Ordered from")}</dt><dd>{fromShop && !order.pageId ? tr("Online shop") : tr("Landing page")}</dd></div>}
           <div><dt>{tr("Total")}</dt><dd className="font-semibold tabular-nums">{formatMoney(order.total, order.currency, mixed)}</dd></div>
           <div><dt>{tr("Payment")}</dt><dd>{tr(capital(order.payment))}</dd></div>

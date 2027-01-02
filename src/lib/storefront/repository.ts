@@ -10,7 +10,7 @@ function db() {
 }
 
 const PAGE_COLUMNS = "id,product_id,store_id,slug,title,headline,description,price,compare_at_price,currency,benefits,faq,guarantee,delivery_note,sections,language,status,published_at";
-const NEW_COLUMNS = `${PAGE_COLUMNS},template,style,blocks,share_title,share_photo`; // arrives with migration 0018
+const NEW_COLUMNS = `${PAGE_COLUMNS},template,style,blocks,voice,palette,cutouts,share_title,share_photo`; // arrives with migration 0018
 
 const toPage = (row: object): LandingPage => {
   const page = fromRow<LandingPage>(row);

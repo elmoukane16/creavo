@@ -1,3 +1,4 @@
+import type { Guarantee } from "../landing/words";
 import type { PageLanguage } from "../storefront/types";
 import type { ThemeId } from "../themes/registry";
 
@@ -30,6 +31,8 @@ export interface PublicShop {
   theme?: ThemeId | ""; slides?: Slide[]; country?: string;
   /** Null: told on the phone. 0: free. Only used with a theme. */
   deliveryFee?: number | null;
+  /** What the merchant accepts. Only this is promised, here and on landing pages. */
+  guarantee?: Guarantee;
 }
 
 export interface ShopCard {

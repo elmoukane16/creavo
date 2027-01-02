@@ -10,6 +10,7 @@ import { browserClient } from "@/lib/supabase/client";
 import type { ShopBasics } from "./pieces";
 import { useOfferView, useQuote, type Place, type Quote } from "./use-quote";
 
+export type Values = Record<"name" | "phone" | "city" | "address" | "place", string>;
 export interface Placed { id: string; reference: string; total: number; currency: string }
 const KEPT = 30 * 60_000;
 const placedKey = (p: Place) => `storavid-placed:${p.shop}:${p.page ?? ""}`;
@@ -21,11 +22,13 @@ export const keepPlaced = (place: Place, placed: Placed) => { try { sessionStora
 export const forgetPlaced = (place: Place) => { try { sessionStorage.removeItem(placedKey(place)); } catch { /* nothing kept */ } };
 
 /** The one order form of every theme and landing page. Prices, stock and the total are the database's; this only sends and shows. */
-export function useOrder({ shop, place, main, token, onGone, onPlaced }: { shop: ShopBasics; place: Place; main: Line[] | null; token: string; onGone?: (ids: string[]) => void; onPlaced?: () => void }) {
+export function useOrder({ shop, place, main, token, onGone, onPlaced, button }: { shop: ShopBasics; place: Place; main: Line[] | null; token: string; onGone?: (ids: string[]) => void; onPlaced?: () => void; /** Which button opened the form, on a landing page. */ button?: () => string }) {
   const t = themeLabels[shop.language], f = labels[shop.language];
   const [extra, setExtra] = React.useState<{ id: string; host: string } | null>(null);
   const lines = main && [...main, ...(extra ? [{ id: extra.id, quantity: 1, offer: "addon" as const, host: extra.host }] : [])];
   const { quote, current, failed, ask } = useQuote(place, lines);
+  // Typed once, shown in every form of the page.
+  const [values, setValues] = React.useState<Values>({ name: "", phone: "", city: "", address: "", place: "" });
   const [sending, setSending] = React.useState(false);
   const [error, setError] = React.useState("");
   const [notice, setNotice] = React.useState("");
@@ -48,7 +51,9 @@ export function useOrder({ shop, place, main, token, onGone, onPlaced }: { shop:
   async function submit(form: HTMLFormElement, shown: Quote | null = quote) {
     if (lock.current || !lines?.length || !shown || !current) return;
     const data = new FormData(form);
-    const text = (name: string) => String(data.get(name) ?? "").trim();
+    const text = (name: keyof Values) => values[name].trim();
+    // "Ville et adresse" in one field: the city is what comes before the first comma.
+    const where = text("place"), city = where ? where.split(",")[0].trim().slice(0, 80) : text("city"), address = where || text("address");
     lock.current = true;
     setSending(true); setError(""); setNotice("");
     request.current ||= crypto.randomUUID();
@@ -56,11 +61,11 @@ export function useOrder({ shop, place, main, token, onGone, onPlaced }: { shop:
     const phone = text("phone");
     try {
       const args = {
-        p_lines: lines, p_total: shown.total, p_name: text("name"), p_phone: toInternational(phone, shop.country ?? "") ?? phone, p_city: text("city"), p_address: text("address"), p_note: "",
-        p_request: request.current, p_token: token, p_trap: text("website"), // a field people never see; the database refuses any order that fills it
+        p_lines: lines, p_total: shown.total, p_name: text("name"), p_phone: toInternational(phone, shop.country ?? "") ?? phone, p_city: city, p_address: address, p_note: "",
+        p_request: request.current, p_token: token, p_trap: String(data.get("website") ?? ""), // a field people never see; the database refuses any order that fills it
         ...(source && { p_source: source }),
       };
-      const { data: result, error: failure } = await (page ? browserClient().rpc("place_page_order", { p_page: page, ...args }) : browserClient().rpc("place_store_order", { p_slug: slug, ...args }));
+      const { data: result, error: failure } = await (page ? browserClient().rpc("place_page_order", { p_page: page, ...args, p_button: button?.() ?? "" }) : browserClient().rpc("place_store_order", { p_slug: slug, ...args }));
       const answer = result as Placed | { error: string } | null;
       if (failure || !answer) setError(f.errors.other);
       else if (!("error" in answer)) {
@@ -73,6 +78,6 @@ export function useOrder({ shop, place, main, token, onGone, onPlaced }: { shop:
       else setError(answer.error === "not_enough" ? t.notEnough : answer.error === "zero_total" ? t.zero : f.errors[answer.error as keyof typeof f.errors] ?? f.errors.other);
     } catch { setError(f.errors.other); } finally { lock.current = false; setSending(false); }
   }
-  return { t, shop, place, quote, current, failed, ask, extra, setExtra, sending, error, notice, placed, submit };
+  return { t, shop, place, quote, current, failed, ask, extra, setExtra, values, setValue: (name: keyof Values, value: string) => setValues((v) => ({ ...v, [name]: value })), sending, error, notice, placed, submit };
 }
 export type Order = ReturnType<typeof useOrder>;

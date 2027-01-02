@@ -34,7 +34,7 @@ async function product(pid, name, slug, category, price, files, more) {
   must(await db.from("products").upsert({ id: pid, name, slug, category, price, images, currency: "XOF", status: "active", target_country: "Côte d'Ivoire", target_language: "French", target_audience: "", marketing_tone: "Friendly", ...more }));
   media.set(pid, copies);
 }
-await product(SERUM, "Sérum hydratant", "serum-hydratant", "Beauty & Personal Care", 12000, ["serum-1", "serum-2", "serum-3", "serum-4"], { description: "Texture légère, pour le visage et le cou.", benefits: ["Pénètre vite : aucun film gras sur la peau", "Pour tous les jours : visage et cou, matin et soir", "Flacon compte-gouttes : vous dosez sans gaspiller"], features: [], option_labels: { size: "Contenance", model: "Type de peau", one: "flacon", many: "flacons" } });
+await product(SERUM, "Sérum hydratant", "serum-hydratant", "Beauty & Personal Care", 12000, ["serum-1", "serum-2", "serum-3", "serum-4", "serum-5"], { description: "Texture légère, pour le visage et le cou.", benefits: ["Pénètre vite : aucun film gras sur la peau", "Pour tous les jours : visage et cou, matin et soir", "Flacon compte-gouttes : vous dosez sans gaspiller"], features: [], option_labels: { size: "Contenance", model: "Type de peau", one: "flacon", many: "flacons" } });
 await product(GEL, "Gel visage", "gel-visage", "Beauty & Personal Care", 8500, ["gel"], { description: "Nettoie en douceur." });
 await product(SUN, "Crème solaire", "creme-solaire", "Health & Wellness", 8000, ["solaire"], { description: "À remettre toutes les deux heures au soleil." });
 await product(CREAM, "Crème riche", "creme-riche", "Health & Wellness", 9500, ["creme"], { description: "Pour les peaux sèches." });
@@ -55,12 +55,28 @@ must(await db.from("storefronts").upsert(front, { onConflict: "store_id" }));
 const pricing = { [SERUM]: { rounding: 100, cost: 3500, other: 6500, variants: rules, quantity: { on: true, tiers: [{ quantity: 2, mode: "manual", price: 21000 }, { quantity: 3, mode: "percent", percent: 15 }] }, addon: { on: true, product: GEL, mode: "manual", price: 6500 }, after: { on: true, product: SUN, mode: "percent", percent: 25 }, also: { on: true, products: [CREAM, MILK] } } };
 for (const [n, pid] of [SERUM, GEL, CREAM, SUN, MILK].entries()) must(await db.from("store_products").upsert({ store_id: STORE, product_id: pid, position: n, media: media.get(pid), pricing: pricing[pid] ?? {}, featured: n < 2 }, { onConflict: "store_id,product_id" }));
 must(await db.from("storefronts").upsert({ ...front, status: "published" }, { onConflict: "store_id" }));
-const item = (title, text, photo) => ({ title, text, photo });
-must(await db.from("landing_pages").upsert({ id: PAGE, product_id: SERUM, store_id: STORE, slug: "serum-routine", title: "Sérum hydratant", price: 12000, currency: "XOF", status: "published", template: "routine", style: "pousse", blocks: [
-  { id: "h", type: "hero", title: "Une peau douce dès le matin", text: "Un sérum léger qui hydrate sans coller.", photo: "p3" },
-  { id: "b", type: "benefits", items: [item("Pénètre vite", "Aucun film gras sur la peau"), item("Pour tous les jours", "Visage et cou, matin et soir"), item("Flacon compte-gouttes", "Vous dosez sans gaspiller")] },
-  { id: "s", type: "steps", items: [item("Nettoyez", "Peau propre et sèche", "p0"), item("Posez", "Trois gouttes", "p1"), item("Massez", "Jusqu’à absorption", "p2")] },
-  { id: "v", type: "variants" }, { id: "o", type: "offers" }, { id: "f", type: "form", title: "Recevoir mon sérum" },
-  { id: "q", type: "faq", items: [item("Quand vais-je recevoir ma commande ?", "On vous donne le jour exact pendant l’appel de confirmation."), item("Et si le produit arrive abîmé ?", "Vous pouvez refuser le colis à la livraison.")] }] }));
+const item = (title, text, more = {}) => ({ title, text, ...more });
+// The colours and the cut-out are made as in the merchant's browser.
+const { detectColor, paletteOf } = await import("../../src/lib/landing/palette.ts");
+const { cutOut } = await import("../../src/lib/landing/cutout.ts");
+const small = await sharp(`${art}/serum-5.webp`).resize(110, 110).ensureAlpha().raw().toBuffer();
+const found = detectColor(new Uint8ClampedArray(small), 110, 110);
+const cutouts = {};
+for (const [id, file] of [["p4", "serum-5"]]) {
+  const { data, info } = await sharp(`${art}/${file}.webp`).resize(1000, 1000).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const px = new Uint8ClampedArray(data);
+  if (!cutOut(px, info.width, info.height)) continue;
+  cutouts[id] = `${user.id}/landing/${PAGE}/cut-${id}.webp`;
+  must(await db.storage.from("store-media").upload(cutouts[id], await sharp(Buffer.from(px), { raw: { width: info.width, height: info.height, channels: 4 } }).webp({ quality: 86 }).toBuffer(), { contentType: "image/webp", upsert: true }));
+}
+console.log("colour found:", JSON.stringify(found), "cut out:", Object.keys(cutouts).join());
+must(await db.from("landing_pages").upsert({ id: PAGE, product_id: SERUM, store_id: STORE, slug: "serum-routine", title: "Sérum hydratant", price: 12000, currency: "XOF", status: "published", template: "routine", style: "pousse",
+  palette: { source: "auto", color: found.color, mood: "soft", tokens: paletteOf(found.color, "soft") }, cutouts, blocks: [
+  { id: "h", type: "hero", title: "Votre crème colle dès qu’il fait chaud ?", text: "Alors regardez bien ce petit flacon.", photo: "p4" },
+  { id: "c", type: "compare", title: "Votre crème, elle est où en ce moment ?", text: "Au fond du tiroir, je parie.", items: [item("", "Cinq pots ouverts, aucun fini", { photo: "lib:shelf" }), item("", "Là, un seul flacon, matin et soir", { photo: "p0" }), item("", "Dix minutes chaque matin", { photo: "lib:clock" }), item("", "Trois gouttes, et c’est absorbé", { photo: "p1" })] },
+  { id: "s", type: "show", text: "Trois gouttes, vous massez, c’est tout.", photo: "p4", items: [item("Pressez là", "Trois gouttes suffisent", { x: 51, y: 21 }), item("30 ml", "Tient dans la main", { x: 46, y: 50 }), item("Verre teinté", "Il protège le sérum", { x: 54, y: 76 })] },
+  { id: "r", type: "reviews" }, { id: "o", type: "offers" }, { id: "f", type: "form" },
+  { id: "m", type: "more", items: [item("Taille et entretien", "Flacon de 30 ml ou 50 ml. À garder à l’abri du soleil."), item("Ce qu’il y a dans le colis", "Le flacon avec son compte-gouttes, et la notice."), item("Ça va aux peaux sensibles ?", "Il existe une version pour peau sensible : choisissez-la dans « Type de peau ».")] }] }));
+must(await db.from("storefronts").update({ guarantee: { cod: true, open: true, damaged: true } }).eq("store_id", STORE));
 must(await db.from("landing_pages").upsert({ id: OLD, product_id: GEL, store_id: STORE, slug: "gel-ancienne", title: "Gel visage", price: 7900, currency: "XOF", status: "published" }));
 console.log("ready: /s/pousse  /p/serum-routine  /p/gel-ancienne");

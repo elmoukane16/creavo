@@ -195,7 +195,7 @@ describe("orders", () => {
 });
 
 describe("landing page Routine", () => {
-  const blocks = [{ id: "h", type: "hero", title: "Douce" }, { id: "x", type: "photo", hidden: true }, { id: "f", type: "form" }];
+  const blocks = [{ id: "h", type: "hero", title: "Douce" }, { id: "x", type: "show", hidden: true }, { id: "f", type: "form" }];
   const page = { id: PAGE, product_id: SERUM, store_id: CI, slug: "serum-routine", title: "Serum", price: 1, currency: "XOF", template: "routine", style: "pousse", blocks };
   const order = async (lines: Line[], total: number, over = {}) => call("place_page_order", { p_page: "serum-routine", p_lines: lines, p_total: total, p_name: "Awa Koné", p_phone: `+225 05 0${++phone}`, p_city: "Bouaké", p_address: "Centre", p_note: "", p_request: crypto.randomUUID(), p_token: await token("pousse-ci"), p_trap: "", p_source: { ad: "facebook", source: "facebook", campaign: "test", content: "video1" }, ...over });
   test("needs the form and a shop that sells the product", async () => {
@@ -232,5 +232,59 @@ describe("landing page Routine", () => {
     const cod = async (slug: string) => call("place_cod_order", { p_slug: slug, p_name: "Awa Koné", p_phone: "+225 0101010199", p_city: "Man", p_address: "Centre", p_quantity: 1, p_note: "", p_request: crypto.randomUUID(), p_token: (await admin<{ t: string }>(`select i || '.' || public.checkout_signature($1, i) as t from (select floor(extract(epoch from now()))::bigint - 20 as i) x`, [slug]))[0].t, p_trap: "" });
     assert.equal((await cod("serum-old")).total, 9999);
     assert.equal((await cod("serum-routine")).error, "page_unavailable");
+  });
+  test("only plain colours and known pictures can be stored with a page", async () => {
+    const set = async (patch: object) => (await owner.from("landing_pages").update(patch).eq("id", PAGE)).error;
+    for (const bad of [{ palette: { tokens: { top: "red;}body{display:none" } } }, { palette: { tokens: { top: "url(x)" } } }, { palette: { x: 1 } }, { blocks: [...blocks, { id: "z", type: "show", photo: "https://evil.example/x.png" }] },
+      { blocks: [...blocks, { id: "z", type: "compare", items: [{ title: "", text: "", photo: "//evil" }] }] }, { cutouts: { a: "https://evil.example/x.png" } }, { voice: { shout: true } }]) assert.ok(await set(bad), JSON.stringify(bad));
+    assert.equal(await set({ palette: { source: "auto", color: "#2f9e44", mood: "soft", tokens: { top: "#aee9b2" }, byColor: { Vert: { top: "#aee9b2" } } }, voice: { tu: true }, cutouts: { a: `${OWNER.id}/x/cut-a.webp` } }), null);
+    assert.ok((await owner.from("storefronts").update({ guarantee: { refund: true } }).eq("store_id", CI)).error);
+  });
+  test("the button that served is kept, and how far people read is counted", async () => {
+    const placed = await order([{ id: V50, quantity: 1 }], 16800, { p_button: "show" });
+    assert.equal((await admin<any>("select order_button from public.orders where id = $1", [placed.id]))[0].order_button, "show");
+    for (const [kind, key] of [["opened", "show"], ["left", "reviews"], ["left", "reviews"], ["left", "<script>"], ["x", "hero"]]) await call("note_page_event", { p_page: "serum-routine", p_kind: kind, p_key: key });
+    assert.deepEqual((ok(await owner.from("page_events").select("kind,key,n")) as any[]).map((e) => [e.kind, e.key, e.n]).sort(), [["left", "reviews", 2], ["opened", "show", 1]]);
+    assert.equal(ok(await merchant.from("page_events").select("key"))!.length, 0);
+  });
+});
+
+describe("real reviews", () => {
+  const review = { product_id: SERUM, rating: 5, body: "Ma peau est plus douce.", first_name: "Mariam", city: "Abidjan", consent: true };
+  const leave = (key: string, over = {}) => call("leave_review", { p_key: key, p_product: SERUM, p_rating: 4, p_body: "Bien reçu, il colle un peu.", p_name: "Awa", p_city: "Bouaké", p_consent: true, ...over });
+  test("a link exists only for a delivered order, and only its merchant can make it", async () => {
+    const [o] = await admin<any>("select id from public.orders where page_id = $1 and status = 'delivered' limit 1", [PAGE]);
+    const [pending] = await admin<any>("select id from public.orders where status = 'pending' limit 1");
+    assert.equal(await call("review_link", { p_order: pending.id }, owner), null);
+    assert.equal(await call("review_link", { p_order: o.id }, merchant), null);
+    const key = await call("review_link", { p_order: o.id }, owner);
+    assert.equal(await call("review_link", { p_order: o.id }, owner), key, "always the same link");
+    const ask = await call("public_review", { p_key: key });
+    assert.deepEqual([ask.shop, ask.firstName, ask.done, ask.products.map((p: any) => p.name)], ["Pousse", "Awa", false, ["Serum"]]);
+    assert.ok(!JSON.stringify(ask).includes("+225"), "never the phone");
+    assert.equal((await leave(key, { p_consent: false })).error, "consent");
+    assert.equal((await leave(key, { p_product: MILK })).error, "closed");
+    assert.equal((await leave(key, { p_rating: 9 })).error, "invalid");
+    assert.deepEqual([(await leave(key)).done, (await leave(key, { p_rating: 1 })).done], [true, true]);
+    assert.equal((await admin<any>("select count(*)::int n, min(rating) r from public.reviews"))[0].n, 1, "one review per order");
+  });
+  test("a review added by hand needs consent, and can never pass for a delivered order", async () => {
+    const add = async (patch = {}) => (await owner.from("reviews").insert({ ...review, ...patch })).error;
+    assert.ok(await add({ consent: false }));
+    assert.ok(await add({ source: "link" }), "the source cannot be claimed");
+    assert.ok(await add({ first_name: "Awa 0701020304" }), "no phone number");
+    assert.ok((await merchant.from("reviews").insert(review)).error, "another merchant's product");
+    for (let i = 0; i < 3; i++) assert.equal(await add({ first_name: `M${"ab"[i % 2]}` }), null);
+    const page = async () => (await call("public_landing", { p_page: "serum-routine" })).reviews;
+    assert.equal((await page()).rating, null, "no score below five reviews");
+    assert.equal(await add({ rating: 1, body: "Pas pour moi" }), null);
+    const shown = await page();
+    assert.deepEqual([shown.rating, shown.list.length, shown.list[0].delivered, shown.list[1].delivered], [{ average: 4, count: 5 }, 5, true, false]);
+  });
+  test("words cannot be changed, and hiding a bad review does not lift the score", async () => {
+    assert.ok((await owner.from("reviews").update({ body: "Parfait" }).eq("rating", 1)).error);
+    ok(await owner.from("reviews").update({ hidden: true }).eq("rating", 1));
+    const shown = (await call("public_landing", { p_page: "serum-routine" })).reviews;
+    assert.deepEqual([shown.list.length, shown.rating.average], [4, 4]);
   });
 });

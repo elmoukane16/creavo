@@ -20,10 +20,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { listStores } from "@/lib/commerce/repository";
 import { routineFrom } from "@/lib/landing/blocks";
-import { copyOf } from "@/lib/storefront/draft";
+import { removePublic } from "@/lib/shop/media";
+import { copyOf, filesToRemove } from "@/lib/storefront/draft";
 import { useList } from "@/lib/commerce/use-list";
 import { useProduct } from "@/lib/products/use-products";
-import { deletePage, getPage, savePage } from "@/lib/storefront/repository";
+import { deletePage, getPage, listPages, savePage } from "@/lib/storefront/repository";
 import { PAGE_LANGUAGES, PAGE_SECTIONS, type LandingPage, type PageLanguage } from "@/lib/storefront/types";
 
 const lines = (text: string) => text.split("\n").map((l) => l.trim()).filter(Boolean);
@@ -57,7 +58,7 @@ function NewPage({ start, onBack }: { start: LandingPage; onBack?: () => void })
   // An earlier page brings its own words; the rest comes from the product.
   React.useEffect(() => {
     if (page.template || state.loading || !state.product) return;
-    setPage({ ...page, template: "routine", style: "pousse", blocks: routineFrom(state.product, state.shop, page.language, page) });
+    setPage({ ...page, template: "routine", style: "pousse", blocks: routineFrom(state.product, page.language, page) });
   }, [page, state]);
   const change = (patch: Partial<LandingPage>) => { setPage((p) => ({ ...p, ...patch })); setNotice(""); };
   const dirty = JSON.stringify(page) !== JSON.stringify(saved);
@@ -91,7 +92,7 @@ function NewPage({ start, onBack }: { start: LandingPage; onBack?: () => void })
         <Button variant="outline" disabled={busy || dirty} onClick={() => void run(async () => { const copy = copyOf(saved); await savePage(copy); router.push(`/landing-pages/${copy.id}`); })}><Copy /> {tr("Duplicate this page")}</Button>
         <Button variant="outline" disabled={busy} onClick={() => setConfirming(true)}><Trash2 /> {tr("Delete page")}</Button>
       </div>
-      <ConfirmDialog open={confirming} title={tr("Delete this page?")} description={tr("The link stops working. Orders already received are kept.")} busy={busy} onConfirm={() => void run(async () => { await deletePage(page.id); router.push("/landing-pages"); }).finally(() => setConfirming(false))} onCancel={() => setConfirming(false)} />
+      <ConfirmDialog open={confirming} title={tr("Delete this page?")} description={tr("The link stops working. Orders already received are kept.")} busy={busy} onConfirm={() => void run(async () => { const files = filesToRemove(saved, await listPages().catch(() => [saved])); await deletePage(page.id); await removePublic(files).catch(() => undefined); router.push("/landing-pages"); }).finally(() => setConfirming(false))} onCancel={() => setConfirming(false)} />
     </>
   );
 }

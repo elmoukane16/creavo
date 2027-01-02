@@ -9,7 +9,7 @@ function db() {
   return browserClient();
 }
 
-const COLUMNS = "store_id,slug,status,published_at,language,tagline,about,accent,layout,sections,logo_path,cover_path,phone,whatsapp,delivery_note,returns_note,theme,slides,delivery_fee";
+const COLUMNS = "store_id,slug,status,published_at,language,tagline,about,accent,layout,sections,logo_path,cover_path,phone,whatsapp,delivery_note,returns_note,theme,slides,delivery_fee,guarantee";
 const ENTRY = "store_id,product_id,visible,featured,sold_out,position,media,price,price_currency,pricing";
 
 export async function listStorefronts(): Promise<Storefront[]> {

@@ -79,7 +79,7 @@ export function ThemeCheckout({ shop, token }: { shop: ShopBasics; token: string
               <ul className={cn("space-y-3", !order.current && "opacity-60")}>{quote.lines.filter((l) => l.offer !== "addon").map((l) => <Row key={l.id} line={l} shop={shop} />)}</ul>
               <Link href={`/s/${shop.slug}/cart`} prefetch={false} className="t-link inline-flex min-h-11 items-center text-sm">{s.backToCart}</Link>
               <h2 className="mb-3 mt-3 text-lg font-semibold">{t.where}</h2>
-              <OrderFields shop={shop} />
+              <OrderFields order={order} />
             </div>
             <div className="mt-4 space-y-4 @3xl:mt-0">
               <AddOn order={order} />

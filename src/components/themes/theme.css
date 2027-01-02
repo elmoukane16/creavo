@@ -36,7 +36,7 @@
   background:
     radial-gradient(75% 46rem at 108% 62%, var(--t-glow-a), transparent 78%),
     radial-gradient(95% 44rem at 0% 100%, var(--t-glow-b), transparent 78%),
-    linear-gradient(var(--t-strong) 0, var(--t-strong) 24rem, var(--t-paper) 58rem);
+    linear-gradient(var(--t-strong) 0, var(--t-strong) 24rem, var(--t-middle, var(--t-paper)) 50rem, var(--t-paper) 72rem);
 }
 /* Behind a product's photo the page takes the photo's own edge colour, up under the header. */
 .t-tinted { margin-top: -3.75rem; background: linear-gradient(var(--t-tint), var(--t-tint) 26rem, var(--t-clear) 58rem); }
@@ -78,6 +78,9 @@
 .t-bar > * { display: flex; align-items: center; justify-content: space-between; gap: 1rem; max-width: 34rem; margin-inline: auto; border-radius: 9999px; background: rgb(255 255 255 / 0.96); padding: 0.5rem 0.5rem 0.5rem 1.5rem; box-shadow: 0 6px 24px rgb(27 32 18 / 0.16); }
 html:has(.t-bar) { scroll-padding-bottom: 7.5rem; }
 
+/* A landing page is read by everyone: nothing smaller than 16 pixels, except the short label on an offer. */
+.t-landing { font-size: 1rem; line-height: 1.4; }
+.t-landing :is(.text-sm, .text-xs):not(.t-tag) { font-size: 1rem; }
 .t-strip { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
 .t-strip > * { flex: 0 0 100%; scroll-snap-align: center; scroll-snap-stop: always; }
 .t-dots { display: inline-flex; align-items: center; gap: 0.4rem; border-radius: 9999px; background: rgb(255 255 255 / 0.82); padding: 0.45rem 0.7rem; }

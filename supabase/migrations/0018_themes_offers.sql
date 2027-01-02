@@ -24,6 +24,13 @@ create or replace function public.valid_slides(p jsonb) returns boolean language
 $$;
 alter table public.storefronts add column if not exists slides jsonb not null default '[]' check (public.valid_slides(slides));
 
+-- What the merchant really accepts. Only what is ticked is shown, on the page and in the shop's conditions. Every order here is paid on delivery.
+create or replace function public.valid_guarantee(p jsonb) returns boolean language sql immutable as $$
+  select jsonb_typeof(p) = 'object' and p - 'cod' - 'open' - 'damaged' - 'exchange' - 'whatsapp' = '{}' and coalesce(p->>'exchange', '0') ~ '^[0-9]{1,2}$'
+    and not exists (select 1 from jsonb_each(p - 'exchange') g where jsonb_typeof(g.value) <> 'boolean');
+$$;
+alter table public.storefronts add column if not exists guarantee jsonb not null default '{"cod": true}' check (public.valid_guarantee(guarantee));
+
 -- Products -----------------------------------------------------------------------------------------------------------
 -- Empty stock means "not counted".
 alter table public.products add column if not exists stock integer check (stock >= 0);
@@ -252,7 +259,7 @@ language sql stable security definer set search_path = public as $$
   select jsonb_build_object(
     'slug', f.slug, 'name', s.name, 'currency', s.currency, 'country', s.country, 'language', f.language, 'tagline', f.tagline, 'about', f.about,
     'accent', f.accent, 'layout', f.layout, 'sections', f.sections, 'logoPath', f.logo_path, 'coverPath', f.cover_path,
-    'theme', f.theme, 'deliveryFee', f.delivery_fee,
+    'theme', f.theme, 'deliveryFee', f.delivery_fee, 'guarantee', f.guarantee,
     'slides', coalesce((select jsonb_agg(x.value - 'hidden' order by x.ordinality) from jsonb_array_elements(f.slides) with ordinality x where not coalesce((x.value->>'hidden')::boolean, false)), '[]'),
     'phone', f.phone, 'whatsapp', f.whatsapp, 'deliveryNote', f.delivery_note, 'returnsNote', f.returns_note,
     'categories', coalesce((select jsonb_agg(c.category order by c.n desc, c.category)
@@ -692,20 +699,42 @@ $$;
 -- '' is a page from before: it keeps its address, its text, its price and its design. The new kinds sell at the shop's price.
 alter table public.landing_pages add column if not exists template text not null default '' check (template in ('', 'routine', 'choix', 'demonstration'));
 alter table public.landing_pages add column if not exists style text not null default 'pousse' check (style in ('seve', 'velours', 'bazar', 'nid', 'pousse', 'peche', 'affiche'));
+create or replace function public.valid_picture(p text) returns boolean language sql immutable as $$
+  select coalesce(p, '') ~ '^([A-Za-z0-9_-]{1,80}|lib:[a-z-]{1,40}|[0-9a-f-]{36}/[A-Za-z0-9/_.-]{1,200})?$';
+$$;
 create or replace function public.valid_blocks(p jsonb) returns boolean language sql immutable as $$
   select jsonb_typeof(p) = 'array' and jsonb_array_length(p) <= 20 and length(p::text) <= 40000 and not exists (
     select 1 from jsonb_array_elements(p) b where jsonb_typeof(b) <> 'object'
-      or coalesce(b->>'type', '') not in ('hero', 'benefits', 'steps', 'photo', 'video', 'compare', 'box', 'variants', 'offers', 'form', 'faq', 'reviews')
+      or coalesce(b->>'type', '') not in ('hero', 'compare', 'show', 'reviews', 'offers', 'form', 'more', 'steps', 'foryou', 'imagine', 'benefits')
       or coalesce(b->>'id', '') !~ '^[A-Za-z0-9-]{1,40}$' or char_length(coalesce(b->>'title', '')) > 120 or char_length(coalesce(b->>'text', '')) > 1000
-      or char_length(coalesce(b->>'button', '')) > 30 or jsonb_typeof(coalesce(b->'items', '[]')) <> 'array' or jsonb_array_length(coalesce(b->'items', '[]')) > 12);
+      or char_length(coalesce(b->>'button', '')) > 30 or jsonb_typeof(coalesce(b->'items', '[]')) <> 'array' or jsonb_array_length(coalesce(b->'items', '[]')) > 12
+      -- A picture is one of the product's photos, one from STORAVID's library, or a file of the public folder: never another address.
+      or not public.valid_picture(b->>'photo') or exists (select 1 from jsonb_array_elements(coalesce(b->'items', '[]')) i where not public.valid_picture(i->>'photo')));
 $$;
 alter table public.landing_pages add column if not exists blocks jsonb not null default '[]' check (public.valid_blocks(blocks));
+-- How the page speaks: {"tu": true, "we": true}. Without them, "vous" and "je".
+alter table public.landing_pages add column if not exists voice jsonb not null default '{}'
+  check (jsonb_typeof(voice) = 'object' and voice - 'tu' - 'we' = '{}' and jsonb_typeof(coalesce(voice->'tu', 'false')) = 'boolean' and jsonb_typeof(coalesce(voice->'we', 'false')) = 'boolean');
+-- The colours worked out from the product, kept with the page: nothing is computed on a buyer's phone. Only plain colours are accepted.
+create or replace function public.valid_tokens(p jsonb) returns boolean language sql immutable as $$
+  select jsonb_typeof(p) = 'object' and not exists (select 1 from jsonb_each_text(p) t where t.key !~ '^[a-zA-Z0-9]{1,20}$' or coalesce(t.value, '') !~ '^#[0-9a-f]{6}$');
+$$;
+create or replace function public.valid_palette(p jsonb) returns boolean language sql immutable as $$
+  select jsonb_typeof(p) = 'object' and length(p::text) <= 12000 and p - 'source' - 'color' - 'mood' - 'tokens' - 'byColor' = '{}'
+    and coalesce(p->>'source', 'theme') in ('auto', 'hand', 'theme') and coalesce(p->>'mood', 'soft') in ('soft', 'vivid', 'deep') and coalesce(p->>'color', '#000000') ~ '^#[0-9a-f]{6}$'
+    and public.valid_tokens(coalesce(p->'tokens', '{}')) and not exists (select 1 from jsonb_each(coalesce(p->'byColor', '{}')) c where char_length(c.key) > 40 or not public.valid_tokens(c.value));
+$$;
+alter table public.landing_pages add column if not exists palette jsonb not null default '{}' check (public.valid_palette(palette));
+-- Photos with their plain background taken away, by photo id.
+alter table public.landing_pages add column if not exists cutouts jsonb not null default '{}'
+  check (jsonb_typeof(cutouts) = 'object' and length(cutouts::text) <= 6000);
 alter table public.landing_pages add column if not exists share_title text not null default '' check (char_length(share_title) <= 120);
 -- One of the product's photos, by its id. Empty means the first one.
 alter table public.landing_pages add column if not exists share_photo text not null default '' check (char_length(share_photo) <= 80);
 
 create or replace function public.check_landing() returns trigger language plpgsql set search_path = public as $$
 begin
+  if exists (select 1 from jsonb_each_text(new.cutouts) c where c.value !~ '^[0-9a-f-]{36}/[A-Za-z0-9/_.-]{1,200}$') then raise exception 'bad_picture'; end if;
   if new.template <> '' and new.status = 'published' then
     if not exists (select 1 from jsonb_array_elements(new.blocks) b where b->>'type' = 'form' and not coalesce((b->>'hidden')::boolean, false)) then raise exception 'form_required'; end if;
     if not exists (select 1 from public.storefronts f join public.stores s on s.id = f.store_id and s.status = 'active'
@@ -731,6 +760,79 @@ create or replace function public.page_shop(p_store uuid) returns text language 
   select slug from public.storefronts where store_id = p_store and status = 'published';
 $$;
 
+-- Real reviews. One comes from a link that only the buyer of a delivered order has; the other kind is added by the merchant with the
+-- buyer's consent, and never says "delivered order". Nobody can change a buyer's words, only hide them.
+alter table public.orders add column if not exists review_key uuid unique;
+-- The button that opened the order form on a landing page.
+alter table public.orders add column if not exists order_button text not null default '' check (order_button in ('', 'hero', 'compare', 'show', 'bar', 'form', 'other'));
+create table if not exists public.reviews (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  product_id uuid not null,
+  order_id uuid unique references public.orders (id) on delete set null,
+  source text not null default 'hand' check (source in ('link', 'hand')),
+  rating integer not null check (rating between 1 and 5),
+  body text not null check (char_length(btrim(body)) between 2 and 600),
+  first_name text not null check (char_length(btrim(first_name)) between 1 and 40 and first_name !~ '[0-9]{4}'),
+  city text not null default '' check (char_length(city) <= 80 and city !~ '[0-9]{4}'),
+  consent boolean not null default false check (consent),
+  hidden boolean not null default false,
+  created_at timestamptz not null default now(),
+  foreign key (product_id, owner_id) references public.products (id, owner_id) on delete cascade
+);
+create index if not exists reviews_product_idx on public.reviews (product_id, created_at desc);
+alter table public.reviews enable row level security;
+drop policy if exists reviews_read on public.reviews;
+create policy reviews_read on public.reviews for select to authenticated using (owner_id = auth.uid());
+drop policy if exists reviews_add on public.reviews;
+create policy reviews_add on public.reviews for insert to authenticated with check (owner_id = auth.uid() and source = 'hand' and order_id is null);
+drop policy if exists reviews_hide on public.reviews;
+create policy reviews_hide on public.reviews for update to authenticated using (owner_id = auth.uid()) with check (owner_id = auth.uid());
+revoke all on public.reviews from anon, authenticated;
+grant select on public.reviews to authenticated;
+grant insert (product_id, rating, body, first_name, city, consent) on public.reviews to authenticated;
+grant update (hidden) on public.reviews to authenticated;
+grant all on public.reviews to service_role;
+
+-- The link for one delivered order of the signed-in merchant. Always the same one.
+create or replace function public.review_link(p_order uuid) returns uuid language plpgsql security definer set search_path = public as $$
+declare k uuid;
+begin
+  update public.orders set review_key = coalesce(review_key, gen_random_uuid()) where id = p_order and owner_id = auth.uid() and status = 'delivered' returning review_key into k;
+  return k;
+end $$;
+create or replace function public.review_products(p_order public.orders) returns table (id uuid, name text, place integer) language sql stable security definer set search_path = public as $$
+  select p.id, p.name, min(i.position) from public.order_items i join public.products p on p.id = i.product_id where i.order_id = p_order.id group by p.id, p.name
+  union all
+  select p.id, p.name, 0 from public.landing_pages l join public.products p on p.id = l.product_id where l.id = p_order.page_id and p_order.channel = '';
+$$;
+create or replace function public.public_review(p_key uuid) returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('shop', coalesce(s.name, ''), 'language', coalesce(f.language, 'fr'), 'done', exists (select 1 from public.reviews r where r.order_id = o.id),
+    'firstName', left(split_part(btrim(o.customer_name), ' ', 1), 40), 'city', o.city,
+    'products', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'name', x.name) order by x.place) from public.review_products(o) x), '[]'))
+  from public.orders o left join public.stores s on s.id = o.store_id left join public.storefronts f on f.store_id = o.store_id where o.review_key = p_key and o.status = 'delivered';
+$$;
+create or replace function public.leave_review(p_key uuid, p_product uuid, p_rating integer, p_body text, p_name text, p_city text, p_consent boolean) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare o public.orders;
+begin
+  select * into o from public.orders where review_key = p_key and status = 'delivered' for update;
+  if not found or not exists (select 1 from public.review_products(o) x where x.id = p_product) then return jsonb_build_object('error', 'closed'); end if;
+  if exists (select 1 from public.reviews where order_id = o.id) then return jsonb_build_object('done', true); end if;
+  if not coalesce(p_consent, false) then return jsonb_build_object('error', 'consent'); end if;
+  insert into public.reviews (owner_id, product_id, order_id, source, rating, body, first_name, city, consent)
+  values (o.owner_id, p_product, o.id, 'link', p_rating, btrim(p_body), btrim(p_name), btrim(coalesce(p_city, '')), true);
+  return jsonb_build_object('done', true);
+exception when check_violation or not_null_violation then return jsonb_build_object('error', 'invalid');
+end $$;
+-- The average counts every review, hidden ones too, so hiding a bad one never lifts the score. Shown from five.
+create or replace function public.product_reviews(p_product uuid) returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_build_object(
+    'rating', (select case when count(*) >= 5 then jsonb_build_object('average', round(avg(rating), 1), 'count', count(*)) end from public.reviews where product_id = p_product),
+    'list', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'rating', rating, 'body', body, 'name', first_name, 'city', city, 'delivered', source = 'link') order by (source = 'link') desc, created_at desc)
+                      from (select * from public.reviews where product_id = p_product and not hidden order by (source = 'link') desc, created_at desc limit 8) r), '[]'));
+$$;
+
 create or replace function public.public_landing(p_page text) returns jsonb language plpgsql security definer set search_path = public as $$
 declare l public.landing_pages := public.enter_page(p_page); shop text; product jsonb; photos jsonb;
 begin
@@ -743,6 +845,7 @@ begin
   from public.store_products sp cross join lateral jsonb_array_elements(sp.media) m where sp.store_id = l.store_id and sp.product_id = l.product_id;
   return jsonb_build_object('slug', l.slug, 'template', l.template, 'style', l.style, 'language', l.language, 'title', l.title,
     'shareTitle', coalesce(nullif(l.share_title, ''), l.title), 'sharePhoto', coalesce(photos->l.share_photo->>'l', product->'images'->>0, ''),
+    'voice', l.voice, 'palette', l.palette, 'cutouts', l.cutouts, 'reviews', public.product_reviews(l.product_id),
     'blocks', (select coalesce(jsonb_agg(b - 'hidden' order by n), '[]') from jsonb_array_elements(l.blocks) with ordinality x (b, n) where not coalesce((b->>'hidden')::boolean, false)),
     'photos', photos, 'product', product, 'shop', public.public_shop(shop));
 end $$;
@@ -753,7 +856,7 @@ begin
   return public.public_shop_quote(public.page_shop(l.store_id), p_lines);
 end $$;
 create or replace function public.place_page_order(
-  p_page text, p_lines jsonb, p_total numeric, p_name text, p_phone text, p_city text, p_address text, p_note text, p_request uuid, p_token text, p_trap text, p_source jsonb default null
+  p_page text, p_lines jsonb, p_total numeric, p_name text, p_phone text, p_city text, p_address text, p_note text, p_request uuid, p_token text, p_trap text, p_source jsonb default null, p_button text default ''
 ) returns jsonb language plpgsql security definer set search_path = public as $$
 declare l public.landing_pages := public.enter_page(p_page); own integer;
 begin
@@ -763,11 +866,13 @@ begin
   where coalesce(x->>'offer', '') <> 'addon' and x->>'id' <> l.product_id::text
     and not exists (select 1 from public.product_variants v where v.product_id = l.product_id and v.id::text = x->>'id');
   if own > 0 then return jsonb_build_object('error', 'invalid_cart'); end if;
+  perform set_config('storavid.button', case when p_button in ('hero', 'compare', 'show', 'bar', 'form') then p_button else 'other' end, true);
   return public.place_store_order(public.page_shop(l.store_id), p_lines, p_total, p_name, p_phone, p_city, p_address, p_note, p_request, p_token, p_trap, p_source);
 end $$;
 create or replace function public.keep_order_page() returns trigger language plpgsql as $$
 begin
   new.page_id := current_setting('storavid.page', true)::uuid;
+  new.order_button := coalesce(current_setting('storavid.button', true), '');
   return new;
 end $$;
 drop trigger if exists orders_page on public.orders;
@@ -808,6 +913,28 @@ create or replace function public.note_page_visit(p_page text, p_ad text) return
   from public.landing_pages l where l.slug = p_page and l.status = 'published'
   on conflict (page_id, day, ad_source) do update set visits = public.page_visits.visits + 1;
 $$;
+-- How far visitors read and which button opened the form, added up. Nobody is identified.
+create table if not exists public.page_events (
+  page_id uuid not null,
+  owner_id uuid not null,
+  kind text not null check (kind in ('left', 'opened')),
+  key text not null check (key in ('hero', 'compare', 'show', 'reviews', 'offers', 'form', 'more', 'steps', 'foryou', 'imagine', 'benefits', 'end', 'bar')),
+  n integer not null default 0,
+  primary key (page_id, kind, key),
+  foreign key (page_id, owner_id) references public.landing_pages (id, owner_id) on delete cascade
+);
+alter table public.page_events enable row level security;
+drop policy if exists page_events_read on public.page_events;
+create policy page_events_read on public.page_events for select to authenticated using (owner_id = auth.uid());
+revoke all on public.page_events from anon, authenticated;
+grant select on public.page_events to authenticated;
+grant all on public.page_events to service_role;
+create or replace function public.note_page_event(p_page text, p_kind text, p_key text) returns void language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.page_events (page_id, owner_id, kind, key, n) select l.id, l.owner_id, p_kind, p_key, 1 from public.landing_pages l where l.slug = p_page and l.status = 'published' and l.template <> ''
+  on conflict (page_id, kind, key) do update set n = public.page_events.n + 1;
+exception when check_violation or not_null_violation then return;
+end $$;
 create or replace function public.page_stats() returns jsonb language sql stable set search_path = public as $$
   with v as (select page_id, ad_source, sum(visits) as visits from public.page_visits group by 1, 2),
   o as (select page_id, ad_source, count(*) as orders, count(*) filter (where status = 'delivered') as delivered from public.orders where page_id is not null group by 1, 2)
@@ -816,12 +943,14 @@ create or replace function public.page_stats() returns jsonb language sql stable
   from v full join o on o.page_id = v.page_id and o.ad_source = v.ad_source;
 $$;
 
-revoke all on function public.enter_page(text), public.page_shop(uuid), public.keep_order_page(), public.page_stats() from public, anon, authenticated;
-revoke all on function public.public_landing(text), public.public_page_quote(text, jsonb), public.note_page_visit(text, text),
-  public.place_page_order(text, jsonb, numeric, text, text, text, text, text, uuid, text, text, jsonb) from public;
-grant execute on function public.public_landing(text), public.public_page_quote(text, jsonb), public.note_page_visit(text, text),
-  public.place_page_order(text, jsonb, numeric, text, text, text, text, text, uuid, text, text, jsonb) to anon, authenticated;
-grant execute on function public.page_stats() to authenticated;
+revoke all on function public.review_link(uuid), public.review_products(public.orders), public.product_reviews(uuid), public.enter_page(text), public.page_shop(uuid), public.keep_order_page(), public.page_stats() from public, anon, authenticated;
+revoke all on function public.public_landing(text), public.public_page_quote(text, jsonb), public.note_page_visit(text, text), public.note_page_event(text, text, text),
+  public.public_review(uuid), public.leave_review(uuid, uuid, integer, text, text, text, boolean),
+  public.place_page_order(text, jsonb, numeric, text, text, text, text, text, uuid, text, text, jsonb, text) from public;
+grant execute on function public.public_landing(text), public.public_page_quote(text, jsonb), public.note_page_visit(text, text), public.note_page_event(text, text, text),
+  public.public_review(uuid), public.leave_review(uuid, uuid, integer, text, text, text, boolean),
+  public.place_page_order(text, jsonb, numeric, text, text, text, text, text, uuid, text, text, jsonb, text) to anon, authenticated;
+grant execute on function public.page_stats(), public.review_link(uuid) to authenticated;
 
 revoke all on function public.shop_catalog(text), public.shop_sellable(text), public.shop_buyable(text), public.shop_quote(text, jsonb), public.extra_choices(text, jsonb, numeric, text),
   public.place_store_order_checked(text, jsonb, numeric, text, text, text, text, text, uuid, text, text), public.after_offer_of(text, uuid),

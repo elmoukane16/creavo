@@ -6,63 +6,103 @@ import type { Storefront } from "../shop/builder";
 import type { PublicShop, QuantityOffer, ShopProduct } from "../shop/types";
 import type { Faq, PageLanguage } from "../storefront/types";
 import type { ThemeId } from "../themes/registry";
+import type { Palette } from "./palette.ts";
+import { wordsOf, type Voice } from "./words.ts";
 
-export type BlockType = "hero" | "benefits" | "steps" | "photo" | "compare" | "box" | "variants" | "offers" | "form" | "faq";
-export interface BlockItem { title: string; text: string; /** Id of one of the product's photos. */ photo?: string }
+export type BlockType = "hero" | "compare" | "show" | "reviews" | "offers" | "form" | "more" | "steps" | "foryou" | "imagine" | "benefits";
+export interface BlockItem { title: string; text: string; /** A product photo's id, "lib:name" from STORAVID's library, or a file of the public folder. */ photo?: string; /** Where a point lies on the photo, in percent. */ x?: number; y?: number }
 export interface Block { id: string; type: BlockType; hidden?: boolean; title?: string; text?: string; button?: string; photo?: string; items?: BlockItem[] }
 export type LandingTemplate = "" | "routine";
 
-/** What can be added today. Videos come with the "Démonstration" model, and reviews once real buyers can leave them. */
-export const BLOCKS: { type: BlockType; label: string; hint: string; /** Needed once, so never removed. */ fixed?: boolean; items?: number }[] = [
-  { type: "hero", label: "Opening", hint: "Title, photo, price and button", fixed: true },
-  { type: "variants", label: "Variants", hint: "The colours, sizes and models of the product" },
-  { type: "benefits", label: "Benefits", hint: "What the product really does", items: 6 },
-  { type: "steps", label: "How to use it", hint: "Three short steps, with a photo each", items: 3 },
-  { type: "photo", label: "Photo", hint: "One of the product's photos, full width" },
-  { type: "compare", label: "Without and with", hint: "Two short texts side by side", items: 2 },
-  { type: "box", label: "In the parcel", hint: "What the buyer receives", items: 6 },
-  { type: "offers", label: "Offers", hint: "How many pieces, with your offers" },
-  { type: "form", label: "Order form", hint: "Name, phone, city and address", fixed: true },
-  { type: "faq", label: "Questions", hint: "Questions buyers ask, with your answers", items: 8 },
+/** In the order of the model. The optional ones are added by hand. Videos come with the "Démonstration" model. */
+export const BLOCKS: { type: BlockType; label: string; hint: string; /** Needed, so never removed. */ fixed?: boolean; optional?: boolean; items?: number }[] = [
+  { type: "hero", label: "Opening", hint: "A question the buyer already asks, photo, price and button", fixed: true },
+  { type: "compare", label: "Problem and solution", hint: "Two pairs of pictures, three at most, with a spoken sentence each", items: 6 },
+  { type: "show", label: "The demonstration", hint: "One sentence, and three points on the photo", items: 3 },
+  { type: "reviews", label: "Customer reviews", hint: "Only real ones. Hidden while there are none" },
+  { type: "offers", label: "Offers", hint: "Variants, and how many pieces" },
+  { type: "form", label: "Guarantee and form", hint: "What you accept, then the order form", fixed: true },
+  { type: "more", label: "To know more", hint: "Everything folded: size, parcel, real questions", items: 6 },
+  { type: "steps", label: "Three steps", hint: "Three short steps, with a photo each", optional: true, items: 3 },
+  { type: "foryou", label: "It is for you if…", hint: "Two or three situations", optional: true, items: 3 },
+  { type: "imagine", label: "Imagine tomorrow morning", hint: "One sentence and a photo", optional: true },
+  { type: "benefits", label: "Benefits in three pictures", hint: "Three pictures, a few words each", optional: true, items: 3 },
 ];
+export const LIBRARY = ["dishes", "cables", "shelf", "clock", "bag", "stain"] as const;
+
+export interface Review { id: string; rating: number; body: string; name: string; city: string; delivered: boolean }
+export interface Reviews { rating: { average: number; count: number } | null; list: Review[] }
 
 export interface PublicLanding {
   slug: string; template: LandingTemplate; style: ThemeId; language: PageLanguage; title: string; shareTitle: string; sharePhoto: string;
-  blocks: Block[]; photos: Record<string, { s: string; l: string; edge?: string; fade?: "all" | "band" | "" }>; product: ShopProduct; shop: PublicShop;
+  voice: Voice; palette: Palette; cutouts: Record<string, string>; reviews: Reviews; blocks: Block[]; photos: Record<string, { s: string; l: string; edge?: string; fade?: "all" | "band" | "" }>; product: ShopProduct; shop: PublicShop;
 }
 
+/** Complete pairs only: a problem without its answer is not shown. */
+export const pairsOf = (b: Block): [BlockItem, BlockItem][] => { const i = b.items ?? [], out: [BlockItem, BlockItem][] = []; for (let n = 0; n + 1 < i.length && out.length < 3; n += 2) if (i[n].text.trim() && i[n + 1].text.trim()) out.push([i[n], i[n + 1]]); return out; };
+/** An answer without its question, or the other way round, is not ready. */
+export const filled = (b: Block) => (b.items ?? []).filter((i) => i.title.trim() && (b.type !== "more" || i.text.trim()));
 /** A block with nothing in it is not shown to buyers, and the merchant is told. */
-export function isEmpty(b: Block): boolean {
-  if (b.type === "photo") return !b.photo;
-  if (["benefits", "steps", "box", "faq"].includes(b.type)) return !filled(b).length;
-  if (b.type === "compare") return (b.items ?? []).filter((i) => i.text.trim()).length < 2;
+export function isEmpty(b: Block, more: { reviews?: number; delivery?: boolean } = {}): boolean {
   if (b.type === "hero") return !b.title?.trim();
-  return false;
+  if (b.type === "compare") return !pairsOf(b).length;
+  if (b.type === "show") return !b.text?.trim() && !filled(b).length;
+  if (b.type === "reviews") return !more.reviews;
+  if (b.type === "imagine") return !b.text?.trim();
+  if (b.type === "more") return !filled(b).length && !more.delivery;
+  return ["steps", "foryou", "benefits"].includes(b.type) && !filled(b).length;
 }
-/** A question needs its answer; everything else needs at least its title. */
-export const filled = (b: Block) => (b.items ?? []).filter((i) => i.title.trim() && (b.type !== "faq" || i.text.trim()));
 
+const item = (title = "", text = "", photo?: string): BlockItem => ({ title, text, ...(photo && { photo }) });
 const block = (type: BlockType, more: Partial<Block> = {}): Block => ({ id: `${type}-${crypto.randomUUID().slice(0, 6)}`, type, ...more });
-export const newBlock = (type: BlockType): Block => block(type, { items: ["benefits", "steps", "box", "faq"].includes(type) ? [{ title: "", text: "" }] : type === "compare" ? [{ title: "", text: "" }, { title: "", text: "" }] : undefined });
+export const newBlock = (type: BlockType): Block => block(type, { items: type === "compare" ? [0, 1, 2, 3].map(() => item()) : ["steps", "benefits", "show", "foryou"].includes(type) ? [0, 1, 2].map(() => item()) : type === "more" ? [item()] : undefined });
+/** Where three points start on a photo, before the merchant moves them. */
+export const SPOTS = [[58, 22], [42, 48], [56, 74]] as const;
 
-const split = (text: string): BlockItem => { const [title, ...rest] = text.split(/\s*[:–—]\s+/); return rest.length && title.length <= 60 ? { title, text: rest.join(" : ") } : { title: text, text: "" }; };
+const split = (text: string): BlockItem => { const [title, ...rest] = text.split(/\s*[:–—]\s+/); return rest.length && title.length <= 30 ? { title, text: rest.join(" : ").slice(0, 70) } : { title: text.slice(0, 60), text: "" }; };
 
-/** The Routine model, filled only with what the merchant already wrote. Whatever is unknown stays empty for them to complete. */
-export function routineFrom(product: Product, shop: Pick<Storefront, "deliveryNote" | "returnsNote"> | null, language: PageLanguage, earlier?: { title: string; headline: string; benefits: string[]; faq: Faq[] }): Block[] {
-  const fr = language === "fr";
-  const first = product.description.split(/\n|(?<=[.!?])\s/)[0]?.trim() ?? "";
-  const answers: BlockItem[] = [
-    ...(shop?.deliveryNote ? [{ title: fr ? "Quand vais-je recevoir ma commande ?" : "When will I receive my order?", text: shop.deliveryNote.slice(0, 600) }] : []),
-    ...(shop?.returnsNote ? [{ title: fr ? "Et si le produit ne convient pas ?" : "What if the product is not right?", text: shop.returnsNote.slice(0, 600) }] : []),
-  ];
+/** The Routine model, filled only with what the merchant already wrote. Whatever is unknown stays empty for the guide to ask. */
+export function routineFrom(product: Product, language: PageLanguage, earlier?: { title: string; headline: string; benefits: string[]; faq: Faq[] }): Block[] {
+  const w = wordsOf(language), first = product.description.split(/\n|(?<=[.!?])\s/)[0]?.trim() ?? "", photos = product.images.map((i) => i.id);
+  const facts = (earlier?.benefits?.length ? earlier.benefits : product.benefits).slice(0, 3).map(split);
   return [
-    block("hero", { title: (earlier?.title || product.name).slice(0, 120), text: (earlier?.headline || first).slice(0, 160), photo: product.images[0]?.id }),
-    block("benefits", { items: (earlier?.benefits ?? product.benefits).slice(0, 6).map(split) }),
-    block("steps", { items: [0, 1, 2].map((i) => ({ title: "", text: "", photo: product.images[i]?.id })) }),
-    block("variants"), block("offers"), block("form"),
-    block("faq", { items: earlier?.faq.length ? earlier.faq.slice(0, 8).map((f) => ({ title: f.q, text: f.a })) : answers }),
+    block("hero", { title: (earlier?.title || product.name).slice(0, 120), text: (earlier?.headline || first).slice(0, 110), photo: photos[0] }),
+    block("compare", { items: [0, 1].flatMap((n) => [item(), item("", "", photos[n + 1] ?? photos[0])]) }),
+    block("show", { photo: photos[0], items: facts.map((f, i) => ({ ...f, x: SPOTS[i][0], y: SPOTS[i][1] })) }),
+    block("reviews"), block("offers"), block("form"),
+    block("more", { items: [item(w.features, product.features.join("\n").slice(0, 600)), item(w.box, ""), ...(earlier?.faq ?? []).slice(0, 4).map((f) => item(f.q.slice(0, 120), f.a.slice(0, 600)))] }),
   ];
 }
+
+/** What the guide learned, put where it belongs. An empty answer leaves its section empty, and therefore hidden. */
+export interface Answers { hook: string; reply: string; problems: [string, string]; changes: [string, string]; use: string; questions: BlockItem[]; box: string }
+export function answersOf(blocks: Block[], language: PageLanguage): Answers {
+  const of = (t: BlockType) => blocks.find((b) => b.type === t), pair = of("compare")?.items ?? [], w = wordsOf(language), more = of("more")?.items ?? [];
+  return { hook: of("hero")?.title ?? "", reply: of("hero")?.text ?? "", problems: [pair[0]?.text ?? "", pair[2]?.text ?? ""], changes: [pair[1]?.text ?? "", pair[3]?.text ?? ""], use: of("show")?.text ?? "",
+    questions: [...more.filter((i) => i.title !== w.features && i.title !== w.box), item(), item()].slice(0, 4), box: more.find((i) => i.title === w.box)?.text ?? "" };
+}
+export function withAnswers(blocks: Block[], a: Answers, language: PageLanguage): Block[] {
+  const w = wordsOf(language);
+  return blocks.map((b) => {
+    if (b.type === "hero") return { ...b, title: a.hook.trim(), text: a.reply.trim() };
+    if (b.type === "compare") { const at = (n: number) => b.items?.[n] ?? item(); return { ...b, items: [{ ...at(0), text: a.problems[0].trim() }, { ...at(1), text: a.changes[0].trim() }, { ...at(2), text: a.problems[1].trim() }, { ...at(3), text: a.changes[1].trim() }, ...(b.items ?? []).slice(4)] }; }
+    if (b.type === "show") return { ...b, text: a.use.trim() };
+    if (b.type === "more") { const facts = (b.items ?? []).find((i) => i.title === w.features) ?? item(w.features); return { ...b, items: [facts, item(w.box, a.box.trim()), ...a.questions.filter((q) => q.title.trim())] }; }
+    return b;
+  });
+}
+
+/** "Page claire": advice before publishing, never a refusal. */
+export function clarity(blocks: Block[], s: { guarantees: number; photos: number; screens: number; delivery: boolean }, language: PageLanguage): { label: string; ok: boolean }[] {
+  const w = wordsOf(language), of = (t: BlockType) => blocks.find((b) => b.type === t && !b.hidden), more = of("more"), has = (title: string) => !!more && filled(more).some((i) => i.title === title);
+  const ready = (t: BlockType) => { const b = of(t); return !!b && !isEmpty(b); };
+  return [
+    { label: "Problem and solution", ok: ready("compare") }, { label: "The demonstration", ok: ready("show") }, { label: "Guarantee", ok: s.guarantees > 0 }, { label: "Size and care", ok: has(w.features) }, { label: "What is in the parcel", ok: has(w.box) },
+    { label: "Real questions", ok: !!more && filled(more).some((i) => i.title !== w.features && i.title !== w.box) }, { label: "At least 3 photos", ok: s.photos >= 3 }, { label: "5 screens at most", ok: s.screens <= 5.05 },
+  ];
+}
+/** What to fold or take out first when the page is too long. */
+export const heaviest = (sizes: Partial<Record<BlockType, number>>) => (Object.entries(sizes) as [BlockType, number][]).filter(([t]) => !["hero", "form", "offers"].includes(t)).sort((a, b) => (Number(!!BLOCKS.find((k) => k.type === b[0])?.optional) - Number(!!BLOCKS.find((k) => k.type === a[0])?.optional)) || b[1] - a[1])[0]?.[0];
 
 /** Why the page cannot go online yet. The database applies the same rules. */
 export function landingProblems(blocks: Block[], state: { storeId: string | null; shop: Pick<Storefront, "status"> | null; onSale: boolean }): string[] {

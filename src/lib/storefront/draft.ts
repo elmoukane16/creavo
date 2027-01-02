@@ -21,3 +21,7 @@ export function copyOf(page: LandingPage): LandingPage {
   const id = crypto.randomUUID();
   return { ...page, id, slug: `${page.slug.replace(/-[0-9a-f]{5}$/, "").slice(0, 70).replace(/-+$/, "")}-${id.slice(0, 5)}`, status: "draft", publishedAt: null };
 }
+
+const filesOf = (page: LandingPage): string[] => [...Object.values(page.cutouts ?? {}), ...(page.blocks ?? []).flatMap((b) => [b.photo, ...(b.items ?? []).map((i) => i.photo)])].filter((x): x is string => !!x && x.includes("/landing/"));
+/** Pictures that go away with a page: its own, unless a copy of the page still shows them. */
+export const filesToRemove = (page: LandingPage, others: LandingPage[]): string[] => { const used = new Set(others.filter((o) => o.id !== page.id).flatMap(filesOf)); return [...new Set(filesOf(page))].filter((f) => !used.has(f)); };

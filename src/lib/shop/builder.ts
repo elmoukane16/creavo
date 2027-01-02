@@ -6,6 +6,7 @@ import { whatsappLink } from "../crm/summary.ts";
 import type { PageLanguage } from "../storefront/types";
 import { isReadableAccent } from "./colors.ts";
 import { currencyOf, languageOf } from "../currency.ts";
+import type { Guarantee } from "../landing/words";
 import type { Pricing } from "../pricing/engine.ts";
 import type { ThemeId } from "../themes/registry.ts";
 import { SHOP_SECTIONS, type Fade, type ShopLayout, type ShopSection, type Slide } from "./types.ts";
@@ -14,7 +15,7 @@ export interface Storefront {
   storeId: string; slug: string; status: "draft" | "published"; publishedAt: string | null; language: PageLanguage;
   tagline: string; about: string; accent: string; layout: ShopLayout; sections: ShopSection[];
   logoPath: string; coverPath: string; phone: string; whatsapp: string; deliveryNote: string; returnsNote: string;
-  theme: ThemeId | ""; slides: Slide[]; deliveryFee: number | null;
+  theme: ThemeId | ""; slides: Slide[]; deliveryFee: number | null; guarantee: Guarantee;
 }
 
 /** Public photo copies: small for lists, large for the product page. */
@@ -32,7 +33,7 @@ export const newStorefront = (store: Store): Storefront => {
   return {
     storeId: store.id, slug: slug.length < 3 ? `shop-${store.id.slice(0, 5)}` : slug, status: "draft", publishedAt: null, language: store.country && currencyOf(store.country) ? languageOf(store.country) : "fr",
     tagline: "", about: "", accent: "#b8470f", layout: "classic", sections: SHOP_SECTIONS.map((s) => s.id),
-    logoPath: "", coverPath: "", phone: "", whatsapp: "", deliveryNote: "", returnsNote: "", theme: "", slides: [], deliveryFee: null,
+    logoPath: "", coverPath: "", phone: "", whatsapp: "", deliveryNote: "", returnsNote: "", theme: "", slides: [], deliveryFee: null, guarantee: { cod: true },
   };
 };
 
