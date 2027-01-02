@@ -10,17 +10,18 @@ import { useT } from "@/lib/i18n/use-t";
 import { useLanguage } from "@/lib/language";
 import { askSheets, sheetLink } from "@/lib/sheets/client";
 import { markDraft, saveDraft, type SheetDraft } from "@/lib/sheets/draft";
-import { spreadsheetId } from "@/lib/sheets/format";
+import { columnsProblem, spreadsheetId, startColumns, type Column } from "@/lib/sheets/format";
 import { sheetError, type SheetConnection, type SheetTab } from "@/lib/sheets/types";
 import { cn } from "@/lib/utils";
+import { ColumnPicker, ColumnPreview } from "./column-picker";
 
 const NONE = "none";
-const STEPS = ["Store", "Share", "Link and tab", "Test"];
+const STEPS = ["Store", "Share", "Link and tab", "Columns", "Test"];
 
-/** Store, share, link and tab, test. Changing a connection goes through the same four steps, already filled in. */
-export function SheetSteps({ owner, draft, connection, storeId, stores, connections, orders, onDone }: {
+/** Store, share, link and tab, columns, test. Changing a connection goes through the same steps, already filled in. */
+export function SheetSteps({ owner, draft, connection, storeId, stores, connections, orders, onDone, onWide }: {
   owner: string; /** Where they were before the phone closed the app. */ draft?: SheetDraft | null;
-  connection: SheetConnection | null; storeId?: string; stores: Store[]; connections: SheetConnection[]; orders: Order[]; onDone: () => void;
+  connection: SheetConnection | null; storeId?: string; stores: Store[]; connections: SheetConnection[]; orders: Order[]; onDone: () => void; /** The column lists need more room. */ onWide: (wide: boolean) => void;
 }) {
   const tr = useT();
   const language = useLanguage();
@@ -30,22 +31,27 @@ export function SheetSteps({ owner, draft, connection, storeId, stores, connecti
   const [email, setEmail] = React.useState<string | null | undefined>(undefined);
   const [link, setLink] = React.useState(draft?.link ?? (connection ? sheetLink(connection) : ""));
   const [code, setCode] = React.useState<string | null>(draft?.code ?? null);
-  const [found, setFound] = React.useState<{ title: string; tabs: SheetTab[] } | null>(draft?.found ?? null);
+  const [found, setFound] = React.useState<{ title: string; tabs: SheetTab[]; known: Record<string, Column[]> } | null>(draft?.found ?? null);
   const [tab, setTab] = React.useState(draft?.tab ?? "");
+  const [columns, setColumns] = React.useState<Column[]>(draft?.columns ?? connection?.columns ?? startColumns());
   const [made, setMade] = React.useState<string | null>(draft?.made ?? null);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
   React.useEffect(() => { askSheets<{ email: string | null }>("info").then((r) => setEmail(r.email), () => setEmail(null)); }, []);
-  React.useEffect(() => { saveDraft({ owner, connectionId: connection?.id ?? null, step, store, link, code, found, tab, made, leftAt: null }); }, [owner, connection, step, store, link, code, found, tab, made]);
+  React.useEffect(() => { saveDraft({ owner, connectionId: connection?.id ?? null, step, store, link, code, found, tab, columns, made, leftAt: null }); }, [owner, connection, step, store, link, code, found, tab, columns, made]);
   React.useEffect(() => {
     const seen = () => markDraft(document.visibilityState === "hidden" ? Date.now() : null);
     const gone = () => markDraft(Date.now());
     document.addEventListener("visibilitychange", seen); window.addEventListener("pagehide", gone);
     return () => { document.removeEventListener("visibilitychange", seen); window.removeEventListener("pagehide", gone); markDraft(null); };
   }, []);
+  React.useEffect(() => { onWide(step === 3); }, [step, onWide]);
   const chosen = store === NONE ? null : store;
   const old = orders.filter((o) => o.storeId === chosen).length;
+  /** A tab STORAVID already wrote in keeps its columns here; the "Columns" button changes them, with its warnings. */
+  const fixed = connection && connection.spreadsheetId === spreadsheetId(link) && String(connection.tabId) === tab ? connection.columns : found?.known[tab];
+  const others = connections.filter((c) => c.id !== connection?.id).map((c) => ({ id: c.id, name: [stores.find((s) => s.id === c.storeId)?.name ?? tr("No store"), c.title].filter(Boolean).join(" · "), columns: c.columns }));
   const go = (to: number) => { setError(null); setStep(to); };
 
   async function ask(work: () => Promise<void>) {
@@ -54,7 +60,7 @@ export function SheetSteps({ owner, draft, connection, storeId, stores, connecti
     setBusy(false);
   }
   const look = async () => {
-    const r = await askSheets<{ title: string; tabs: SheetTab[] }>("verify", { link });
+    const r = await askSheets<{ title: string; tabs: SheetTab[]; known: Record<string, Column[]> }>("verify", { link });
     setFound(r); setCode(null);
     const used = (id: number) => connections.some((c) => c.spreadsheetId === spreadsheetId(link) && c.tabId === id && c.id !== connection?.id);
     setTab(String((r.tabs.find((t) => t.id === connection?.tabId && connection.spreadsheetId === spreadsheetId(link)) ?? r.tabs.find((t) => !used(t.id)) ?? r.tabs[0])?.id ?? ""));
@@ -66,17 +72,18 @@ export function SheetSteps({ owner, draft, connection, storeId, stores, connecti
     const r = await askSheets<{ code?: string; owned?: boolean }>("start", { link });
     if (r.owned) await look(); else setCode(r.code ?? null);
   });
-  const test = () => ask(async () => { setMade((await askSheets<{ id: string }>("connect", { id: connection?.id, storeId: chosen, link, tabId: Number(tab), language })).id); });
+  const test = () => ask(async () => { setMade((await askSheets<{ id: string }>("connect", { id: connection?.id, storeId: chosen, link, tabId: Number(tab), language, columns: fixed ?? columns })).id); });
   const addOld = () => ask(async () => { await askSheets("backfill", { id: made }); onDone(); });
 
   return (
     <div>
-      <ol className="mb-6 grid grid-cols-4 gap-2" aria-label={tr("Steps")}>
+      <ol className="mb-6 grid grid-cols-5 gap-2" aria-label={tr("Steps")}>
         {STEPS.map((s, i) => (
           <li key={s} aria-current={i === step ? "step" : undefined} className={cn("border-t-2 pt-2 text-xs", i <= step ? "border-accent text-ink" : "border-line text-muted")}>
-            <span className="font-semibold">{i + 1}</span><span className={cn(i !== step && "max-sm:hidden")}> · {tr(s)}</span>
+            <span className="font-semibold">{i + 1}</span><span className="max-sm:hidden"> · {tr(s)}</span>
           </li>
         ))}
+        <li aria-hidden className="col-span-5 text-sm font-medium sm:hidden">{tr(STEPS[step])}</li>
       </ol>
 
       {step === 0 && (
@@ -125,7 +132,14 @@ export function SheetSteps({ owner, draft, connection, storeId, stores, connecti
         </div>
       )}
 
-      {step === 3 && (made ? (
+      {step === 3 && (fixed ? (
+        <div className="grid gap-4">
+          <Notice tone="info">{tr("This tab already has its columns. To change them, use the “Columns” button afterwards.")}</Notice>
+          <ColumnPreview columns={fixed} />
+        </div>
+      ) : <ColumnPicker value={columns} onChange={setColumns} others={others} />)}
+
+      {step === 4 && (made ? (
         <div className="grid gap-4">
           <Notice tone="success">{tr("It works. New orders will arrive in this Sheet on their own.")}</Notice>
           {old > 0 && <p className="text-sm">{old === 1 ? tr("This store already has 1 order. Add it to the Sheet too?") : tr("This store already has {n} orders. Add them to the Sheet too?", { n: old })}</p>}
@@ -135,11 +149,12 @@ export function SheetSteps({ owner, draft, connection, storeId, stores, connecti
       ))}
 
       {error && <Notice tone="danger" className="mt-4">{tr(error)}</Notice>}
-      <div className="mt-6 flex flex-wrap justify-end gap-2">
+      <div className={step === 3 ? "mt-5 sticky -bottom-5 z-10 -mx-5 flex flex-wrap justify-end gap-2 border-t border-line bg-surface px-5 py-4 sm:-bottom-6 sm:-mx-6 sm:px-6" : "mt-6 flex flex-wrap justify-end gap-2"}>
         {step > 0 && !made && <Button variant="outline" disabled={busy} onClick={() => go(step - 1)}>{tr("Back")}</Button>}
         {step < 2 && <Button disabled={step === 0 ? !store : !email} onClick={() => go(step + 1)}>{step === 1 ? tr("It is shared") : tr("Continue")}</Button>}
         {step === 2 && <Button disabled={busy || !link.trim()} onClick={() => void next()}>{busy ? tr("Checking…") : code && !found ? tr("Check the code") : tr("Continue")}</Button>}
-        {step === 3 && !made && <Button disabled={busy} onClick={() => void test()}>{busy ? tr("Checking…") : tr("Test the connection")}</Button>}
+        {step === 3 && <Button disabled={!fixed && columnsProblem(columns) !== null} onClick={() => go(4)}>{tr("Continue")}</Button>}
+        {step === 4 && !made && <Button disabled={busy} onClick={() => void test()}>{busy ? tr("Checking…") : tr("Test the connection")}</Button>}
         {made && old > 0 && <Button variant="outline" disabled={busy} onClick={onDone}>{tr("No, only new orders")}</Button>}
         {made && old > 0 && <Button disabled={busy} onClick={() => void addOld()}>{busy ? tr("Sending…") : tr("Add old orders")}</Button>}
         {made && old === 0 && <Button onClick={onDone}>{tr("Finish")}</Button>}

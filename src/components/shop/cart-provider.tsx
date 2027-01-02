@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { noteSource } from "@/lib/storefront/source";
 import { addToCart, cartKey, parseCart, setQuantity, type CartLine } from "@/lib/shop/cart";
 
 interface CartValue {
@@ -19,6 +20,8 @@ const CartContext = React.createContext<CartValue | null>(null);
 
 export function CartProvider({ slug, children }: { slug: string; children: React.ReactNode }) {
   const key = cartKey(slug);
+  // The ad this buyer came from, noted on whichever page of the shop they open first.
+  React.useEffect(() => noteSource(`s-${slug}`), [slug]);
   const [lines, setLines] = React.useState<CartLine[] | null>(null);
   const [kept, setKept] = React.useState(true);
 

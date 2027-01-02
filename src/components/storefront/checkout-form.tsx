@@ -5,6 +5,7 @@ import { useHydrated } from "@/lib/use-hydrated";
 import { CheckCircle2, Minus, Plus } from "lucide-react";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { labels } from "@/lib/storefront/labels";
+import { forgetSource, noteSource, readSource } from "@/lib/storefront/source";
 import { formatPrice } from "@/lib/storefront/price";
 import type { PageLanguage } from "@/lib/storefront/types";
 import { browserClient } from "@/lib/supabase/client";
@@ -27,6 +28,9 @@ export function CheckoutForm({ slug, price, currency, language, token = "", prev
   const [done, setDone] = React.useState<{ reference: string; total: number; currency: string } | null>(null);
   // One id per visit, so a double tap or a retry after a lost reply cannot order twice.
   const request = React.useRef("");
+  // The ad this buyer came from, noted now because the address may have lost it by the time they order.
+  const place = `p-${slug}`;
+  React.useEffect(() => { if (!preview) noteSource(place); }, [place, preview]);
   // The form is much taller than the thank-you message, so bring the message to the buyer.
   const thanks = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => {
@@ -43,14 +47,17 @@ export function CheckoutForm({ slug, price, currency, language, token = "", prev
     setSending(true);
     setError("");
     request.current ||= crypto.randomUUID();
+    const source = readSource(place);
     const { data: result, error: failure } = await browserClient().rpc("place_cod_order", {
       p_slug: slug, p_name: text("name"), p_phone: text("phone"), p_city: text("city"), p_address: text("address"),
       p_quantity: quantity, p_note: text("note"), p_request: request.current, p_token: token,
       p_trap: text("website"), // a field people never see; the database refuses any order that fills it
+      ...(source && { p_source: source }),
     });
     setSending(false);
     const refused = failure?.message ?? (result as { error?: string } | null)?.error;
     if (refused) return setError(t.errors[refused as keyof typeof t.errors] ?? t.errors.other);
+    forgetSource(place);
     setDone(result as { reference: string; total: number; currency: string });
   }
 

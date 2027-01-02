@@ -2,7 +2,7 @@
  * BY HAND ONLY, with a person: STORAVID's access to a real test Sheet is taken away, then given back.
  *   GOOGLE_SERVICE_ACCOUNT_FILE=... node tests/real/google-access.mjs <link>      It waits for each of the two actions.
  */
-import { spreadsheetId } from "../../src/lib/sheets/format.ts";
+import { spreadsheetId, startColumns } from "../../src/lib/sheets/format.ts";
 import { SHEET_ERRORS } from "../../src/lib/sheets/types.ts";
 import { connectSheet, proveSheet, startProof, syncSheet } from "../../src/lib/server/sheets.ts";
 import { addSheetForTest, readTab, writeCells } from "./by-hand.mjs";
@@ -18,7 +18,7 @@ const due = () => sql("update sheet_jobs set next_at = now(), tries = 0");
 
 const tab = await addSheetForTest(sheet, `Test accès ${Date.now().toString(36).slice(-4).toUpperCase()}`);
 const { code } = await startProof(config, OWNER.id, sheet); await writeCells(sheet, tab.title, [{ cells: "C4", values: [[code]] }]);
-await proveSheet(config, OWNER.id, sheet); const id = await connectSheet(config, OWNER.id, { id: null, storeId: store, sheet, tabId: tab.sheetId, language: "fr" });
+await proveSheet(config, OWNER.id, sheet); const id = await connectSheet(config, OWNER.id, { id: null, storeId: store, sheet, tabId: tab.sheetId, language: "fr", columns: startColumns() });
 const first = await order("ACCES-1"); await syncSheet(config, id); check("connected, first order in the tab", (await readTab(sheet, tab.sheetId)).rows.length === 2, tab.title);
 
 say("WAITING: take STORAVID's access away");
@@ -34,5 +34,5 @@ while (refused && Date.now() < until) { await sleep(10_000); refused = await rea
 if (refused) { say("nobody gave the access back"); process.exit(1); }
 for (let i = 0; i < 6 && (await waiting()); i++) { await due(); await syncSheet(config, id); if (await waiting()) await sleep(10_000); }
 const rows = (await readTab(sheet, tab.sheetId)).rows.slice(1);
-check("access back: everything that waited arrives, once, and the changed order is on its own line", rows.map((r) => r[1]).join() === "ACCES-1,ACCES-2,ACCES-3" && rows[0][11] === "Confirmée" && rows[1][11] === "En attente" && (await state()).state === "connected", `${rows.map((r) => `${r[1]} ${r[11]}`).join(", ")} ${(await state()).error}`);
+check("access back: everything that waited arrives, once, and the changed order is on its own line", rows.map((r) => r[0]).join() === "ACCES-1,ACCES-2,ACCES-3" && rows[0][13] === "Confirmée" && rows[1][13] === "En attente" && (await state()).state === "connected", `${rows.map((r) => `${r[0]} ${r[13]}`).join(", ")} ${(await state()).error}`);
 say(bad ? "FAILED" : "DONE"); await supabase.stop(); process.exit(bad ? 1 : 0);

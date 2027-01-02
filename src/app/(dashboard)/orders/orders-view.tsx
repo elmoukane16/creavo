@@ -79,13 +79,13 @@ export function OrdersView() {
       void markOrdersSeen(o.id).then(async () => { window.dispatchEvent(new Event(ORDERS_CHANGED_EVENT)); await refresh(); }).catch(() => {});
     }
   }, [refresh]);
-  // A notification links to /orders?order=<number>.
+  // A notification links to /orders?order=<number>, and a Google Sheet to /orders?order=<id>.
   const wanted = params.get("order");
   const followed = React.useRef<string | null>(null);
   React.useEffect(() => {
     if (!wanted) { followed.current = null; return; }
     if (followed.current === wanted) return;
-    const found = orders?.find((o) => o.reference === wanted);
+    const found = orders?.find((o) => o.reference === wanted || o.id === wanted);
     if (found) { followed.current = wanted; open(found); }
   }, [wanted, orders, open]);
   // It may have arrived after this list was loaded.

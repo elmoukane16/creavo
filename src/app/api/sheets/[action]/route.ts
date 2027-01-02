@@ -3,9 +3,9 @@ import { NextResponse } from "next/server";
 import { googleEmail, SheetError } from "@/lib/server/google";
 import { pushConfig } from "@/lib/server/push";
 import { getSession } from "@/lib/server/session";
-import { changeSheet, connectSheet, ownConnection, proveSheet, startProof, syncSheet, testSheet } from "@/lib/server/sheets";
+import { changeColumns, changeSheet, connectSheet, ownConnection, proveSheet, startProof, syncSheet, testSheet } from "@/lib/server/sheets";
 import { supabaseConfig } from "@/lib/server/supabase";
-import { spreadsheetId } from "@/lib/sheets/format";
+import { readColumns, spreadsheetId } from "@/lib/sheets/format";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -47,13 +47,22 @@ export async function POST(req: Request, { params }: { params: Promise<{ action:
       const storeId = body.storeId == null ? null : String(body.storeId);
       const tabId = Number(body.tabId);
       if ((storeId !== null && !UUID.test(storeId)) || !Number.isSafeInteger(tabId) || (body.id != null && !id)) return fail("not_found", 400);
-      return NextResponse.json({ id: await connectSheet(config, owner, { id, storeId, sheet, tabId, language: body.language === "en" ? "en" : "fr" }) });
+      const columns = readColumns(body.columns);
+      if (!columns) return fail("columns_wrong", 400);
+      return NextResponse.json({ id: await connectSheet(config, owner, { id, storeId, sheet, tabId, columns, language: body.language === "en" ? "en" : "fr" }) });
     }
     if (!id) return fail("not_found", 400);
     if (action === "test") {
       await testSheet(config, owner, await ownConnection(config, owner, id));
       await syncSheet(config, id);
       return NextResponse.json({});
+    }
+    if (action === "columns") {
+      const columns = readColumns(body.columns);
+      if (!columns) return fail("columns_wrong", 400);
+      const { count } = await changeColumns(config, owner, id, columns, body.how === "update" ? "update" : "tab");
+      await syncSheet(config, id);
+      return NextResponse.json({ count });
     }
     if (["pause", "resume", "retry", "backfill", "disconnect"].includes(action)) {
       const { count } = await changeSheet(config, owner, id, action);

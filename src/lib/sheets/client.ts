@@ -15,7 +15,7 @@ function fail(error: { code?: string }): never {
 
 /** The merchant's own connections: Row Level Security limits both lists to the signed-in account. */
 export async function listConnections(): Promise<SheetConnection[]> {
-  const { data, error } = await db().from("sheet_connections").select("id,store_id,spreadsheet_id,title,tab_id,tab_name,language,state,error,last_synced_at,created_at").order("created_at");
+  const { data, error } = await db().from("sheet_connections").select("id,store_id,spreadsheet_id,title,tab_id,tab_name,language,columns,state,error,last_synced_at,created_at").order("created_at");
   if (error) fail(error);
   return data.map((r) => fromRow<SheetConnection>(r));
 }

@@ -8,6 +8,7 @@ import { shopLabels } from "@/lib/shop/labels";
 import { labels } from "@/lib/storefront/labels";
 import { formatPrice } from "@/lib/storefront/price";
 import type { PageLanguage } from "@/lib/storefront/types";
+import { forgetSource, readSource } from "@/lib/storefront/source";
 import { browserClient } from "@/lib/supabase/client";
 import { CartNotices, EmptyCart } from "./cart-view";
 import { shopButton } from "./shop-home";
@@ -38,17 +39,20 @@ export function ShopCheckout({ shop, currency, language, token }: { shop: string
     setSending(true);
     setError("");
     request.current ||= crypto.randomUUID();
+    const source = readSource(`s-${shop}`);
     try {
       const { data: result, error: failure } = await browserClient().rpc("place_store_order", {
         p_slug: shop, p_lines: priced.items.map((i) => ({ id: i.product.id, quantity: i.quantity })), p_total: priced.total,
         p_name: text("name"), p_phone: text("phone"), p_city: text("city"), p_address: text("address"), p_note: text("note"),
         p_request: request.current, p_token: token,
         p_trap: text("website"), // a field people never see; the database refuses any order that fills it
+        ...(source && { p_source: source }),
       });
       const answer = result as Answer | null;
       if (failure || !answer) setError(f.errors.other);
       else if (!("error" in answer)) {
         setDone(answer);
+        forgetSource(`s-${shop}`);
         clear();
       } else if (answer.error === "price_changed" || answer.error === "unavailable") {
         // A removed product is named in a notice; a new price on what is left is said here.

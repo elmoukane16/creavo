@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { AlertTriangle, ExternalLink, FileSpreadsheet, Pause, Pencil, Play, Plug, Plus, RefreshCw, Unplug } from "lucide-react";
+import { AlertTriangle, Columns3, ExternalLink, FileSpreadsheet, Pause, Pencil, Play, Plug, Plus, RefreshCw, Unplug } from "lucide-react";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -19,6 +19,7 @@ import { useLanguage } from "@/lib/language";
 import { accountId, askSheets, listConnections, listWaiting, sheetLink } from "@/lib/sheets/client";
 import { clearDraft, readDraft, type SheetDraft } from "@/lib/sheets/draft";
 import { sheetError, type SheetConnection } from "@/lib/sheets/types";
+import { ColumnsForm } from "./columns-form";
 import { SheetSteps } from "./sheet-steps";
 
 const STATE = { connected: "Connected", error: "Error", paused: "On pause" } as const;
@@ -34,6 +35,9 @@ export function SheetsView() {
   const [open, setOpen] = React.useState<{ connection: SheetConnection | null; storeId?: string; draft?: SheetDraft } | null>(null);
   const [owner, setOwner] = React.useState<string | null>(null);
   React.useEffect(() => { void accountId().then(setOwner); }, []);
+  const [wide, setWide] = React.useState(false);
+  const [choosing, setChoosing] = React.useState<SheetConnection | null>(null);
+  const closeColumns = React.useCallback(() => setChoosing(null), []);
   const [leaving, setLeaving] = React.useState<SheetConnection | null>(null);
   const [busy, setBusy] = React.useState<string | null>(null);
   const [said, setSaid] = React.useState<{ tone: "success" | "danger" | "info"; text: string } | null>(null);
@@ -116,6 +120,7 @@ export function SheetsView() {
                     {c.state === "paused"
                       ? <Button variant="outline" size="sm" disabled={working} onClick={() => void run(c, "resume", "Orders are sent again.")}><Play /> {tr("Resume")}</Button>
                       : <Button variant="outline" size="sm" disabled={working} onClick={() => void run(c, "pause", "Sending is on pause. New orders wait, and go when you resume.", "info")}><Pause /> {tr("Pause")}</Button>}
+                    <Button variant="outline" size="sm" disabled={working} onClick={() => { setSaid(null); setChoosing(c); }}><Columns3 /> {tr("Columns")}</Button>
                     <Button variant="outline" size="sm" disabled={working} onClick={() => { setSaid(null); setOpen({ connection: c }); }}><Pencil /> {tr("Edit")}</Button>
                     <Button variant="ghost" size="sm" disabled={working} onClick={() => setLeaving(c)}><Unplug /> {tr("Disconnect")}</Button>
                   </div>
@@ -125,8 +130,12 @@ export function SheetsView() {
           })}
         </ul>
       )}
-      <Dialog open={open !== null} sheet title={open?.connection ? tr("Edit this connection") : tr("Add a Sheet")} onClose={close}>
-        {open && owner && <SheetSteps key={open.connection?.id ?? "new"} owner={owner} draft={open.draft} connection={open.connection} storeId={open.storeId} stores={stores ?? []} connections={connections ?? []} orders={orders ?? []} onDone={close} />}
+      <Dialog open={open !== null} sheet wide={wide} title={open?.connection ? tr("Edit this connection") : tr("Add a Sheet")} onClose={close}>
+        {open && owner && <SheetSteps key={open.connection?.id ?? "new"} owner={owner} draft={open.draft} connection={open.connection} storeId={open.storeId} stores={stores ?? []} connections={connections ?? []} orders={orders ?? []} onDone={close} onWide={setWide} />}
+      </Dialog>
+      <Dialog open={choosing !== null} sheet wide title={tr("Columns of “{x}”", { x: choosing?.title })} onClose={closeColumns}>
+        {choosing && <ColumnsForm key={choosing.id} connection={choosing} onCancel={closeColumns} onDone={(text) => { setChoosing(null); setSaid({ tone: "success", text }); void reload(); }}
+          others={(connections ?? []).filter((c) => c.id !== choosing.id).map((c) => ({ id: c.id, name: `${storeName(c)} · ${c.title}`, columns: c.columns }))} />}
       </Dialog>
       <ConfirmDialog
         open={leaving !== null} title={tr("Disconnect this Sheet?")} confirmLabel="Disconnect"

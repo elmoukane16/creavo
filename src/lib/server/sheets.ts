@@ -1,7 +1,7 @@
 /** Server only: connects a merchant's Sheet and writes their orders in it. The database decides which order goes where. */
-import { FIELD, HEADERS, orderRow, readTitles, safeText, statusWord, type SheetLanguage, type SheetOrder } from "../sheets/format.ts";
+import { orderRow, readTitles, safeText, statusWord, type Column, type FieldKey, type SheetLanguage, type SheetOrder } from "../sheets/format.ts";
 import { translate } from "../i18n/translate.ts";
-import { addColumns, addRows, clearCells, openSheet, readAreas, readTab, SheetError, styleHeader, writeCells, type Cell, type Tab, type Write } from "./google.ts";
+import { addRows, changeTab, clearCells, freezeTitles, openSheet, readAreas, readTab, SheetError, titleSteps, writeCells, type Cell, type Tab, type Write } from "./google.ts";
 import type { SupabaseConfig } from "./supabase.ts";
 
 type Answer = { error?: string; [key: string]: unknown };
@@ -21,7 +21,9 @@ async function must(config: SupabaseConfig, name: string, args: object) {
   return answer;
 }
 
-const width = HEADERS.fr.length;
+/** Kept as text in the Sheet: no digit is lost if the merchant types in them. */
+const TEXT: FieldKey[] = ["order_id", "phone", "local_phone", "product_sku"];
+const titlesAt = (columns: Column[], places: number[]) => columns.map((c, i) => ({ at: places[i], title: c.title, text: TEXT.includes(c.key) }));
 /** 1 is A, 26 is Z, 27 is AA. */
 const letter = (n: number): string => (n > 26 ? letter(Math.floor((n - 1) / 26)) : "") + String.fromCharCode(65 + ((n - 1) % 26));
 /** The whole tab: every line with everything the merchant put in it. */
@@ -34,17 +36,18 @@ export const startProof = (config: SupabaseConfig, owner: string, sheet: string)
  * Looks for the account's own code in the Sheet. Until it is found, nothing about the Sheet is told: not its name, not its tabs,
  * because the address may belong to somebody else.
  */
-export async function proveSheet(config: SupabaseConfig, owner: string, sheet: string): Promise<{ title: string; tabs: Tab[] }> {
+export async function proveSheet(config: SupabaseConfig, owner: string, sheet: string): Promise<{ title: string; tabs: Tab[]; known: Record<string, Column[]> }> {
   const proof = await must(config, "sheet_proof", { p_owner: owner, p_sheet: sheet });
   const open = await openSheet(sheet);
-  if (proof.owned) return open;
+  const withColumns = async () => ({ ...open, known: await rpc<Record<string, Column[]>>(config, "sheet_known_layouts", { p_owner: owner, p_sheet: sheet }) });
+  if (proof.owned) return withColumns();
   const tabs = open.tabs.slice(0, 40);
   const areas = await readAreas(sheet, tabs.map((t) => ({ tab: t.name, cells: `A1:${letter(Math.min(t.columns, 26))}${Math.min(t.rows, 500)}` })));
   const found = areas.flatMap((rows, i) => rows.flatMap((r, y) => r.flatMap((c, x) => (String(c).trim() === proof.code ? [{ tab: tabs[i].name, cell: `${letter(x + 1)}${y + 1}` }] : []))));
   if (!found.length) throw new SheetError("code_missing");
   await clearCells(sheet, found); // also shows that STORAVID is allowed to write
   await must(config, "sheet_claim", { p_owner: owner, p_sheet: sheet });
-  return open;
+  return withColumns();
 }
 
 /** The tab by its number, which stays the same when the merchant renames it. */
@@ -56,33 +59,97 @@ async function findTab(sheet: string, tabId: number) {
 }
 
 /** Writes the titles in an empty tab. A tab with anything else in it is refused and left as it is. */
-async function prepareTab(sheet: string, tab: Tab, language: SheetLanguage): Promise<SheetLanguage> {
-  const [rows] = await readAreas(sheet, [all(tab)]);
-  const already = readTitles(rows[0]);
-  if (already) { await checkWriting(sheet, tab.name, already); return already.language; }
+async function prepareTab(sheet: string, tab: Tab, columns: Column[]) {
+  const { rows } = await readTab(sheet, tab.id);
+  const places = readTitles(rows[0], columns);
+  if (places) return checkWriting(sheet, tab.name, columns, places);
   if (rows.some((r) => r.some((c) => String(c).trim() !== ""))) throw new SheetError("tab_not_empty");
-  if (tab.columns < width) await addColumns(sheet, tab.id, width - tab.columns);
-  await writeCells(sheet, tab.name, [{ cells: `A1:${letter(width)}1`, values: [HEADERS[language]] }]);
-  await styleHeader(sheet, tab.id, width, [FIELD.number, FIELD.phone]);
-  return language;
+  await changeTab(sheet, [
+    ...(tab.columns < columns.length ? [{ appendDimension: { sheetId: tab.id, dimension: "COLUMNS", length: columns.length - tab.columns } }] : []),
+    ...titleSteps(tab.id, titlesAt(columns, columns.map((_, i) => i))), freezeTitles(tab.id),
+  ]);
 }
-/** Writes the first title over itself: changes nothing, and fails when STORAVID may only read. */
-const checkWriting = (sheet: string, tab: string, { language, columns }: { language: SheetLanguage; columns: number[] }) =>
-  writeCells(sheet, tab, [{ cells: `${letter(columns[0] + 1)}1`, values: [[HEADERS[language][0]]] }]);
+/** Writes one title over itself: changes nothing, and fails when STORAVID may only read. */
+const checkWriting = (sheet: string, tab: string, columns: Column[], places: number[]) => writeCells(sheet, tab, [{ cells: `${letter(places[0] + 1)}1`, values: [[columns[0].title]] }]);
 
-export async function connectSheet(config: SupabaseConfig, owner: string, o: { id: string | null; storeId: string | null; sheet: string; tabId: number; language: SheetLanguage }) {
+export async function connectSheet(config: SupabaseConfig, owner: string, o: { id: string | null; storeId: string | null; sheet: string; tabId: number; language: SheetLanguage; columns: Column[] }) {
   // Asked first, so nothing is ever read or written in a Sheet this account did not prove.
   const proof = await must(config, "sheet_proof", { p_owner: owner, p_sheet: o.sheet });
   if (!proof.owned) throw new SheetError("not_proven");
-  const save = (language: SheetLanguage, title: string, name: string, onlyCheck = false) => must(config, "sheet_connect", { p_owner: owner, p_id: o.id, p_store: o.storeId, p_sheet: o.sheet, p_title: title, p_tab: o.tabId, p_tab_name: name, p_language: language, p_only_check: onlyCheck });
-  await save(o.language, "", "", true);
+  const save = (title: string, name: string, onlyCheck = false) => must(config, "sheet_connect", { p_owner: owner, p_id: o.id, p_store: o.storeId, p_sheet: o.sheet, p_title: title, p_tab: o.tabId, p_tab_name: name, p_language: o.language, p_columns: o.columns, p_only_check: onlyCheck });
+  await save("", "", true);
   const { title, tab } = await findTab(o.sheet, o.tabId);
-  const language = await prepareTab(o.sheet, tab, o.language);
-  return (await save(language, title, tab.name)).id as string;
+  await prepareTab(o.sheet, tab, o.columns);
+  return (await save(title, tab.name)).id as string;
+}
+
+/**
+ * New columns for a Sheet in use. "tab": a fresh tab gets them, and the old one stays as it is. "update": the same tab is
+ * rearranged by moving whole columns, so nothing the merchant wrote is lost. Columns that are taken out stay in the Sheet, without
+ * new values. Either way every order the tab had is written again afterwards.
+ */
+export async function changeColumns(config: SupabaseConfig, owner: string, id: string, columns: Column[], how: "tab" | "update") {
+  let held: Answer = {};
+  for (let i = 0; ; i++) { // an order may be on its way at this moment
+    held = await rpc(config, "sheet_hold", { p_owner: owner, p_id: id });
+    if (held.error !== "sheet_busy" || i === 8) break;
+    await pause(1000);
+  }
+  if (held.error) throw new SheetError(held.error);
+  const { lease, spreadsheetId, tabId, tabName, columns: before, retired } = held as unknown as { lease: string; spreadsheetId: string; tabId: number; tabName: string; columns: Column[]; retired: Column[] };
+  try {
+    const target = how === "tab" ? await newTab(spreadsheetId, tabName, columns) : { id: Number(tabId), name: await rearrange(spreadsheetId, Number(tabId), before, columns, retired) };
+    return await must(config, "sheet_columns", { p_id: id, p_lease: lease, p_tab: target.id, p_tab_name: target.name, p_columns: columns });
+  } catch (e) {
+    await rpc(config, "sheet_release", { p_id: id, p_lease: lease });
+    throw e;
+  }
+}
+
+async function newTab(sheet: string, like: string, columns: Column[]) {
+  const names = new Set((await openSheet(sheet)).tabs.map((t) => t.name.toLowerCase())), base = like.replace(/ \(\d+\)$/, "").slice(0, 90);
+  let n = 2; while (names.has(`${base} (${n})`.toLowerCase())) n++;
+  // Its number is chosen here, so making the tab and writing its titles is one single step for Google.
+  const id = 1 + Math.floor(Math.random() * 2_000_000_000), name = `${base} (${n})`;
+  await changeTab(sheet, [{ addSheet: { properties: { sheetId: id, title: name, gridProperties: { rowCount: 1000, columnCount: Math.max(26, columns.length) } } } }, ...titleSteps(id, titlesAt(columns, columns.map((_, i) => i))), freezeTitles(id)]);
+  return { id, name };
+}
+
+async function rearrange(sheet: string, tabId: number, before: Column[], after: Column[], retired: Column[]) {
+  const { name, rows } = await readTab(sheet, tabId);
+  const shown = (rows[0] ?? []).map((c) => String(c ?? "").trim()), titles = after.map((c) => c.title);
+  /** The place of a column of ours, by the title it has now or, after a save that was cut off, the one it was about to get. */
+  const places = new Map<string, number>();
+  for (const c of before) {
+    const now = after.find((a) => a.key === c.key)?.title, at = [c.title, now].map((t) => (t && shown.indexOf(t) === shown.lastIndexOf(t) ? shown.indexOf(t) : -1)).find((i) => i >= 0);
+    if (at === undefined) throw new SheetError("headers_changed");
+    places.set(c.key, at);
+  }
+  // Taken out earlier and wanted again: its old column is used, with everything still in it.
+  for (const c of after) { const old = !places.has(c.key) && retired.find((r) => r.key === c.key), at = old ? shown.indexOf(old.title) : -1; if (at >= 0 && ![...places.values()].includes(at)) places.set(c.key, at); }
+  const ours = new Map([...places].map(([key, at]) => [at, key])), wanted = new Set<string>(after.map((c) => c.key));
+  const width = Math.max(shown.length, ...rows.map((r) => r.length));
+  const now = Array.from({ length: width }, (_, i) => (ours.has(i) && wanted.has(ours.get(i)!) ? ours.get(i)! : `#${i}`));
+  // A title may not be the same as the one of a column that stays, whether the merchant's own or one taken out just now.
+  if (now.some((c, i) => c.startsWith("#") && titles.includes(shown[i] ?? ""))) throw new SheetError("title_taken");
+  // The merchant's own columns keep their place; ours fill the places ours had, and new ones come after the last of them.
+  const queue = after.map((c) => c.key as string), slots = now.filter((c) => !c.startsWith("#")).length;
+  let used = 0; const goal: string[] = [];
+  for (const c of now) { if (c.startsWith("#")) { goal.push(c); continue; } goal.push(queue[used++]); if (used === slots) goal.push(...queue.slice(slots)); }
+  if (!slots) goal.push(...queue);
+  const steps: Record<string, unknown>[] = [], current = [...now];
+  goal.forEach((c, i) => {
+    const range = (at: number) => ({ sheetId: tabId, dimension: "COLUMNS", startIndex: at, endIndex: at + 1 }), from = current.indexOf(c);
+    if (from === i) return;
+    if (from < 0) { steps.push({ insertDimension: { range: range(i), inheritFromBefore: false } }); current.splice(i, 0, c); return; }
+    steps.push({ moveDimension: { source: range(from), destinationIndex: i } }); current.splice(i, 0, ...current.splice(from, 1));
+  });
+  await changeTab(sheet, [...steps, ...titleSteps(tabId, titlesAt(after, after.map((c) => goal.indexOf(c.key)))), freezeTitles(tabId)]);
+  return name;
 }
 
 interface Job { id: number; version: number; action: "write" | "moved" | "deleted"; orderId: string; number: string | null; order?: SheetOrder }
-interface Work { id: string; lease: string; spreadsheetId: string; tabId: number; jobs: Job[] }
+interface Work { id: string; lease: string; spreadsheetId: string; tabId: number; columns: Column[]; language: SheetLanguage; jobs: Job[] }
 
 const same = (a: Cell[] = [], b: Cell[] = []) => { const n = Math.max(a.length, b.length); for (let i = 0; i < n; i++) if (String(a[i] ?? "") !== String(b[i] ?? "")) return false; return true; };
 
@@ -102,26 +169,26 @@ async function writeJobs(work: Work, touched: Set<string>) {
   do {
     const tab = await readTab(work.spreadsheetId, work.tabId), { rows } = tab;
     name = tab.name;
-    const titles = readTitles(rows[0]);
-    if (!titles) throw new SheetError("headers_changed");
-    const { language, columns } = titles, last = Math.max(...columns) + 1, numberAt = columns[FIELD.number];
+    const { columns, language } = work, places = readTitles(rows[0], columns);
+    if (!places) throw new SheetError("headers_changed");
+    const last = Math.max(...places) + 1, numberAt = places[columns.findIndex((c) => c.key === "order_id")];
     const numberOf = (row: Cell[] | undefined) => String(row?.[numberAt] ?? "").trim();
     const lines = new Map<string, number>();
     rows.forEach((r, i) => { const n = numberOf(r); if (i > 0 && n && !lines.has(n)) lines.set(n, i); });
-    /** The thirteen cells at their places; every other column is left alone. */
-    const spread = (cells: Write[]) => { const row: Write[] = Array(last).fill(null); columns.forEach((c, i) => { row[c] = cells[i]; }); return row; };
+    /** The cells of one order at their places; every other column is left alone. */
+    const spread = (cells: Write[]) => { const row: Write[] = Array(last).fill(null); places.forEach((at, i) => { row[at] = cells[i]; }); return row; };
     const line = (i: number) => `A${i + 1}:${letter(last)}${i + 1}`;
     const changes: { job: Job; number: string; at: number; values: Write[] }[] = [], added: Write[][] = [];
     for (const job of todo) {
       const number = safeText(job.number ?? ""), at = lines.get(number);
       if (job.action !== "write" || !job.order) {
-        if (at) changes.push({ job, number, at, values: spread(HEADERS.fr.map((_, i) => (i === FIELD.status ? statusWord(job.action, language) : null))) });
+        if (at) changes.push({ job, number, at, values: spread(columns.map((c) => (c.key === "status" ? statusWord(job.action, language) : null))) });
         continue;
       }
-      const cells: Write[] = orderRow(job.number!, job.order, language, (country) => translate(language, country));
+      const cells: Write[] = orderRow(columns, job.number!, job.order, language, (country) => translate(language, country));
       if (!at) { added.push(spread(cells)); continue; }
-      cells[FIELD.number] = null;
-      if (cells[FIELD.note] === "") cells[FIELD.note] = null; // the merchant's own words stay when STORAVID has nothing to put there
+      // The merchant's own words in the note stay when STORAVID has nothing to put there.
+      columns.forEach((c, i) => { if (c.key === "order_id" || (c.key === "note" && cells[i] === "")) cells[i] = null; });
       changes.push({ job, number, at, values: spread(cells) });
     }
     todo = [];
@@ -175,15 +242,15 @@ export async function syncSheet(config: SupabaseConfig, id: string | null = null
 }
 
 /** "Test": opens the Sheet and the tab, checks the titles and that writing is allowed. Adds no line. */
-export async function testSheet(config: SupabaseConfig, owner: string, c: { id: string; spreadsheetId: string; tabId: number }) {
+export async function testSheet(config: SupabaseConfig, owner: string, c: { id: string; spreadsheetId: string; tabId: number; columns: Column[] }) {
   let error = "", title = "", name = "";
   try {
     const found = await findTab(c.spreadsheetId, c.tabId);
     title = found.title; name = found.tab.name;
     const [[first]] = await readAreas(c.spreadsheetId, [titleLine(found.tab)]);
-    const titles = readTitles(first);
-    if (!titles) throw new SheetError("headers_changed");
-    await checkWriting(c.spreadsheetId, name, titles);
+    const places = readTitles(first, c.columns);
+    if (!places) throw new SheetError("headers_changed");
+    await checkWriting(c.spreadsheetId, name, c.columns, places);
   } catch (e) { error = e instanceof SheetError ? e.code : "google_down"; }
   await rpc(config, "sheet_tested", { p_owner: owner, p_id: c.id, p_error: error, p_title: title, p_tab_name: name });
   if (error) throw new SheetError(error);
@@ -191,12 +258,12 @@ export async function testSheet(config: SupabaseConfig, owner: string, c: { id: 
 
 /** The connection, only if it belongs to this account. */
 export async function ownConnection(config: SupabaseConfig, owner: string, id: string) {
-  const res = await fetch(`${config.url}/rest/v1/sheet_connections?select=id,spreadsheet_id,tab_id&id=eq.${encodeURIComponent(id)}&owner_id=eq.${encodeURIComponent(owner)}`, {
+  const res = await fetch(`${config.url}/rest/v1/sheet_connections?select=id,spreadsheet_id,tab_id,columns&id=eq.${encodeURIComponent(id)}&owner_id=eq.${encodeURIComponent(owner)}`, {
     cache: "no-store", headers: { apikey: config.serviceKey, Authorization: `Bearer ${config.serviceKey}` },
   });
-  const row = res.ok ? ((await res.json()) as { id: string; spreadsheet_id: string; tab_id: number }[])[0] : undefined;
+  const row = res.ok ? ((await res.json()) as { id: string; spreadsheet_id: string; tab_id: number; columns: Column[] }[])[0] : undefined;
   if (!row) throw new SheetError("not_found");
-  return { id: row.id, spreadsheetId: row.spreadsheet_id, tabId: Number(row.tab_id) };
+  return { id: row.id, spreadsheetId: row.spreadsheet_id, tabId: Number(row.tab_id), columns: row.columns };
 }
 
 export const changeSheet = (config: SupabaseConfig, owner: string, id: string, action: string) => must(config, "sheet_change", { p_owner: owner, p_id: id, p_action: action });

@@ -15,6 +15,29 @@ const CODES: Record<string, { iso: string; code: string; dropZero?: boolean }> =
 
 export const PHONE_COUNTRIES = Object.keys(CODES).sort((a, b) => a.localeCompare(b));
 
+/** How many digits a complete number has inside each country, without the leading 0 that is dropped abroad. */
+const LENGTHS: Record<string, number[]> = {
+  CI: [10], SN: [9], ML: [8], GN: [9], TD: [8], CM: [9], ZM: [9], TZ: [9], CD: [9], ZW: [9], NG: [10], MA: [9], DZ: [9], TN: [8], EG: [10],
+  FR: [9], ES: [9], DE: [10, 11], GB: [10], US: [10], CA: [10], SA: [9], AE: [9],
+};
+/** Two letters, as in SN or CI. Empty for a country STORAVID does not know. */
+export const countryCode = (country: string) => (Object.hasOwn(CODES, country) ? CODES[country].iso : "");
+
+/** A complete number split into its calling code and the rest, or null when digits are missing, too many, or the country is unknown. */
+export function splitPhone(phone: string, country: string): { code: string; rest: string; dropZero: boolean } | null {
+  const typed = phone.trim(), digits = phoneKey(typed).replace(/^00/, ""), abroad = /^(\+|00)/.test(typed);
+  const fits = (c: (typeof CODES)[string], rest: string) => LENGTHS[c.iso].includes(rest.length);
+  const from = (c: (typeof CODES)[string] | undefined, withCode: boolean) => {
+    if (!c || (withCode && !digits.startsWith(c.code))) return null;
+    let rest = withCode ? digits.slice(c.code.length) : digits;
+    if (c.dropZero) rest = rest.replace(/^0/, "");
+    return fits(c, rest) ? { code: c.code, rest, dropZero: Boolean(c.dropZero) } : null;
+  };
+  const own = Object.hasOwn(CODES, country) ? CODES[country] : undefined;
+  if (abroad) return from(own, true) ?? Object.values(CODES).map((c) => from(c, true)).find(Boolean) ?? null;
+  return from(own, false) ?? from(own, true);
+}
+
 /** The countries with their names in the merchant's language, in that language's order. */
 export function phoneCountries(locale: "en-US" | "fr-FR") {
   const names = new Intl.DisplayNames(locale, { type: "region" });

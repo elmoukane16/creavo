@@ -1,3 +1,4 @@
+import type { Column } from "./format.ts";
 import type { SheetTab } from "./types.ts";
 
 /**
@@ -6,7 +7,7 @@ import type { SheetTab } from "./types.ts";
  */
 export interface SheetDraft {
   owner: string; connectionId: string | null; step: number; store: string; link: string; code: string | null;
-  found: { title: string; tabs: SheetTab[] } | null; tab: string; made: string | null;
+  found: { title: string; tabs: SheetTab[]; known: Record<string, Column[]> } | null; columns: Column[]; tab: string; made: string | null;
   /** When the app was left with the window open; null while it is on screen. */
   leftAt: number | null; savedAt: number;
 }

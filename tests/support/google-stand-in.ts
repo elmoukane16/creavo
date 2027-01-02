@@ -97,11 +97,23 @@ export async function startGoogle(port = 0) {
         a.tab.cells.splice(end, 0, ...body.values.map((r: Cell[]) => r.map((v) => typed(v ?? "", url.searchParams.get("valueInputOption")!))));
         a.tab.rows += body.values.length;
       } else if (what === ":batchUpdate") {
+        // All or nothing, like the real one: the work is done on a copy.
+        const tabs = structuredClone(sheet.tabs), tab = (tid: number) => { const t = tabs.find((x) => x.id === tid); if (!t) throw new Error("No grid with id"); return t; };
+        const replies: object[] = [];
         for (const q of body.requests) {
-          const tab = (tid: number) => sheet.tabs.find((t) => t.id === tid)!;
-          if (q.appendDimension) tab(q.appendDimension.sheetId).columns += q.appendDimension.length;
-          if (q.repeatCell?.cell.userEnteredFormat.numberFormat?.type === "TEXT") (tab(q.repeatCell.range.sheetId).text ??= []).push(q.repeatCell.range.startColumnIndex);
+          let reply: object = {};
+          if (q.addSheet) { const p = q.addSheet.properties; if (tabs.some((t) => t.title === p.title || t.id === p.sheetId)) throw new Error("already exists"); tabs.push({ ...newTab(p.sheetId, p.title), columns: p.gridProperties.columnCount }); reply = { addSheet: { properties: p } }; }
+          else if (q.appendDimension) tab(q.appendDimension.sheetId).columns += q.appendDimension.length;
+          else if (q.insertDimension) { const { sheetId, startIndex: i } = q.insertDimension.range, t = tab(sheetId); t.columns++; t.cells.forEach((r) => { if (r) { while (r.length < i) r.push(""); r.splice(i, 0, ""); } }); }
+          else if (q.moveDimension) { const { source: { sheetId, startIndex: from }, destinationIndex: to } = q.moveDimension, t = tab(sheetId); t.cells.forEach((r) => { if (r) { while (r.length <= Math.max(from, to)) r.push(""); const [c] = r.splice(from, 1); r.splice(to > from ? to - 1 : to, 0, c ?? ""); } }); }
+          else if (q.updateCells) { const { sheetId, startColumnIndex: x, startRowIndex: y } = q.updateCells.range, t = tab(sheetId); if (x >= t.columns) throw new Error("exceeds grid limits"); const row = (t.cells[y] ??= []); while (row.length < x) row.push(""); row[x] = q.updateCells.rows[0].values[0].userEnteredValue.stringValue; }
+          else if (q.repeatCell) { if (q.repeatCell.cell.userEnteredFormat.numberFormat?.type === "TEXT") (tab(q.repeatCell.range.sheetId).text ??= []).push(q.repeatCell.range.startColumnIndex); }
+          else if (!q.updateSheetProperties) throw new Error(`Unknown request ${Object.keys(q)}`);
+          replies.push(reply);
         }
+        // The same objects as before, so a test that holds a tab sees the change.
+        tabs.forEach((t, i) => { if (sheet.tabs[i]) Object.assign(sheet.tabs[i], t); else sheet.tabs.push(t); });
+        answer = { replies };
       } else return send(404, {});
       if (google.mode === "lost" && writes) return void req.socket.destroy();
       send(200, answer);

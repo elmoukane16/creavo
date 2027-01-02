@@ -49,7 +49,7 @@ async function token() {
   return access_token;
 }
 
-async function sheets<T>(path: string, body?: unknown, reading = body === undefined): Promise<T> {
+async function sheets<T>(path: string, body?: unknown, reading = body === undefined, refused = "tab_missing"): Promise<T> {
   const res = await ask(`https://sheets.googleapis.com/v4/spreadsheets/${path}`, {
     method: body === undefined ? "GET" : "POST",
     headers: { Authorization: `Bearer ${await token()}`, ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
@@ -64,7 +64,7 @@ async function sheets<T>(path: string, body?: unknown, reading = body === undefi
     if (/SERVICE_DISABLED|accessNotConfigured/.test(reason)) throw new SheetError("key_refused");
     throw new SheetError(reading ? "no_access" : "not_editor");
   }
-  if (res.status === 404 || res.status === 400) throw new SheetError(res.status === 404 ? "no_access" : "tab_missing");
+  if (res.status === 404 || res.status === 400) throw new SheetError(res.status === 404 ? "no_access" : refused);
   throw new SheetError("google_down");
 }
 
@@ -100,10 +100,6 @@ export async function readTab(id: string, tabId: number): Promise<{ name: string
   return { name: name.startsWith("'") ? name.slice(1, -1).replace(/''/g, "'") : name, rows: found.values ?? [] };
 }
 
-/** Google refuses an address outside the tab, so a tab made smaller by its owner gets the missing columns first. */
-export const addColumns = (id: string, tabId: number, count: number) =>
-  sheets(`${id}:batchUpdate`, { requests: [{ appendDimension: { sheetId: tabId, dimension: "COLUMNS", length: count } }] });
-
 /**
  * RAW: Google keeps every text exactly as it is and never reads it as a formula, a date or a number.
  * The answer holds each written line as it was at that very moment, with the cells that were left alone.
@@ -122,12 +118,14 @@ export const addRows = (id: string, tab: string, width: string, values: Write[][
 export const clearCells = (id: string, cells: { tab: string; cell: string }[]) =>
   sheets(`${id}/values:batchClear`, { ranges: cells.map((c) => at(c.tab, c.cell)) });
 
-/** A new tab: bold titles that stay in view, and order numbers and phones kept as text. */
-export const styleHeader = (id: string, tabId: number, width: number, textColumns: number[]) =>
-  sheets(`${id}:batchUpdate`, {
-    requests: [
-      { repeatCell: { range: { sheetId: tabId, startRowIndex: 0, endRowIndex: 1, startColumnIndex: 0, endColumnIndex: width }, cell: { userEnteredFormat: { textFormat: { bold: true } } }, fields: "userEnteredFormat.textFormat.bold" } },
-      { updateSheetProperties: { properties: { sheetId: tabId, gridProperties: { frozenRowCount: 1 } }, fields: "gridProperties.frozenRowCount" } },
-      ...textColumns.map((c) => ({ repeatCell: { range: { sheetId: tabId, startColumnIndex: c, endColumnIndex: c + 1 }, cell: { userEnteredFormat: { numberFormat: { type: "TEXT" } } }, fields: "userEnteredFormat.numberFormat" } })),
-    ],
-  });
+type Step = Record<string, unknown>;
+/** Changes to the tab itself, all together or not at all. */
+export const changeTab = (id: string, requests: Step[]) => sheets<{ replies: { addSheet?: { properties: { sheetId: number; title: string } } }[] }>(`${id}:batchUpdate`, { requests }, false, "layout_refused");
+
+/** Steps that write a bold title, and keep codes and phone numbers as text in the lines below. */
+export const titleSteps = (tabId: number, titles: { at: number; title: string; text: boolean }[]): Step[] => titles.flatMap(({ at, title, text }) => [
+  { updateCells: { range: { sheetId: tabId, startRowIndex: 0, endRowIndex: 1, startColumnIndex: at, endColumnIndex: at + 1 }, rows: [{ values: [{ userEnteredValue: { stringValue: title }, userEnteredFormat: { textFormat: { bold: true } } }] }], fields: "userEnteredValue,userEnteredFormat.textFormat.bold" } },
+  ...(text ? [{ repeatCell: { range: { sheetId: tabId, startRowIndex: 1, startColumnIndex: at, endColumnIndex: at + 1 }, cell: { userEnteredFormat: { numberFormat: { type: "TEXT" } } }, fields: "userEnteredFormat.numberFormat" } }] : []),
+]);
+/** The titles stay in view. */
+export const freezeTitles = (tabId: number): Step => ({ updateSheetProperties: { properties: { sheetId: tabId, gridProperties: { frozenRowCount: 1 } }, fields: "gridProperties.frozenRowCount" } });
