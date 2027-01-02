@@ -26,7 +26,7 @@ const app = spawn(process.execPath, ["node_modules/next/dist/bin/next", process.
   env: {
     ...process.env, NEXT_PUBLIC_SUPABASE_URL: supabase.url, NEXT_PUBLIC_SUPABASE_ANON_KEY: ANON_KEY, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "",
     SUPABASE_SERVICE_ROLE_KEY: SERVICE_KEY, OWNER_USER_ID: OWNER.id,
-    GEMINI_API_KEY: ai ? "local-stand-in" : "", NODE_OPTIONS: `${process.argv.includes("--real-google") ? "" : `--import ${googleFetch}`}${ai ? ` --import ${standIn}` : ""}`,
+    GEMINI_API_KEY: ai ? "local-stand-in" : "", PEXELS_API_KEY: ai ? "local-stand-in" : "", PIXABAY_API_KEY: ai ? "local-stand-in" : "", GROQ_API_KEY: "", NODE_OPTIONS: `${process.argv.includes("--real-google") ? "" : `--import ${googleFetch}`}${ai ? ` --import ${standIn}` : ""}`,
     ...(process.argv.includes("--real-google") ? { GOOGLE_SERVICE_ACCOUNT_JSON: "" } : { GOOGLE_STAND_IN: google.url, GOOGLE_SERVICE_ACCOUNT_JSON: google.key }),
   },
 });

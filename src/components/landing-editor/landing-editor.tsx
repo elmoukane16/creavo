@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowDown, ArrowUp, Check, Eye, EyeOff, ImagePlus, MessageCircleQuestion, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Eye, EyeOff, ImagePlus, MessageCircleQuestion, Plus, RefreshCw, Sparkles, Trash2 } from "lucide-react";
 import { useT } from "@/lib/i18n/use-t";
 import { useLanguage } from "@/lib/language";
 import { Landing } from "@/components/themes/landing/landing";
@@ -133,7 +133,7 @@ function Reading({ pageId }: { pageId: string }) {
 }
 
 /** The blocks of a landing page beside its live preview. Saving and publishing stay with the page around it. */
-export function LandingEditor({ page, state, change }: { page: LandingPage; state: ShopProductState; change: (patch: Partial<LandingPage>) => void }) {
+export function LandingEditor({ page, state, dirty, change }: { page: LandingPage; /** With changes that are not saved yet. */ dirty: boolean; state: ShopProductState; change: (patch: Partial<LandingPage>) => void }) {
   const tr = useT(), language = useLanguage();
   const [view, setView] = React.useState<"phone" | "computer">("phone");
   const [adding, setAdding] = React.useState("");
@@ -173,7 +173,8 @@ export function LandingEditor({ page, state, change }: { page: LandingPage; stat
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
         <div className="min-w-0 space-y-4">
           <Card className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="font-semibold">{tr("Write the page by talking")}</h2><p className="mt-1 text-sm text-muted">{tr("Six questions, as on the phone. Your words stay yours, and nothing is invented.")}</p></div><Button type="button" className="shrink-0" onClick={() => setAsking(true)}><MessageCircleQuestion /> {tr("Answer the questions")}</Button></Card>
-          <Button type="button" variant="outline" size="sm" onClick={() => setAll(true)}><RefreshCw /> {tr("Generate the whole page again")}</Button>
+          <div className="flex flex-wrap gap-2">{dirty ? <p className="self-center text-sm text-muted">{tr("Save your changes first, then ask the AI.")}</p> : <Button asChild variant="outline" size="sm"><Link href={`/landing-pages/generate?product=${product.id}&page=${page.id}`}><Sparkles /> {tr("Let the AI propose")}</Link></Button>}
+          <Button type="button" variant="outline" size="sm" onClick={() => setAll(true)}><RefreshCw /> {tr("Generate the whole page again")}</Button></div>
           <ConfirmDialog open={all} title={tr("Generate the whole page again?")} description={tr("Every text goes back to what the product says, and the words you wrote are removed. Photos and colours stay. Nothing is online until you save.")} confirmLabel="Generate again" onCancel={() => setAll(false)} onConfirm={() => { setAll(false); setBlocks(fresh.map((f) => { const now = blocks.find((x) => x.type === f.type); return now ? rewritten(now, f) : f; })); }} />
           <Guide open={asking} start={answersOf(blocks, page.language)} onClose={() => setAsking(false)} onDone={(a) => { setBlocks(withAnswers(blocks, a, page.language)); setAsking(false); }} />
           <Card className="grid gap-4 p-5 sm:grid-cols-2">

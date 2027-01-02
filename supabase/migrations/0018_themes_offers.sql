@@ -732,6 +732,27 @@ alter table public.landing_pages add column if not exists share_title text not n
 -- One of the product's photos, by its id. Empty means the first one.
 alter table public.landing_pages add column if not exists share_photo text not null default '' check (char_length(share_photo) <= 80);
 
+-- What the AI proposed for this page, kept so it is never asked twice, and where its stock photos come from. Buyers never receive either.
+alter table public.landing_pages add column if not exists proposal jsonb check (proposal is null or (jsonb_typeof(proposal) = 'object' and length(proposal::text) <= 20000));
+alter table public.landing_pages add column if not exists credits jsonb not null default '{}' check (jsonb_typeof(credits) = 'object' and length(credits::text) <= 8000);
+-- Searches in the free photo libraries, kept 24 hours as they ask. Only the server reads and writes them.
+create table if not exists public.photo_searches (
+  query text not null check (char_length(query) between 2 and 60),
+  page integer not null check (page between 1 and 5),
+  results jsonb not null,
+  fetched_at timestamptz not null default now(),
+  primary key (query, page)
+);
+alter table public.photo_searches enable row level security;
+revoke all on public.photo_searches from anon, authenticated;
+grant all on public.photo_searches to service_role;
+create or replace function public.keep_photo_search(p_query text, p_page integer, p_results jsonb) returns void language sql set search_path = public as $$
+  delete from public.photo_searches where fetched_at < now() - interval '24 hours';
+  insert into public.photo_searches (query, page, results) values (p_query, p_page, p_results) on conflict (query, page) do update set results = excluded.results, fetched_at = now();
+$$;
+revoke all on function public.keep_photo_search(text, integer, jsonb) from public, anon, authenticated;
+grant execute on function public.keep_photo_search(text, integer, jsonb) to service_role;
+
 create or replace function public.check_landing() returns trigger language plpgsql set search_path = public as $$
 begin
   if exists (select 1 from jsonb_each_text(new.cutouts) c where c.value !~ '^[0-9a-f-]{36}/[A-Za-z0-9/_.-]{1,200}$') then raise exception 'bad_picture'; end if;

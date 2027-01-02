@@ -57,7 +57,9 @@ export function creditStore(config: SupabaseConfig): CreditStore {
     },
     async usedToday(userId, feature) {
       const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-      const rows = await rest<unknown[]>(config, `ai_usage?select=id&limit=100&user_id=eq.${encodeURIComponent(userId)}&feature=eq.${feature}&created_at=gte.${encodeURIComponent(since)}`);
+      const rows = await rest<{ status: string }[]>(config, `ai_usage?select=id,status&limit=100&user_id=eq.${encodeURIComponent(userId)}&feature=eq.${feature}&created_at=gte.${encodeURIComponent(since)}`);
+      // A page the AI failed to write costs the merchant nothing. Ten failures in a day do stop the calls: the free quota is everyone's.
+      if (feature === "landing-writing") { const failed = rows.filter((r) => r.status === "failed").length; return failed >= 10 ? rows.length : rows.length - failed; }
       return rows.length;
     },
   };

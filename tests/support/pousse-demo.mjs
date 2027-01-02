@@ -56,6 +56,9 @@ const pricing = { [SERUM]: { rounding: 100, cost: 3500, other: 6500, variants: r
 for (const [n, pid] of [SERUM, GEL, CREAM, SUN, MILK].entries()) must(await db.from("store_products").upsert({ store_id: STORE, product_id: pid, position: n, media: media.get(pid), pricing: pricing[pid] ?? {}, featured: n < 2 }, { onConflict: "store_id,product_id" }));
 must(await db.from("storefronts").upsert({ ...front, status: "published" }, { onConflict: "store_id" }));
 const item = (title, text, more = {}) => ({ title, text, ...more });
+// Three more products for the landing generator: one photo and no description, and two that make the simulated AI fail.
+const extra = [[40, "Crème de nuit", "creme", ""], [41, "Lait PANNE", "lait", "Hydrate tout le corps."], [42, "Gel LIMITE", "gel", "Nettoie en douceur."]];
+for (const [n, name, file, description] of extra) { await product(id(n), name, `essai-${n}`, "Beauty & Personal Care", 9000, [file], { description }); must(await db.from("store_products").upsert({ store_id: STORE, product_id: id(n), position: n, visible: false, media: media.get(id(n)) }, { onConflict: "store_id,product_id" })); }
 // The colours and the cut-out are made as in the merchant's browser.
 const { detectColor, paletteOf } = await import("../../src/lib/landing/palette.ts");
 const { cutOut } = await import("../../src/lib/landing/cutout.ts");

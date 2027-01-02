@@ -13,6 +13,7 @@ export const FEATURE_PRICES = {
   "copy": { credits: 2, perSecond: false },
   "product-description": { credits: 2, perSecond: false },
   "product-analysis": { credits: 0, perSecond: false }, // runs on a free tier; limited per day instead
+  "landing-writing": { credits: 0, perSecond: false }, // one call for a whole page, on a free tier
   "landing-page": { credits: 5, perSecond: false },
   "ugc-script": { credits: 2, perSecond: false },
   "ugc-video": { credits: 4, perSecond: true },
@@ -22,7 +23,7 @@ export const FEATURE_PRICES = {
 export type AiFeature = keyof typeof FEATURE_PRICES;
 
 /** Uses per account in 24 hours, for features that cost no credits but share one free quota. The owner is exempt. */
-export const DAILY_LIMITS: Partial<Record<AiFeature, number>> = { "product-analysis": 15 };
+export const DAILY_LIMITS: Partial<Record<AiFeature, number>> = { "product-analysis": 15, "landing-writing": 8 };
 
 /** Thrown by a provider that knows why it failed, so the merchant gets that reason instead of a general one. */
 export class ProviderProblem extends Error {
@@ -99,7 +100,7 @@ export async function runAiFeature<T>(options: {
 
   const limit = DAILY_LIMITS[feature];
   if (!unlimited && limit !== undefined && (await store.usedToday(session.userId, feature)) >= limit) {
-    return { ok: false, status: 429, error: "daily_limit", message: `You have used all ${limit} free AI analyses for today. You can fill in the details by hand.` };
+    return { ok: false, status: 429, error: "daily_limit", message: feature === "landing-writing" ? `You have used your ${limit} AI pages for today.` : `You have used all ${limit} free AI analyses for today. You can fill in the details by hand.` };
   }
 
   if (!unlimited && charged > 0 && !(await store.spend(session.userId, charged))) {

@@ -56,7 +56,8 @@ export function Landing({ page, token = "", preview }: { page: PublicLanding; to
     return () => { watch.disconnect(); depth.disconnect(); window.removeEventListener("pagehide", leave); };
   }, [done, page.slug, page.blocks, preview]);
 
-  const openFrom = (key: string) => { pressed.current = key; setChanging(false); setOpen(true); if (!preview) note(page.slug, "opened", key); };
+  // Before the scripts arrive on a slow line, the same link simply goes down to the form in the page.
+  const openFrom = (key: string, e: React.MouseEvent) => { e.preventDefault(); pressed.current = key; setChanging(false); setOpen(true); if (!preview) note(page.slug, "opened", key); };
   const pic = (ref: string | undefined, size: "s" | "l" = "l", cut = false) => pictureOf(ref, page, size, cut);
   const money = (n: number) => formatPrice(n, shop.currency, page.language);
   const hero = page.blocks.find((b) => b.type === "hero");
@@ -70,7 +71,7 @@ export function Landing({ page, token = "", preview }: { page: PublicLanding; to
   // With the theme's colours, the top of the page takes the colour around the photo instead, so the photo has no visible border.
   const tint = !coloured && first?.fade && theme && !page.cutouts[main] ? safeTint(first.edge, theme) : undefined;
   const Big = ({ from, text }: { from: string; text?: string }) => p.soldOut ? null : (
-    <div data-order-target className="pt-6 text-center"><button type="button" onClick={() => openFrom(from)} className="t-btn min-h-15 w-full text-lg">{text || w.want}</button><p className="mt-2.5">{money(p.price)}, {w.pay}</p></div>
+    <div data-order-target className="pt-6 text-center"><a href="#order" role="button" onClick={(e) => openFrom(from, e)} className="t-btn min-h-15 w-full text-lg">{text || w.want}</a><p className="mt-2.5">{money(p.price)}, {w.pay}</p></div>
   );
   const photoClass = (ref: string) => (page.cutouts[ref] ? "object-contain" : photos[ref]?.fade && !coloured ? "object-cover t-melt-band" : "mx-auto max-w-[calc(100%-2rem)] rounded-3xl object-cover");
   const offer = <><VariantPicker p={p} /><QuantityPicker p={p} /></>;
@@ -95,7 +96,7 @@ export function Landing({ page, token = "", preview }: { page: PublicLanding; to
           <div className="min-h-0 flex-1 py-3 @3xl:col-start-2 @3xl:row-span-2 @3xl:row-start-1">{main && <img src={pic(main, "l", true)} alt={product.name} width={1080} height={1080} fetchPriority="high" className={cn("h-full w-full @3xl:aspect-square @3xl:h-auto", photoClass(main))} />}</div>
           <div data-order-target className="flex items-center justify-between gap-2 px-4 @3xl:col-start-1 @3xl:justify-start @3xl:gap-8 @3xl:self-start @3xl:px-0">
             <p className="leading-tight"><span className="block whitespace-nowrap text-[1.7rem] font-semibold tracking-tight">{money(p.price)}</span><span className="tracking-tight">{w.payLong}</span></p>
-            {p.soldOut ? <p className="font-semibold">{p.t.soldOut}</p> : <button type="button" onClick={() => openFrom("hero")} className="t-btn min-h-14 shrink-0 !px-5 text-lg">{b.button || w.order}</button>}
+            {p.soldOut ? <p className="font-semibold">{p.t.soldOut}</p> : <a href="#order" role="button" onClick={(e) => openFrom("hero", e)} className="t-btn min-h-14 shrink-0 !px-5 text-lg">{b.button || w.order}</a>}
           </div>
         </div>
         {reviews.rating && <p className="mx-4 mt-1 inline-flex items-center gap-2 rounded-full bg-white/75 px-4 py-2 font-medium @3xl:mx-0"><Star aria-hidden className="size-4 fill-current" />{reviews.rating.average.toLocaleString(page.language === "fr" ? "fr-FR" : "en-US")} / 5, {w.reviewCount(reviews.rating.count)}</p>}
@@ -139,7 +140,7 @@ export function Landing({ page, token = "", preview }: { page: PublicLanding; to
     form: (b) => {
       const list = promises(shop.guarantee, w);
       return (
-        <section data-order-target className="mx-auto w-full max-w-xl px-2 pt-6">
+        <section id="order" data-order-target className="mx-auto w-full max-w-xl px-2 pt-6">
           <div className="rounded-[2rem] bg-(image:--t-dark) p-2 text-white">
             {list.length > 0 && <ul className="space-y-2.5 px-4 pb-5 pt-5">{list.map((x) => <li key={x} className="flex items-start gap-3"><Check aria-hidden className="mt-0.5 size-5 shrink-0" strokeWidth={3} />{x}</li>)}</ul>}
             <div className="rounded-3xl bg-[var(--t-paper)] p-3.5 pt-5 text-[var(--ink)]"><h2 className="mb-4 text-center text-[1.35rem] font-semibold tracking-tight">{b.title || w.where}</h2>{p.soldOut ? <p className="pb-4 text-center font-semibold">{p.t.soldOut}</p> : form}</div>
@@ -169,7 +170,7 @@ export function Landing({ page, token = "", preview }: { page: PublicLanding; to
         <p className="font-semibold">{shop.name}</p>
         <ul className="flex flex-wrap justify-center gap-x-5">{wa && <li><a href={wa} target="_blank" rel="noopener noreferrer" className="t-link flex min-h-11 items-center">WhatsApp</a></li>}{papers.map(([title, text]) => <li key={title}><button type="button" onClick={() => setReading({ title, text })} className="t-link min-h-11">{title}</button></li>)}</ul>
       </footer>
-      {!p.soldOut && <div className={cn("t-bar", busy && "invisible")} inert={busy}><div><BarText p={p} /><button type="button" onClick={() => openFrom("bar")} className="t-btn">{p.t.order}</button></div></div>}
+      {!p.soldOut && <div className={cn("t-bar", busy && "invisible")} inert={busy}><div><BarText p={p} /><a href="#order" role="button" onClick={(e) => openFrom("bar", e)} className="t-btn">{p.t.order}</a></div></div>}
       <Panel open={open && !order.placed} onClose={() => setOpen(false)} label={w.panel} close={w.close}>
         <div className="mb-3 flex items-center gap-3 pr-12">
           {/* eslint-disable-next-line @next/next/no-img-element */}

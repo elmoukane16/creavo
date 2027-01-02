@@ -12,6 +12,8 @@ export function Panel({ open, onClose, label, close, children }: { open: boolean
   const [drag, setDrag] = React.useState(0);
   const start = React.useRef<number | null>(null);
   const shut = React.useRef(onClose);
+  /** One step is added to the history while the panel is open, so "back" closes it instead of leaving the page. */
+  const step = React.useRef({ added: false, open: false });
   React.useEffect(() => { shut.current = onClose; });
 
   React.useEffect(() => {
@@ -21,9 +23,10 @@ export function Panel({ open, onClose, label, close, children }: { open: boolean
     root.style.overflow = "hidden";
     setDrag(0);
     box.current?.focus({ preventScroll: true });
-    window.history.pushState(null, "", window.location.href);
-    let gone = false;
-    const onBack = () => { gone = true; shut.current(); };
+    const s = step.current;
+    s.open = true;
+    if (!s.added) { s.added = true; window.history.pushState(null, "", window.location.href); }
+    const onBack = () => { s.added = false; shut.current(); };
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") shut.current(); };
     const fit = () => { const el = box.current; if (!el || !view) return; el.style.bottom = `${Math.max(0, window.innerHeight - view.height - view.offsetTop)}px`; el.style.maxHeight = `${view.height - 12}px`; const field = document.activeElement; if (field instanceof HTMLInputElement && el.contains(field)) field.scrollIntoView({ block: "center" }); };
     fit();
@@ -31,7 +34,9 @@ export function Panel({ open, onClose, label, close, children }: { open: boolean
     return () => {
       window.removeEventListener("popstate", onBack); document.removeEventListener("keydown", onKey); view?.removeEventListener("resize", fit); view?.removeEventListener("scroll", fit);
       root.style.overflow = overflow;
-      if (!gone) window.history.back();
+      s.open = false;
+      // Decided a moment later: when the panel is only being redrawn, its step stays.
+      setTimeout(() => { if (!s.open && s.added) { s.added = false; window.history.back(); } });
       before?.focus({ preventScroll: true });
     };
   }, [open]);

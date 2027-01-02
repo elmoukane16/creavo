@@ -4,7 +4,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { standalone } from "@/lib/recovery";
 import { cookieOptions, supabaseEnabled, supabaseKey, supabaseUrl } from "@/lib/supabase/env";
 
-const PUBLIC = ["/sign-in", "/sign-up", "/forgot-password", "/privacy", "/terms", "/auth/", "/p/", "/s/"];
+const PUBLIC = ["/sign-in", "/sign-up", "/forgot-password", "/privacy", "/terms", "/auth/", "/p/", "/s/", "/r/"];
 /** Shorter than the way out on the phone, which then shows this answer instead of its own guess. */
 const SESSION_PATIENCE = 5000;
 /** Supabase could not be asked, which says nothing about the session. A refused session has its own errors. */

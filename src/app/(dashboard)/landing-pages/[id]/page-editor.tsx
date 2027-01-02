@@ -87,7 +87,7 @@ function NewPage({ start, onBack }: { start: LandingPage; onBack?: () => void })
       {error && <p role="alert" className="mb-4 rounded-field bg-danger-soft p-3 text-sm text-danger">{tr(error)}</p>}
       {notice && <p role="status" className="mb-4 rounded-field bg-cream p-3 text-sm">{tr(notice)}</p>}
       {published && <Card className="mb-6 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"><p className="min-w-0 truncate text-sm font-medium">{link}</p><div className="flex gap-2"><Button variant="outline" size="sm" onClick={() => void navigator.clipboard.writeText(link).then(() => setNotice("Link copied."))}><Copy /> {tr("Copy link")}</Button><Button asChild variant="outline" size="sm"><a href={`/p/${saved.slug}`} target="_blank" rel="noreferrer"><ExternalLink /> {tr("Open")}</a></Button></div></Card>}
-      <LandingEditor page={page} state={state} change={change} />
+      <LandingEditor page={page} state={state} dirty={dirty} change={change} />
       <div className="mt-6 flex flex-wrap gap-2">
         <Button variant="outline" disabled={busy || dirty} onClick={() => void run(async () => { const copy = copyOf(saved); await savePage(copy); router.push(`/landing-pages/${copy.id}`); })}><Copy /> {tr("Duplicate this page")}</Button>
         <Button variant="outline" disabled={busy} onClick={() => setConfirming(true)}><Trash2 /> {tr("Delete page")}</Button>

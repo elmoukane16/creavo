@@ -6,7 +6,7 @@ import { MAX_ANALYSIS_IMAGES } from "./request";
 const MAX_SIDE = 1024;
 
 /** A smaller JPEG copy for analysis. Redrawing also drops hidden data such as where the photo was taken. */
-async function toJpeg(image: ProductImage): Promise<string> {
+export async function toJpeg(image: Pick<ProductImage, "url" | "name">): Promise<string> {
   const img = new Image();
   img.src = image.url;
   await img.decode().catch(() => { throw new Error(`${image.name}: the photo could not be read.`); });

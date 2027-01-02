@@ -28,7 +28,8 @@ function problem(status: number, code = ""): ProviderProblem {
   return new ProviderProblem(502, "provider_error", "Google's AI did not answer. Try again, or fill in the details by hand.");
 }
 
-export async function analyzeProduct(key: string, images: string[], context: AnalysisContext): Promise<ProductProfile> {
+/** One request, one JSON answer. Nothing is kept for a later request. */
+export async function askGemini(key: string, prompt: string, images: string[], schema: object): Promise<string | null> {
   let res: Response;
   let reply: Reply | null;
   try {
@@ -38,8 +39,8 @@ export async function analyzeProduct(key: string, images: string[], context: Ana
       body: JSON.stringify({
         model: GEMINI_MODEL,
         store: false, // Google keeps no copy of the conversation for later requests.
-        input: [{ type: "text", text: buildPrompt(context) }, ...images.map((data) => ({ type: "image", data, mime_type: "image/jpeg" }))],
-        response_format: { type: "text", mime_type: "application/json", schema: PROFILE_SCHEMA },
+        input: [{ type: "text", text: prompt }, ...images.map((data) => ({ type: "image", data, mime_type: "image/jpeg" }))],
+        response_format: { type: "text", mime_type: "application/json", schema },
         generation_config: { thinking_level: "low" },
       }),
       cache: "no-store",
@@ -57,7 +58,12 @@ export async function analyzeProduct(key: string, images: string[], context: Ana
   }
   const text = (reply?.steps ?? []).filter((s) => s.type === "model_output").flatMap((s) => s.content ?? [])
     .filter((c) => c.type === "text").map((c) => c.text ?? "").join("");
-  const profile = reply?.status === "completed" ? parseProfile(text, context.notes) : null;
+  return reply?.status === "completed" ? text : null;
+}
+
+export async function analyzeProduct(key: string, images: string[], context: AnalysisContext): Promise<ProductProfile> {
+  const text = await askGemini(key, buildPrompt(context), images, PROFILE_SCHEMA);
+  const profile = text === null ? null : parseProfile(text, context.notes);
   if (!profile) throw new ProviderProblem(502, "unreadable", "The AI answer was incomplete. Try again, or fill in the details by hand.");
   return profile;
 }

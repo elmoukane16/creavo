@@ -12,85 +12,149 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { answersOf, clarity, landingProblems, withAnswers } from "@/lib/landing/blocks";
+import { allVariants } from "@/lib/products/variants-repository";
+import { askWriter, writerStatus, type WriterStatus } from "@/lib/landing/ask";
+import { answersOf, clarity, landingProblems, routineFrom, withAnswers, wouldLose } from "@/lib/landing/blocks";
 import { generateLanding, STEPS, type Step } from "@/lib/landing/generate";
 import { EXAMPLES, kindOf, promises, wordsOf } from "@/lib/landing/words";
-import { listPages, savePage } from "@/lib/storefront/repository";
+import { CONSENT_LABEL, CONSENT_VERSION } from "@/lib/launch/consent";
+import { productRepository } from "@/lib/products";
+import { formatPrice } from "@/lib/storefront/price";
+import { getPage, listPages, savePage } from "@/lib/storefront/repository";
 import type { LandingPage } from "@/lib/storefront/types";
 import { cn } from "@/lib/utils";
+import { Review } from "./review";
 
 const DONE: Record<Step, string> = { photos: "Photos placed", color: "Colour found: {x}", price: "Price and offers added", texts: "Texts written with your description", form: "Form connected" };
 const ASK = ["What annoys your customers, before having this product?", "What does this product change for them?", "What is in the parcel?"];
+const AGREED = "storavid-ai-consent";
+type Stage = "choose" | "making" | "questions" | "review" | "ready";
 
-/** Photo, colour, price, texts, form: a whole draft from one tap, three questions at most, then the merchant decides. */
-export function Generator({ productId, storeId }: { productId: string; storeId: string }) {
+/** The draft is made first, from the product alone. Then the merchant writes, or lets the AI propose; both end on the same page. */
+export function Generator({ productId, storeId, pageId = "" }: { productId: string; storeId: string; /** An existing page to go on with. */ pageId?: string }) {
   const tr = useT(), language = useLanguage();
   const [existing, setExisting] = React.useState<LandingPage[] | null>(null);
-  const [steps, setSteps] = React.useState<Partial<Record<Step, string>>>({});
+  const [stage, setStage] = React.useState<Stage>("choose");
+  const [steps, setSteps] = React.useState<Partial<Record<Step | "ai", string>>>({});
+  const [withAi, setWithAi] = React.useState(false);
   const [page, setPage] = React.useState<LandingPage | null>(null);
   const [asked, setAsked] = React.useState(0);
   const [answer, setAnswer] = React.useState("");
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState("");
-  const state = useShopProduct(productId, page?.storeId ?? null);
-  const started = React.useRef(false);
+  /** Said when the AI could not help: the page is there all the same. */
+  const [fallback, setFallback] = React.useState("");
+  const [status, setStatus] = React.useState<WriterStatus | null>(null);
+  const [agreed, setAgreed] = React.useState(false);
+  const product = page?.productId ?? productId;
+  const state = useShopProduct(product, page?.storeId ?? (storeId || null));
+  const lock = React.useRef(false);
+  const country = state.store?.country ?? "";
 
-  const start = React.useCallback(async () => {
-    if (started.current) return;
-    started.current = true;
-    setExisting([]); setError("");
-    try { setPage(await generateLanding(productId, storeId, (step, detail = "") => setSteps((s) => ({ ...s, [step]: detail })))); } catch (e) { started.current = false; setError(e instanceof Error ? e.message : "Could not create the page."); }
-  }, [productId, storeId]);
+  React.useEffect(() => { try { setAgreed(localStorage.getItem(AGREED) === CONSENT_VERSION); } catch { /* asked again */ } }, []);
+  React.useEffect(() => { if (state.loading) return; let open = true; void writerStatus(country).then((s) => { if (open) setStatus(s); }); return () => { open = false; }; }, [country, state.loading]);
   // A product that already has a page is never given another one in silence.
-  React.useEffect(() => { let open = true; listPages().then((all) => { if (!open) return; const own = all.filter((p) => p.productId === productId && p.template && (!storeId || p.storeId === storeId)); if (own.length) setExisting(own); else void start(); }, (e: Error) => { if (open) setError(e.message); }); return () => { open = false; }; }, [productId, storeId, start]);
+  React.useEffect(() => {
+    let open = true;
+    const fail = (e: Error) => { if (open) { setError(e.message); setExisting([]); } };
+    if (pageId) getPage(pageId).then((p) => { if (!open) return; setExisting([]); if (p?.template) { setPage(p); if (p.proposal) setStage("review"); } else setError("It may have been deleted."); }, fail);
+    else listPages().then((all) => { if (open) setExisting(all.filter((p) => p.productId === productId && p.template && (!storeId || p.storeId === storeId))); }, fail);
+    return () => { open = false; };
+  }, [productId, storeId, pageId]);
 
-  async function keep(next: LandingPage, then?: () => void) { setBusy(true); setError(""); try { await savePage(next); setPage(next); then?.(); } catch (e) { setError(e instanceof Error ? e.message : "Could not save the page."); } finally { setBusy(false); } }
-  function addAnswer() {
+  async function save(next: LandingPage) { await savePage(next); setPage(next); return next; }
+  const attempt = async (work: () => Promise<void>) => { setBusy(true); setError(""); try { await work(); } catch (e) { setError(e instanceof Error ? e.message : "Could not save the page."); } finally { setBusy(false); } };
+
+  async function start(ai: boolean) {
+    if (lock.current) return;
+    lock.current = true;
+    setWithAi(ai); setStage("making"); setError(""); setFallback("");
+    try {
+      const made = page ?? await generateLanding(productId, storeId, (step, detail = "") => setSteps((s) => ({ ...s, [step]: detail })));
+      setPage(made);
+      if (!ai) { setAsked(0); return setStage("questions"); }
+      try { localStorage.setItem(AGREED, CONSENT_VERSION); } catch { /* asked again next time */ }
+      const [own, variants] = await Promise.all([productRepository.list().then((l) => l.find((p) => p.id === made.productId)!), allVariants()]);
+      try {
+        const proposal = await askWriter(made, own, variants.get(own.id) ?? [], formatPrice(made.price, made.currency, made.language), country);
+        // Kept at once: coming back later never asks the AI again.
+        await save({ ...made, proposal });
+        setSteps((s) => ({ ...s, ai: "" }));
+        setStage("review");
+      } catch (e) { setFallback(e instanceof Error ? e.message : "The AI does not answer right now. Your page is made with our model sentences."); setAsked(0); setStage("questions"); }
+      void writerStatus(country).then(setStatus);
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not create the page."); } finally { lock.current = false; }
+  }
+  const addAnswer = () => attempt(async () => {
     if (!page || !answer.trim()) return;
     const a = answersOf(page.blocks!, page.language), t = answer.trim();
     const next = asked === 0 ? { ...a, problems: [t, a.problems[1]] as [string, string] } : asked === 1 ? { ...a, changes: [t, a.changes[1]] as [string, string] } : { ...a, box: t };
-    void keep({ ...page, blocks: withAnswers(page.blocks!, next, page.language) }, () => { setAnswer(""); setAsked(asked + 1); });
-  }
+    await save({ ...page, blocks: withAnswers(page.blocks!, next, page.language) });
+    setAnswer(""); step();
+  });
+  const step = () => { if (asked + 1 < ASK.length) setAsked(asked + 1); else setStage("ready"); };
+
   const name = state.product?.name ?? tr("Your page");
   const back = <Link href="/landing-pages" className="mb-3 inline-flex items-center gap-1 text-sm text-muted hover:text-ink pointer-coarse:min-h-11"><ArrowLeft className="size-4" /> {tr("All pages")}</Link>;
   const wrong = error && <p role="alert" className="mt-4 rounded-field bg-danger-soft p-3 text-sm text-danger">{tr(error)}</p>;
+  const title = (text: string, under?: string) => <><h1 className="text-3xl font-semibold tracking-tight">{text}</h1>{under && <p className="mt-1 text-muted">{under}</p>}</>;
+  const frame = (children: React.ReactNode) => <div className="mx-auto max-w-lg pb-10">{back}{children}</div>;
 
-  if (!existing && !error) return <div className="mx-auto max-w-lg"><Skeleton className="h-72" /></div>;
-  if (existing?.length) return (
-    <div className="mx-auto max-w-lg">{back}<h1 className="text-3xl font-semibold tracking-tight">{name}</h1>
-      <Card className="mt-5 p-5"><h2 className="font-semibold">{tr("This product already has a landing page")}</h2><ul className="mt-3 space-y-2">{existing.map((p) => <li key={p.id} className="flex items-center justify-between gap-3 text-sm"><span className="min-w-0 truncate">/p/{p.slug}</span><Button asChild size="sm"><Link href={`/landing-pages/${p.id}`}>{tr("Open")}</Link></Button></li>)}</ul><Button type="button" variant="outline" className="mt-4" onClick={() => void start()}>{tr("Create another version")}</Button><p className="mt-2 text-xs text-muted">{tr("The page you have stays as it is.")}</p></Card></div>
-  );
+  if (!existing || (pageId && !page && !error)) return <div className="mx-auto max-w-lg"><Skeleton className="h-72" /></div>;
+  if (existing.length > 0) return frame(<>{title(name)}
+    <Card className="mt-5 p-5"><h2 className="font-semibold">{tr("This product already has a landing page")}</h2><ul className="mt-3 space-y-2">{existing.map((p) => <li key={p.id} className="flex items-center justify-between gap-3 text-sm"><span className="min-w-0 truncate">/p/{p.slug}</span><Button asChild size="sm"><Link href={`/landing-pages/${p.id}`}>{tr("Open")}</Link></Button></li>)}</ul><Button type="button" variant="outline" className="mt-4" onClick={() => setExisting([])}>{tr("Create another version")}</Button><p className="mt-2 text-xs text-muted">{tr("The page you have stays as it is.")}</p></Card></>);
 
-  const count = STEPS.filter((s) => s in steps).length, ex = EXAMPLES[language][kindOf(state.product?.category ?? "")];
-  if (!page || asked < ASK.length) return (
-    <div className="mx-auto max-w-lg">{back}
-      <h1 className="text-3xl font-semibold tracking-tight">{name}</h1><p className="mt-1 text-muted">{page ? tr("Your draft is saved") : tr("Your page is being prepared")}</p>
-      <div role="progressbar" aria-valuemin={0} aria-valuemax={STEPS.length} aria-valuenow={count} aria-label={tr("Your page is being prepared")} className="mt-4 h-2 overflow-hidden rounded-full bg-cream"><div className="h-full rounded-full bg-accent bg-(image:--primary) transition-[width] duration-300" style={{ width: `${(count / STEPS.length) * 100}%` }} /></div>
-      <ul aria-live="polite" className="mt-6 space-y-4">{STEPS.map((s) => <li key={s} className={cn("flex items-center gap-3", !(s in steps) && "opacity-40")}>{s in steps ? <Check aria-hidden className="size-5 text-accent-ink" /> : <Loader2 aria-hidden className={cn("size-5", !error && STEPS.indexOf(s) === count && "animate-spin")} />}{s in steps ? tr(DONE[s], { x: tr(steps[s] ?? "") }) : tr(DONE[s], { x: "…" })}</li>)}</ul>
-      {wrong}{error && !page && <div className="mt-3 flex gap-2"><Button type="button" variant="outline" onClick={() => void start()}>{tr("Try again")}</Button><Button asChild variant="outline"><Link href={`/products/${productId}`}>{tr("Open the product")}</Link></Button></div>}
-      {page && (
+  if (stage === "choose") {
+    const open = !!status?.open && status.left !== 0;
+    return frame(<>{title(name, tr("How would you like to make the page?"))}{wrong}
+      <Card className={cn("mt-6 p-5", open && "border-accent")}><h2 className="text-lg font-semibold">{tr("With the AI")}</h2><p className="mt-1 text-muted">{tr("It writes the texts and looks for photos of the problem. You approve before anything is used.")}</p>
+        {status && !status.open && <p className="mt-3 text-sm text-accent-ink">{tr("The AI is not available for this shop. You can write the page yourself.")}</p>}
+        {status?.open && status.left === 0 && <p className="mt-3 text-sm text-accent-ink">{tr("You have used your AI pages for today. Come back tomorrow, or write it yourself.")}</p>}
+        {open && <><p className="mt-3 text-sm text-muted">{tr("The name, the description, the price, the variants and one photo of the product go to {x}, which may reuse them. Never a customer or an order.", { x: status!.service })}</p>{!agreed && <label className="mt-3 flex items-start gap-3 text-sm"><input type="checkbox" onChange={(e) => setAgreed(e.target.checked)} checked={agreed} className="mt-0.5 size-4 shrink-0 accent-[var(--color-accent)]" />{tr(CONSENT_LABEL)}</label>}</>}
+        <Button type="button" size="lg" className="mt-4 h-13 w-full text-base" disabled={!open || !agreed} onClick={() => void start(true)}>{!status && <Loader2 className="animate-spin" />}{tr("Generate with the AI")}</Button></Card>
+      <Card className="mt-4 p-5"><h2 className="text-lg font-semibold">{tr("Myself")}</h2><p className="mt-1 text-muted">{tr("You write your texts and add your photos. The page and the colour are already done.")}</p><Button type="button" variant="outline" size="lg" className="mt-4 h-13 w-full text-base" onClick={() => void start(false)}>{tr("Fill it in myself")}</Button></Card>
+      <p className="mt-5 text-muted">{tr("You can go from one to the other at any time.")}</p>
+      {open && status!.left !== null && <p className="mt-3 text-muted">{status!.left === 1 ? tr("1 AI page left today.") : tr("{n} AI pages left today.", { n: status!.left })}</p>}</>);
+  }
+
+  if (stage === "review" && page?.proposal && state.product) {
+    const fresh = routineFrom(state.product, page.language, undefined, page.voice), own = page.blocks!.some((b) => wouldLose(b, fresh.find((f) => f.type === b.type)));
+    return frame(<>{title(tr("To check"), name)}<div className="mt-5"><Review key={page.id} page={page} proposal={page.proposal} hasDescription={!!state.product.description.trim()} stock={!!status?.photos} busy={busy} own={own}
+      onLeave={() => void attempt(async () => { await save({ ...page, proposal: null }); setAsked(0); setStage("questions"); })}
+      onKeep={async ({ blocks, credits, description }) => { const about = !state.product!.description.trim() && description ? blocks.map((b) => (b.type === "show" && !b.text ? { ...b, text: description.slice(0, 130) } : b)) : blocks; await save({ ...page, blocks: about, credits, proposal: null }); setStage("ready"); }} /></div></>);
+  }
+
+  if (stage !== "ready") {
+    const list: (Step | "ai")[] = withAi && !fallback ? [...STEPS, "ai"] : [...STEPS], ready = (s: Step | "ai") => s in steps || (!!page && s !== "ai"), count = list.filter(ready).length;
+    const ex = EXAMPLES[language][kindOf(state.product?.category ?? "")];
+    return frame(<>{title(name, page ? tr("Your draft is saved") : tr("Your page is being prepared"))}
+      <div role="progressbar" aria-valuemin={0} aria-valuemax={list.length} aria-valuenow={count} aria-label={tr("Your page is being prepared")} className="mt-4 h-2 overflow-hidden rounded-full bg-cream"><div className="h-full rounded-full bg-accent bg-(image:--primary) transition-[width] duration-300" style={{ width: `${(count / list.length) * 100}%` }} /></div>
+      <ul aria-live="polite" className="mt-6 space-y-4">{list.map((s, i) => <li key={s} className={cn("flex items-center gap-3", !ready(s) && "opacity-50")}>{ready(s) ? <Check aria-hidden className="size-5 text-accent-ink" /> : <Loader2 aria-hidden className={cn("size-5", !error && i === count && "animate-spin")} />}{s === "ai" ? tr("The AI is writing") : tr(DONE[s], { x: tr(steps[s] ?? "") || "…" })}</li>)}</ul>
+      {fallback && <p role="status" className="mt-5 rounded-field bg-cream p-3 text-sm">{tr(fallback)}</p>}
+      {wrong}{error && !page && <div className="mt-3 flex gap-2"><Button type="button" variant="outline" onClick={() => void start(withAi)}>{tr("Try again")}</Button><Button asChild variant="outline"><Link href={`/products/${product}`}>{tr("Open the product")}</Link></Button></div>}
+      {stage === "questions" && (
         <Card className="mt-7 p-5">
           <h2 className="text-lg font-semibold">{asked === ASK.length - 1 ? tr("One question to finish") : tr("A question, if you like ({a} of {b})", { a: asked + 1, b: ASK.length })}</h2>
           <label htmlFor="answer" className="mt-1 block text-muted">{tr(ASK[asked])}</label>
           <Textarea id="answer" key={asked} value={answer} maxLength={asked === 2 ? 400 : 70} placeholder={`${tr("Example:")} ${[ex.problem[0], ex.change[0], ex.box][asked]}`} onChange={(e) => setAnswer(e.target.value)} className="mt-3 min-h-16 text-base sm:text-base" />
-          <div className="mt-4 grid grid-cols-2 gap-3"><Button type="button" variant="outline" size="lg" disabled={busy} onClick={() => { setAnswer(""); setAsked(asked + 1); }}>{tr("Skip")}</Button><Button type="button" size="lg" disabled={busy || !answer.trim()} onClick={addAnswer}>{tr("Add")}</Button></div>
+          <div className="mt-4 grid grid-cols-2 gap-3"><Button type="button" variant="outline" size="lg" disabled={busy} onClick={() => { setAnswer(""); step(); }}>{tr("Skip")}</Button><Button type="button" size="lg" disabled={busy || !answer.trim()} onClick={() => void addAnswer()}>{tr("Add")}</Button></div>
         </Card>
-      )}
-    </div>
-  );
+      )}</>);
+  }
 
+  if (!page) return null;
   const seen = pageAsSeen(page, state), w = wordsOf(page.language), problems = landingProblems(page.blocks!, { storeId: page.storeId, shop: state.shop, onSale: state.onSale });
   const pictures = new Set(page.blocks!.flatMap((b) => [b.photo, ...(b.items ?? []).map((i) => i.photo)]).filter(Boolean)).size;
   const missing = clarity(page.blocks!, { guarantees: promises(state.shop?.guarantee, w).length, photos: pictures, screens: 0, delivery: true }, page.language).filter((c) => !c.ok);
   const online = page.status === "published";
-  return (
-    <div className="mx-auto max-w-lg">{back}
-      <h1 className="text-3xl font-semibold tracking-tight">{online ? tr("Your page is online") : tr("Your page is ready")}</h1>
-      <div className="mx-auto mt-5 h-[27rem] w-56 overflow-hidden rounded-3xl" aria-hidden>{seen && !state.loading && <div inert style={{ width: 390, zoom: 224 / 390, "--screen": "760px" } as React.CSSProperties}><LandingFrame style={seen.style} language={seen.language}><Landing preview page={{ ...seen, blocks: seen.blocks.slice(0, 1) }} /></LandingFrame></div>}</div>
-      {missing.length > 0 && !online && <Card className="mt-5 p-5"><h2 className="text-lg font-semibold">{missing.length === 1 ? tr("1 thing is missing") : tr("{n} things are missing", { n: missing.length })}</h2><ul className="mt-2">{missing.map((m) => <li key={m.label} className="flex min-h-11 items-center justify-between gap-3">{tr(m.label)}<Link href={`/landing-pages/${page.id}`} aria-label={`${tr("Add")}: ${tr(m.label)}`} className="flex min-h-11 items-center font-medium text-accent-ink">{tr("Add")}</Link></li>)}</ul><p className="mt-1 text-sm text-muted">{tr("These parts stay hidden until then.")}</p></Card>}
-      {problems.length > 0 && !online && !state.loading && <Card className="mt-4 p-5"><h2 className="font-semibold">{tr("Before you can publish")}</h2><ul className="mt-2 list-disc space-y-1 pl-5 text-sm">{problems.map((m) => <li key={m}>{tr(m)}</li>)}</ul></Card>}
-      {wrong}
-      <div className="mt-5 grid grid-cols-2 gap-3"><Button asChild variant="outline" size="lg"><Link href={`/landing-pages/${page.id}`}>{tr("Edit")}</Link></Button>{online ? <Button asChild size="lg"><a href={`/p/${page.slug}`} target="_blank" rel="noreferrer">{tr("Open")}</a></Button> : <Button type="button" size="lg" disabled={busy || state.loading || problems.length > 0} onClick={() => void keep({ ...page, status: "published", publishedAt: new Date().toISOString() })}>{tr("Publish")}</Button>}</div>
-    </div>
-  );
+  return frame(<>
+    {title(online ? tr("Your page is online") : tr("Your page is ready"))}
+    {fallback && <p role="status" className="mt-3 rounded-field bg-cream p-3 text-sm">{tr(fallback)}</p>}
+    <div className="mx-auto mt-5 h-[27rem] w-56 overflow-hidden rounded-3xl" aria-hidden>{seen && !state.loading && <div inert style={{ width: 390, zoom: 224 / 390, "--screen": "760px" } as React.CSSProperties}><LandingFrame style={seen.style} language={seen.language}><Landing preview page={{ ...seen, blocks: seen.blocks.slice(0, 1) }} /></LandingFrame></div>}</div>
+    {missing.length > 0 && !online && <Card className="mt-5 p-5"><h2 className="text-lg font-semibold">{missing.length === 1 ? tr("1 thing is missing") : tr("{n} things are missing", { n: missing.length })}</h2><ul className="mt-2">{missing.map((m) => <li key={m.label} className="flex min-h-11 items-center justify-between gap-3">{tr(m.label)}<Link href={`/landing-pages/${page.id}`} aria-label={`${tr("Add")}: ${tr(m.label)}`} className="flex min-h-11 items-center font-medium text-accent-ink">{tr("Add")}</Link></li>)}</ul><p className="mt-1 text-sm text-muted">{tr("These parts stay hidden until then.")}</p></Card>}
+    {problems.length > 0 && !online && !state.loading && <Card className="mt-4 p-5"><h2 className="font-semibold">{tr("Before you can publish")}</h2><ul className="mt-2 list-disc space-y-1 pl-5 text-sm">{problems.map((m) => <li key={m}>{tr(m)}</li>)}</ul></Card>}
+    {wrong}
+    <div className="mt-5 grid grid-cols-2 gap-3"><Button asChild variant="outline" size="lg"><Link href={`/landing-pages/${page.id}`}>{tr("Edit")}</Link></Button>{online ? <Button asChild size="lg"><a href={`/p/${page.slug}`} target="_blank" rel="noreferrer">{tr("Open")}</a></Button> : <Button type="button" size="lg" disabled={busy || state.loading || problems.length > 0} onClick={() => void attempt(async () => { await save({ ...page, status: "published", publishedAt: new Date().toISOString() }); })}>{tr("Publish")}</Button>}</div>
+    {!online && <p className="mt-4 text-center"><button type="button" onClick={() => { setSteps({}); setFallback(""); setStage("choose"); }} className="min-h-11 text-sm text-muted underline underline-offset-4">{tr("Go on with the AI, or by yourself")}</button></p>}
+  </>);
 }
