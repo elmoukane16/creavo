@@ -274,6 +274,13 @@ revoke all on function public.public_page(text) from public, anon, authenticated
 grant execute on function public.public_page(text) to anon, authenticated;
 revoke all on function public.place_store_order(text,jsonb,numeric,text,text,text,text,text,uuid,text,text) from public, anon, authenticated, service_role;
 grant execute on function public.place_store_order(text,jsonb,numeric,text,text,text,text,text,uuid,text,text) to anon, authenticated;
+do $undo$ begin
+  if exists (select 1 from pg_default_acl where defaclnamespace = 'public'::regnamespace and defaclobjtype = 'f' and defaclacl::text like '%service_role=X%') then
+    grant execute on function public.place_cod_order(text,text,text,text,text,integer,text,uuid,text,text) to service_role;
+    grant execute on function public.public_page(text) to service_role;
+    grant execute on function public.place_store_order(text,jsonb,numeric,text,text,text,text,text,uuid,text,text) to service_role;
+  end if;
+end $undo$;
 commit;
 -- The task that retries the Google Sheets every five minutes, when pg_cron is there.
 do $$ begin if exists (select 1 from pg_extension where extname = 'pg_cron') then execute $c$select cron.unschedule(jobid) from cron.job where command ilike '%sheet%'$c$; end if; end $$;

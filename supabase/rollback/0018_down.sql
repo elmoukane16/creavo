@@ -445,6 +445,18 @@ grant execute on function public.public_shop_products(text,text,text,text,intege
 revoke all on function public.public_shop_product(text,text) from public, anon, authenticated, service_role;
 grant execute on function public.public_shop_product(text,text) to anon, authenticated;
 revoke all on function public.place_store_order_checked(text,jsonb,numeric,text,text,text,text,text,uuid,text,text) from public, anon, authenticated, service_role;
--- Empty the "store-videos" folder in Supabase > Storage first: a folder that still has files is kept.
-delete from storage.buckets b where id = 'store-videos' and not exists (select 1 from storage.objects o where o.bucket_id = b.id);
+do $undo$ begin
+  if exists (select 1 from pg_default_acl where defaclnamespace = 'public'::regnamespace and defaclobjtype = 'f' and defaclacl::text like '%service_role=X%') then
+    grant execute on function public.keep_shop_order_lines() to anon, authenticated, service_role;
+    grant execute on function public.check_storefront() to anon, authenticated, service_role;
+    grant execute on function public.shop_catalog(text) to service_role;
+    grant execute on function public.public_shop(text) to service_role;
+    grant execute on function public.place_cod_order(text,text,text,text,text,integer,text,uuid,text,text,jsonb) to service_role;
+    grant execute on function public.shop_buyable(text) to service_role;
+    grant execute on function public.public_shop_products(text,text,text,text,integer,boolean,integer) to service_role;
+    grant execute on function public.public_shop_product(text,text) to service_role;
+    grant execute on function public.place_store_order_checked(text,jsonb,numeric,text,text,text,text,text,uuid,text,text) to service_role;
+  end if;
+end $undo$;
+-- The "store-videos" folder stays. To remove it: Supabase > Storage, by hand.
 commit;

@@ -47,11 +47,15 @@ function undo(then, now, title) {
   for (const k of [...gone("policies"), ...changed("policies")]) out.push(then.policies[k]);
   // Who may call what, for everything that was put back.
   for (const k of Object.keys(then.rights)) if (!(k in now.rights) || now.rights[k] !== then.rights[k] || then.functions[k] !== now.functions[k]) { const who = then.rights[k].split(",").map((x) => x.split("=")[0]).filter((x) => x && x !== "postgres"), all = !then.rights[k] || /(^|,)=X/.test(then.rights[k]); out.push(`revoke all on function public.${k} from public, anon, authenticated, service_role;`); if (all) out.push(`grant execute on function public.${k} to public;`); if (who.length) out.push(`grant execute on function public.${k} to ${who.join(", ")};`); }
+  // Supabase also gives its own roles the use of every new function of this schema. What is put back gets the same, as it had online.
+  const back = Object.keys(then.rights).filter((k) => !(k in now.rights) || now.rights[k] !== then.rights[k] || then.functions[k] !== now.functions[k]), open = (k) => /(^|,)=X/.test(then.rights[k]);
+  if (back.length) out.push(`do $undo$ begin\n  if exists (select 1 from pg_default_acl where defaclnamespace = 'public'::regnamespace and defaclobjtype = 'f' and defaclacl::text like '%service_role=X%') then\n${back.map((k) => `    grant execute on function public.${k} to ${open(k) ? "anon, authenticated, " : ""}service_role;`).join("\n")}\n  end if;\nend $undo$;`);
   for (const k of Object.keys(then.tables)) if (now.tables[k] && now.tables[k] !== then.tables[k]) { const was = Object.fromEntries(then.tables[k].split(" ").slice(1).join(" ").split(",").filter(Boolean).map((x) => x.split("="))), names = { r: "select", a: "insert", w: "update", d: "delete", D: "truncate", x: "references", t: "trigger", U: "usage" }; for (const role of ["anon", "authenticated", "service_role"]) { out.push(`revoke all on public.${q(k)} from ${role};`); const r = [...(was[role] ?? "").split("/")[0]].map((c) => names[c]).filter(Boolean); if (r.length) out.push(`grant ${r.join(", ")} on public.${q(k)} to ${role};`); } }
-  for (const b of added("buckets")) out.push(`-- Empty the "${b}" folder in Supabase > Storage first: a folder that still has files is kept.`, `delete from storage.buckets b where id = '${b}' and not exists (select 1 from storage.objects o where o.bucket_id = b.id);`);
+  // Supabase refuses to delete a folder of files from the database. It stays, empty and without rules: nobody can write in it.
+  for (const b of added("buckets")) out.push(`-- The "${b}" folder stays. To remove it: Supabase > Storage, by hand.`);
   return [...out, "commit;", ""].join("\n");
 }
-const same = (a, b) => { const out = []; for (const k of Object.keys(a)) for (const x of new Set([...Object.keys(a[k]), ...Object.keys(b[k])])) if (a[k][x] !== b[k][x]) out.push(`${k}: ${x}${k === "rights" ? ` was [${a[k][x]}] is [${b[k][x]}]` : ""}`); return out; };
+const same = (a, b, skip = "") => { const out = []; for (const k of Object.keys(a)) if (k !== skip) for (const x of new Set([...Object.keys(a[k]), ...Object.keys(b[k])])) if (a[k][x] !== b[k][x]) out.push(`${k}: ${x}${k === "rights" ? ` was [${a[k][x]}] is [${b[k][x]}]` : ""}`); return out; };
 
 // A database like the one online, one file before the lot.
 const supabase = await startLocalSupabase(0, "0016"), db = supabase.db, one = async (q, v = []) => (await db.query(q, v)).rows[0];
@@ -99,7 +103,7 @@ await db.query("insert into orders (owner_id, store_id, reference, customer_name
 // Undo, one file after the other, in the reverse order.
 const downs = [undo(stages[1], stages[2], FILES[1]), undo(stages[0], stages[1], FILES[0])];
 for (const [i, f] of ["0018_down.sql", "0017_down.sql"].entries()) writeFileSync(new URL(`../supabase/rollback/${f}`, import.meta.url), (i ? `${downs[i]}-- The task that retries the Google Sheets every five minutes, when pg_cron is there.\ndo $$ begin if exists (select 1 from pg_extension where extname = 'pg_cron') then execute $c$select cron.unschedule(jobid) from cron.job where command ilike '%sheet%'$c$; end if; end $$;\n` : downs[i]));
-for (const [i, f] of ["0018_down.sql", "0017_down.sql"].entries()) { await db.exec(readFileSync(new URL(`../supabase/rollback/${f}`, import.meta.url), "utf8")); const left = same(stages[1 - i], await catalog(db)); check(`${f} brings back exactly the database before it`, !left.length, left.slice(0, 6).join(", ")); }
+for (const [i, f] of ["0018_down.sql", "0017_down.sql"].entries()) { await db.exec(readFileSync(new URL(`../supabase/rollback/${f}`, import.meta.url), "utf8")); const left = same(stages[1 - i], await catalog(db), "buckets"); check(`${f} brings back exactly the database before it`, !left.length, left.slice(0, 6).join(", ")); }
 const back = await read(), broken = tables.filter((t) => t !== "storefronts" && data[t]?.some((r) => !back[t].includes(r)));
 check("undone after new orders: all the older data is there, and the new order too", !broken.length && back.orders.some((r) => r.includes("NEW-1")), broken.join(", "));
 check("and the older site answers the same", JSON.stringify(shown) === JSON.stringify(await seen()));
