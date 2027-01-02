@@ -2,6 +2,7 @@
 import type { Product } from "@/lib/products/types";
 import { browserClient } from "@/lib/supabase/client";
 import { hiddenReason, mediaPlan, type ShopEntry, type ShopMedia } from "./builder";
+import { edgeOf } from "./edge";
 import { STORE_MEDIA } from "./links";
 import { listEntries, saveEntries } from "./repository";
 
@@ -62,7 +63,7 @@ export async function syncEntry(entry: ShopEntry, product: Product, shop: { publ
     for (const image of plan.make) {
       const [s, l] = await Promise.all([resize(image.url, 480), resize(image.url, 1080)]);
       const [small, large] = await Promise.all([uploadPublic(`${folder}/${image.id}-s`, s), uploadPublic(`${folder}/${image.id}-l`, l)]);
-      made.push({ id: image.id, s: small, l: large });
+      made.push({ id: image.id, s: small, l: large, ...(await edgeOf(s).catch(() => ({}))) });
     }
     const all = [...plan.kept, ...made];
     const next = { ...entry, media: product.images.flatMap((i) => all.find((m) => m.id === i.id) ?? []) };

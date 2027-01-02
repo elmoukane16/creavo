@@ -9,7 +9,7 @@ export const CHANNELS: { id: Channel; label: string }[] = [
 /** An order from a deleted landing page has no page any more, but it still came through a checkout. */
 export const channelOf = (o: Pick<Order, "channel" | "source">): Channel => (o.channel === "store" ? "shop" : o.source === "checkout" ? "landing-page" : "manual");
 
-export type OrderLine = Pick<OrderItem, "productId" | "name" | "unitPrice" | "quantity"> & { orderId: string };
+export type OrderLine = Pick<OrderItem, "productId" | "name" | "unitPrice" | "quantity" | "lineTotal"> & { orderId: string };
 /** What an order needs to be placed in a country and with a product. */
 export interface Sources { products: { id: string; name: string; targetCountry: string }[]; pages: { id: string; productId: string }[]; lines: OrderLine[] }
 export interface Filter { from: string; to: string; country: string; channel: string; storeId: string }
@@ -32,7 +32,7 @@ export function toSales(orders: Order[], { products, pages, lines }: Sources): S
   return orders.map((order) => {
     const own = byOrder.get(order.id);
     const pageProduct = (order.pageId && page.get(order.pageId)) || idOf(order.productName ?? "");
-    const items: Sold[] = own?.map((l) => ({ productId: l.productId || idOf(l.name), name: (l.productId && product.get(l.productId)?.name) || l.name, quantity: l.quantity, amount: l.unitPrice * l.quantity }))
+    const items: Sold[] = own?.map((l) => ({ productId: l.productId || idOf(l.name), name: (l.productId && product.get(l.productId)?.name) || l.name, quantity: l.quantity, amount: l.lineTotal ?? l.unitPrice * l.quantity }))
       ?? [{ productId: pageProduct, name: product.get(pageProduct)?.name || order.productName || "", quantity: order.items, amount: order.total }];
     const country = items.map((i) => product.get(i.productId)?.targetCountry).find(Boolean) ?? NO_COUNTRY;
     return { order, channel: channelOf(order), country, items };

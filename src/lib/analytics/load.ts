@@ -34,11 +34,11 @@ export async function loadSales(): Promise<{ sales: Sale[]; stores: Store[] }> {
     orders(),
     all<Sources["products"][number]>((from, to) => db.from("products").select("id,name,target_country").order("id").range(from, to)),
     all<Sources["pages"][number]>((from, to) => db.from("landing_pages").select("id,product_id").order("id").range(from, to)),
-    all<OrderLine>((from, to) => db.from("order_items").select("id,order_id,product_id,name,unit_price,quantity").order("id").range(from, to), true),
+    all<OrderLine>((from, to) => db.from("order_items").select("id,order_id,product_id,name,unit_price,quantity,line_total").order("id").range(from, to), true),
     listStores(),
   ]);
   return {
     stores,
-    sales: toSales(list.map((o) => ({ ...o, total: Number(o.total) })), { products, pages, lines: lines.map((l) => ({ ...l, unitPrice: Number(l.unitPrice) })) }),
+    sales: toSales(list.map((o) => ({ ...o, total: Number(o.total) })), { products, pages, lines: lines.map((l) => ({ ...l, unitPrice: Number(l.unitPrice), lineTotal: l.lineTotal == null ? null : Number(l.lineTotal) })) }),
   };
 }

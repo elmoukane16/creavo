@@ -11,6 +11,8 @@ export interface Store {
   domain: string;
   platform: string;
   currency: string;
+  /** Where it sells: sets the phone code and the language offered. Missing until migration 0018. */
+  country?: string;
   status: StoreStatus;
 }
 
@@ -36,6 +38,8 @@ export interface Order {
   source?: "manual" | "checkout";
   /** "store" for an order from an online shop, whose products are listed in order_items. */
   channel?: "" | "store";
+  /** Part of the total, for an order from a shop that charges delivery. */
+  deliveryFee?: number;
   /** Reasons to check an order by phone before shipping. */
   flags?: string[];
   /** When the merchant first opened a checkout order; null while it is unread. */
@@ -43,7 +47,7 @@ export interface Order {
 }
 
 /** One product of an online shop order, with the name and price it had when it was ordered. */
-export interface OrderItem { id: string; productId: string | null; name: string; unitPrice: number; quantity: number }
+export interface OrderItem { id: string; productId: string | null; name: string; unitPrice: number; quantity: number; /** What the line cost, offers included. Empty on orders from before offers. */ lineTotal?: number | null }
 
 /** One line of an order's history: written by the database, or a note or call added by the merchant. */
 export interface OrderEvent {

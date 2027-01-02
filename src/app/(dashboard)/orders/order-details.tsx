@@ -64,7 +64,7 @@ export function OrderDetails({ order, storeName, otherOrders, mixed, next, focus
     try { setLines(await listOrderItems(order.id)); } catch (e) { setLinesError(e instanceof Error ? e.message : "Could not load."); }
   }, [fromShop, order.id]);
   React.useEffect(() => { void loadLines(); }, [loadLines]);
-  const linesTotal = lines?.reduce((sum, l) => sum + Math.round(l.unitPrice * 100) * l.quantity, 0);
+  const linesTotal = lines?.reduce((sum, l) => sum + Math.round((l.lineTotal ?? l.unitPrice * l.quantity) * 100), Math.round((order.deliveryFee ?? 0) * 100));
 
   /** One action at a time: a second tap while the first is being saved does nothing. */
   async function run(action: () => Promise<unknown>, message: string) {
@@ -175,7 +175,7 @@ export function OrderDetails({ order, storeName, otherOrders, mixed, next, focus
               <dd>
                 {linesError ? <span role="alert" className="flex flex-wrap items-center gap-2 text-danger">{tr(linesError)} <Button size="sm" variant="outline" onClick={() => void loadLines()}>{tr("Try again")}</Button></span>
                   : !lines ? tr("Loading…")
-                  : <ul className="mt-1 space-y-1.5">{lines.map((l) => <li key={l.id} className="flex justify-between gap-4"><span className="min-w-0"><strong>{l.quantity} ×</strong> {l.name}</span><span className="shrink-0 tabular-nums">{formatMoney(l.unitPrice * l.quantity, order.currency, mixed)}</span></li>)}</ul>}
+                  : <ul className="mt-1 space-y-1.5">{lines.map((l) => <li key={l.id} className="flex justify-between gap-4"><span className="min-w-0"><strong>{l.quantity} ×</strong> {l.name}</span><span className="shrink-0 tabular-nums">{formatMoney(l.lineTotal ?? l.unitPrice * l.quantity, order.currency, mixed)}</span></li>)}{!!order.deliveryFee && <li className="flex justify-between gap-4"><span>{tr("Delivery")}</span><span className="shrink-0 tabular-nums">{formatMoney(order.deliveryFee, order.currency, mixed)}</span></li>}</ul>}
                 {linesTotal !== undefined && linesTotal !== Math.round(order.total * 100) && <p className="mt-1.5 text-[13px] text-muted">{tr("Products add up to {x}. You changed the total.", { x: formatMoney(linesTotal / 100, order.currency, mixed) })}</p>}
               </dd>
             </div>
@@ -183,7 +183,7 @@ export function OrderDetails({ order, storeName, otherOrders, mixed, next, focus
             <div><dt>{tr("Product")}</dt><dd>{order.productName || "—"}</dd></div>
             <div><dt>{tr("Quantity")}</dt><dd>{order.items}</dd></div>
           </>}
-          {order.source === "checkout" && <div><dt>{tr("Ordered from")}</dt><dd>{fromShop ? tr("Online shop") : tr("Landing page")}</dd></div>}
+          {order.source === "checkout" && <div><dt>{tr("Ordered from")}</dt><dd>{fromShop && !order.pageId ? tr("Online shop") : tr("Landing page")}</dd></div>}
           <div><dt>{tr("Total")}</dt><dd className="font-semibold tabular-nums">{formatMoney(order.total, order.currency, mixed)}</dd></div>
           <div><dt>{tr("Payment")}</dt><dd>{tr(capital(order.payment))}</dd></div>
           <div><dt>{tr("Store")}</dt><dd>{storeName}</dd></div>

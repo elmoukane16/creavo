@@ -5,31 +5,41 @@ import { slugify } from "../products/slug.ts";
 import { whatsappLink } from "../crm/summary.ts";
 import type { PageLanguage } from "../storefront/types";
 import { isReadableAccent } from "./colors.ts";
-import { SHOP_SECTIONS, type ShopLayout, type ShopSection } from "./types.ts";
+import { currencyOf, languageOf } from "../currency.ts";
+import type { Pricing } from "../pricing/engine.ts";
+import type { ThemeId } from "../themes/registry.ts";
+import { SHOP_SECTIONS, type Fade, type ShopLayout, type ShopSection, type Slide } from "./types.ts";
 
 export interface Storefront {
   storeId: string; slug: string; status: "draft" | "published"; publishedAt: string | null; language: PageLanguage;
   tagline: string; about: string; accent: string; layout: ShopLayout; sections: ShopSection[];
   logoPath: string; coverPath: string; phone: string; whatsapp: string; deliveryNote: string; returnsNote: string;
+  theme: ThemeId | ""; slides: Slide[]; deliveryFee: number | null;
 }
 
 /** Public photo copies: small for lists, large for the product page. */
-export interface ShopMedia { id: string; s: string; l: string }
-export interface ShopEntry { storeId: string; productId: string; visible: boolean; featured: boolean; soldOut: boolean; position: number; media: ShopMedia[] }
+export interface ShopMedia { id: string; s: string; l: string; edge?: string; fade?: Fade }
+export interface ShopEntry { storeId: string; productId: string; visible: boolean; featured: boolean; soldOut: boolean; position: number; media: ShopMedia[];
+  /** The price typed for this shop, and the currency it was typed in. Without one, the product's own price counts. */
+  price?: number | null; priceCurrency?: string; pricing?: Pricing }
+
+/** What a product starts from in a shop, or null when it has no price in the shop's currency. Nothing is ever converted. */
+export const entryPrice = (product: Pick<Product, "price" | "currency">, entry: Pick<ShopEntry, "price" | "priceCurrency">, currency: string): number | null =>
+  entry.price != null && entry.priceCurrency === currency ? entry.price : product.currency === currency ? product.price : null;
 
 export const newStorefront = (store: Store): Storefront => {
   const slug = slugify(store.name).slice(0, 50).replace(/-+$/, "");
   return {
-    storeId: store.id, slug: slug.length < 3 ? `shop-${store.id.slice(0, 5)}` : slug, status: "draft", publishedAt: null, language: "fr",
+    storeId: store.id, slug: slug.length < 3 ? `shop-${store.id.slice(0, 5)}` : slug, status: "draft", publishedAt: null, language: store.country && currencyOf(store.country) ? languageOf(store.country) : "fr",
     tagline: "", about: "", accent: "#b8470f", layout: "classic", sections: SHOP_SECTIONS.map((s) => s.id),
-    logoPath: "", coverPath: "", phone: "", whatsapp: "", deliveryNote: "", returnsNote: "",
+    logoPath: "", coverPath: "", phone: "", whatsapp: "", deliveryNote: "", returnsNote: "", theme: "", slides: [], deliveryFee: null,
   };
 };
 
 /** Why buyers cannot see a product, or "" when they can. The database applies the same rules. */
-export function hiddenReason(product: Product, entry: Pick<ShopEntry, "visible">, currency: string): string {
+export function hiddenReason(product: Product, entry: Pick<ShopEntry, "visible" | "price" | "priceCurrency">, currency: string): string {
   if (product.status !== "active") return `The product is ${product.status}`;
-  if (product.currency !== currency) return `Priced in ${product.currency}, but this store sells in ${currency}`;
+  if (entryPrice(product, entry, currency) === null) return `No price in ${currency} for this store yet`;
   if (!product.images.length) return "It has no photo";
   return entry.visible ? "" : "Hidden by you";
 }

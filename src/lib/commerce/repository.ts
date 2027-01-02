@@ -18,14 +18,17 @@ const ORDER_COLUMNS = "id,store_id,reference,customer_name,customer_contact,item
 
 const toOrder = (row: object) => {
   const order = fromRow<Order>(row);
-  return { ...order, total: Number(order.total) };
+  return { ...order, total: Number(order.total), ...(order.deliveryFee !== undefined && { deliveryFee: Number(order.deliveryFee) }) };
 };
 
 export async function listStores(): Promise<Store[]> {
   if (!supabaseEnabled) return [];
-  const { data, error } = await db().from("stores").select("id,name,domain,platform,currency,status").order("created_at", { ascending: false });
+  const read = (columns: string) => db().from("stores").select(columns).order("created_at", { ascending: false }).returns<object[]>();
+  let { data, error } = await read("id,name,domain,platform,currency,status,country");
+  // "country" arrives with migration 0018.
+  if (error?.code === "42703") ({ data, error } = await read("id,name,domain,platform,currency,status"));
   if (error) throw new Error("Could not load your stores.");
-  return data.map((row) => fromRow<Store>(row));
+  return (data ?? []).map((row) => fromRow<Store>(row));
 }
 
 /** Inserts, or updates when the id already exists. The database sets the owner. */
@@ -39,7 +42,7 @@ export async function deleteStore(id: string) {
   const [shop, entries] = await Promise.all([getStorefront(id).catch(() => null), listEntries({ storeId: id }).catch(() => [])]);
   const { error } = await db().from("stores").delete().eq("id", id);
   if (error) throw new Error("Could not delete the store.");
-  await removePublic([shop?.logoPath ?? "", shop?.coverPath ?? "", ...entries.flatMap((e) => mediaPaths(e.media))]).catch(() => undefined);
+  await removePublic([shop?.logoPath ?? "", shop?.coverPath ?? "", ...(shop?.slides ?? []).flatMap((s) => [s.phone, s.desktop]), ...entries.flatMap((e) => mediaPaths(e.media))]).catch(() => undefined);
 }
 
 export async function listOrders(): Promise<Order[]> {
@@ -48,8 +51,9 @@ export async function listOrders(): Promise<Order[]> {
     .order("ordered_on", { ascending: false })
     .order("created_at", { ascending: false })
     .returns<object[]>();
-  let { data, error } = await read(`${ORDER_COLUMNS},channel`);
-  // "channel" arrives with migration 0012. Until it is applied, orders must still load.
+  let { data, error } = await read(`${ORDER_COLUMNS},channel,delivery_fee`);
+  // "channel" arrives with migration 0012 and "delivery_fee" with 0018. Until they are applied, orders must still load.
+  if (error?.code === "42703") ({ data, error } = await read(`${ORDER_COLUMNS},channel`));
   if (error?.code === "42703") ({ data, error } = await read(ORDER_COLUMNS));
   if (error) throw new Error("Could not load your orders.");
   return (data ?? []).map(toOrder);
@@ -89,9 +93,9 @@ export async function setOrderStatus(id: string, status: OrderStatus) {
 }
 
 export async function listOrderItems(orderId: string): Promise<OrderItem[]> {
-  const { data, error } = await db().from("order_items").select("id,product_id,name,unit_price,quantity").eq("order_id", orderId).order("position");
+  const { data, error } = await db().from("order_items").select("id,product_id,name,unit_price,quantity,line_total").eq("order_id", orderId).order("position");
   if (error) throw new Error("Could not load the products of this order.");
-  return data.map((row) => { const item = fromRow<OrderItem>(row); return { ...item, unitPrice: Number(item.unitPrice) }; });
+  return data.map((row) => { const item = fromRow<OrderItem>(row); return { ...item, unitPrice: Number(item.unitPrice), lineTotal: item.lineTotal == null ? null : Number(item.lineTotal) }; });
 }
 
 export async function listOrderEvents(orderId: string): Promise<OrderEvent[]> {

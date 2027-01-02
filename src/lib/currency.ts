@@ -3,7 +3,7 @@
  * Codes and countries are checked against ISO 4217 (list of 2026-09-17). Nothing falls back to USD.
  */
 interface Currency { name: string; /** As shoppers there read it. */ symbol: string }
-interface Country { /** What a new product or store starts in. */ currency: string; /** Other currencies in daily use, for the merchant to choose from. */ alsoUsed?: string[] }
+interface Country { /** What a new product or store starts in. */ currency: string; /** What a new shop there is written in. */ language?: "fr"; /** Other currencies in daily use, for the merchant to choose from. */ alsoUsed?: string[] }
 
 export const CURRENCIES: Record<string, Currency> = {
   XOF: { name: "West African CFA franc", symbol: "F\u202fCFA" },
@@ -14,7 +14,7 @@ export const CURRENCIES: Record<string, Currency> = {
   ZWG: { name: "Zimbabwe Gold", symbol: "ZiG" },
   GNF: { name: "Guinean franc", symbol: "GNF" },
   NGN: { name: "Nigerian naira", symbol: "₦" },
-  MAD: { name: "Moroccan dirham", symbol: "MAD" },
+  MAD: { name: "Moroccan dirham", symbol: "DH" },
   DZD: { name: "Algerian dinar", symbol: "DA" },
   TND: { name: "Tunisian dinar", symbol: "DT" },
   EGP: { name: "Egyptian pound", symbol: "E£" },
@@ -27,23 +27,29 @@ export const CURRENCIES: Record<string, Currency> = {
 };
 
 const COUNTRIES: Record<string, Country> = {
-  "Côte d'Ivoire": { currency: "XOF" },
-  "Senegal": { currency: "XOF" },
-  "Chad": { currency: "XAF" },
+  "Côte d'Ivoire": { currency: "XOF", language: "fr" },
+  "Senegal": { currency: "XOF", language: "fr" },
+  "Chad": { currency: "XAF", language: "fr" },
   "Zambia": { currency: "ZMW" },
   "Tanzania": { currency: "TZS" },
-  "DR Congo": { currency: "CDF", alsoUsed: ["USD"] },
+  "DR Congo": { currency: "CDF", language: "fr", alsoUsed: ["USD"] },
   // Most selling is in US dollars, so it starts there; a price meant in dollars must not be published in ZiG.
   "Zimbabwe": { currency: "USD", alsoUsed: ["ZWG"] },
-  "Mali": { currency: "XOF" },
-  "Guinea": { currency: "GNF" },
-  "Cameroon": { currency: "XAF" },
+  "Mali": { currency: "XOF", language: "fr" },
+  "Guinea": { currency: "GNF", language: "fr" },
+  "Cameroon": { currency: "XAF", language: "fr" },
+  "Gabon": { currency: "XAF", language: "fr" },
+  "Congo": { currency: "XAF", language: "fr" },
+  "Burkina Faso": { currency: "XOF", language: "fr" },
+  "Benin": { currency: "XOF", language: "fr" },
+  "Togo": { currency: "XOF", language: "fr" },
+  "Niger": { currency: "XOF", language: "fr" },
   "Nigeria": { currency: "NGN" },
-  "Morocco": { currency: "MAD" },
-  "Algeria": { currency: "DZD" },
-  "Tunisia": { currency: "TND" },
+  "Morocco": { currency: "MAD", language: "fr" },
+  "Algeria": { currency: "DZD", language: "fr" },
+  "Tunisia": { currency: "TND", language: "fr" },
   "Egypt": { currency: "EGP" },
-  "France": { currency: "EUR" },
+  "France": { currency: "EUR", language: "fr" },
   "Spain": { currency: "EUR" },
   "Germany": { currency: "EUR" },
   "United Kingdom": { currency: "GBP" },
@@ -59,6 +65,9 @@ const configOf = (country: string) => (Object.hasOwn(COUNTRIES, country) ? COUNT
 
 /** Empty when the country is unknown. There is no fallback. */
 export const currencyOf = (country: string) => configOf(country)?.currency ?? "";
+
+/** The language to suggest for a shop there. English when the country is not mostly French-speaking. */
+export const languageOf = (country: string): "fr" | "en" => configOf(country)?.language ?? "en";
 
 /** "ZMW — Zambian kwacha (K)". The CFA francs already say it in their name, which must fit on a phone. */
 export function currencyLabel(code: string) {
