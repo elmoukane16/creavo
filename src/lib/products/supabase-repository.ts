@@ -16,6 +16,8 @@ interface Row {
   price: number; compare_at_price: number | null; currency: string; features: string[]; benefits: string[];
   category: string; sku: string | null; target_country: string; target_language: string; target_audience: string;
   marketing_tone: string; status: Product["status"]; is_demo: boolean; created_at: string; updated_at: string;
+  /** Missing until migration 0018. */
+  stock?: number | null; option_labels?: Product["optionLabels"];
 }
 
 type Client = ReturnType<typeof browserClient>;
@@ -42,6 +44,7 @@ async function toProducts(db: Client, rows: Row[]): Promise<Product[]> {
     currency: r.currency, features: r.features, benefits: r.benefits, category: r.category, sku: r.sku ?? "",
     targetCountry: r.target_country, targetLanguage: r.target_language, targetAudience: r.target_audience,
     marketingTone: r.marketing_tone, status: r.status, isDemo: r.is_demo, createdAt: r.created_at, updatedAt: r.updated_at,
+    ...(r.stock != null && { stock: r.stock }), ...(r.option_labels && Object.keys(r.option_labels).length > 0 && { optionLabels: r.option_labels }),
   }));
 }
 

@@ -3,6 +3,8 @@ import { shopLabels } from "@/lib/shop/labels";
 import { loadProducts, SHOP_PAGE_SIZE, SORTS, type Sort } from "@/lib/shop/load";
 import type { PublicShop } from "@/lib/shop/types";
 import { ProductGrid } from "./product-grid";
+import { Cards } from "@/components/themes/shared/cards";
+import { themeOf } from "@/lib/themes/registry";
 import { SortForm } from "./sort-form";
 
 export type CatalogQuery = Promise<Record<string, string | string[] | undefined>>;
@@ -23,7 +25,7 @@ export async function ShopCatalog({ shop, title, category, query, path }: { shop
   const link = (n: number) => `${path}?${new URLSearchParams({ ...(search && { q: search }), ...(sort !== "featured" && { sort }), ...(n > 1 && { page: String(n) }) })}`;
   const move = "flex min-h-11 items-center rounded-lg border border-muted/50 px-4 text-sm font-medium hover:border-ink";
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 pt-7 @3xl:px-8">
+    <div data-plain className="mx-auto w-full max-w-6xl px-4 pt-7 @3xl:px-8">
       <h1 className="text-2xl font-semibold tracking-tight @3xl:text-3xl">{search ? `“${search}”` : title}</h1>
       <div className="mb-5 mt-2 flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted">{t.results(total)}</p>
@@ -31,6 +33,7 @@ export async function ShopCatalog({ shop, title, category, query, path }: { shop
       </div>
       {products.length === 0
         ? <p className="py-14 text-center text-muted">{t.none} {search && <Link href={`/s/${shop.slug}/products`} prefetch={false} className="underline underline-offset-4">{t.all}</Link>}</p>
+        : themeOf(shop.theme) ? <Cards shop={{ slug: shop.slug, currency: shop.currency, language: shop.language }} products={products} eager={4} />
         : <ProductGrid shop={shop} products={products} eager={4} />}
       {pages > 1 && (
         <nav aria-label={t.page(page, pages)} className="mt-10 flex items-center justify-center gap-4">

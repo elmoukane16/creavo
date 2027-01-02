@@ -5,6 +5,9 @@ import { useT } from "@/lib/i18n/use-t";
 import { CartProvider } from "@/components/shop/cart-provider";
 import { ShopFrame } from "@/components/shop/shop-frame";
 import { ShopHome } from "@/components/shop/shop-home";
+import { ThemeHome } from "@/components/themes/pages";
+import { ThemeFrame } from "@/components/themes/theme-frame";
+import { themeOf } from "@/lib/themes/registry";
 import { SegmentedFilter } from "@/components/ui/tabs";
 import type { PublicShop, ShopCard } from "@/lib/shop/types";
 
@@ -19,6 +22,7 @@ export function ShopPreview({ shop, featured, newest }: { shop: PublicShop; feat
     if (box.current) observer.observe(box.current);
     return () => observer.disconnect();
   }, []);
+  const theme = themeOf(shop.theme);
   const full = view === "phone" ? 390 : 1200;
   return (
     <div>
@@ -29,7 +33,7 @@ export function ShopPreview({ shop, featured, newest }: { shop: PublicShop; feat
       <div ref={box} className="max-h-[80dvh] overflow-y-auto rounded-card border border-line" tabIndex={0} role="region" aria-label={tr("Shop preview")}>
         {/* Not clickable: links in here would leave the builder. */}
         <div inert style={{ width: full, zoom: Math.min(1, width / full) }} className="mx-auto">
-          <CartProvider slug="preview"><ShopFrame shop={shop}><ShopHome shop={shop} featured={featured} newest={newest} /></ShopFrame></CartProvider>
+          <CartProvider slug="preview">{theme ? <ThemeFrame key={view} shop={shop} theme={theme}><ThemeHome shop={shop} theme={theme} featured={featured} newest={newest} /></ThemeFrame> : <ShopFrame shop={shop}><ShopHome shop={shop} featured={featured} newest={newest} /></ShopFrame>}</CartProvider>
         </div>
       </div>
     </div>

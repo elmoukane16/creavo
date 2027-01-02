@@ -18,13 +18,14 @@ import { deleteStore, listOrders, listStores, saveStore } from "@/lib/commerce/r
 import { summarizeOrders } from "@/lib/commerce/summary";
 import { type Order, type Store, type StoreStatus } from "@/lib/commerce/types";
 import { useList } from "@/lib/commerce/use-list";
+import { useRouter } from "next/navigation";
 import { countryNames, currencyLabel, currencyNote, currencyOf, currencyOptions } from "@/lib/currency";
 import { productRepository } from "@/lib/products";
 import { listStorefronts } from "@/lib/shop/repository";
 import { listConnections } from "@/lib/sheets/client";
 import { formatCurrency } from "@/lib/utils";
 
-const blank = (): Store => ({ id: crypto.randomUUID(), name: "", domain: "", platform: "", currency: "", status: "active" });
+const blank = (): Store => ({ id: crypto.randomUUID(), name: "", domain: "", platform: "", currency: "", country: "", status: "active" });
 
 export function StoresView() {
   const tr = useT();
@@ -36,6 +37,7 @@ export function StoresView() {
   const [toDelete, setToDelete] = React.useState<Store | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [deleteError, setDeleteError] = React.useState<string | null>(null);
+  const router = useRouter();
   const close = React.useCallback(() => setEditing(null), []);
 
   async function confirmDelete() {
@@ -99,7 +101,7 @@ export function StoresView() {
         </div>
       )}
       <Dialog open={editing !== null} title={stores?.some((s) => s.id === editing?.id) ? tr("Edit store") : tr("Add store")} onClose={close}>
-        {editing && <StoreForm key={editing.id} store={editing} isNew={!stores?.some((s) => s.id === editing.id)} orders={orders ?? []} stores={stores ?? []} onSaved={async () => { close(); await refresh(); }} />}
+        {editing && <StoreForm key={editing.id} store={editing} isNew={!stores?.some((s) => s.id === editing.id)} orders={orders ?? []} stores={stores ?? []} onSaved={async (made) => { close(); if (made) return router.push(`/stores/${editing.id}/shop?tab=themes`); await refresh(); }} />}
       </Dialog>
       <ConfirmDialog
         open={toDelete !== null} title={tr("Delete this store?")} description={tr("{x} will be removed. Its orders are kept, without a store. Its online shop closes, and pages published under it are taken offline until you choose another.", { x: toDelete?.name })}
@@ -109,12 +111,14 @@ export function StoresView() {
   );
 }
 
-function StoreForm({ store, isNew: startsNew, orders, stores, onSaved }: { store: Store; isNew: boolean; orders: Order[]; stores: Store[]; onSaved: () => Promise<void> }) {
+function StoreForm({ store, isNew: startsNew, orders, stores, onSaved }: { store: Store; isNew: boolean; orders: Order[]; stores: Store[]; onSaved: (made: boolean) => Promise<void> }) {
   const tr = useT();
   // Settled when the form opens. A new store follows the currency already in use; an existing one keeps its own.
   const [isNew] = React.useState(startsNew);
   const [chosen, setChosen] = React.useState(isNew ? null : store.currency);
-  const [country, setCountry] = React.useState("");
+  const [country, setCountry] = React.useState(store.country ?? "");
+  const [moving, setMoving] = React.useState(false);
+  const placed = orders.filter((o) => o.storeId === store.id).length;
   const [products, setProducts] = React.useState<{ currency: string }[]>([]);
   const wantsProducts = isNew && orders.length === 0;
   React.useEffect(() => {
@@ -134,11 +138,13 @@ function StoreForm({ store, isNew: startsNew, orders, stores, onSaved }: { store
     const data = new FormData(e.currentTarget);
     const text = (name: string) => String(data.get(name) ?? "").trim();
     if (!text("name")) return setError("Enter the store's name.");
+    // Past orders keep their currency; the merchant should know before the next ones change.
+    if (!isNew && placed > 0 && (country !== (store.country ?? "") || text("currency") !== store.currency) && !moving) { setMoving(true); return; }
     setSaving(true);
     setError("");
     try {
-      await saveStore({ id: store.id, name: text("name"), domain: text("domain"), platform: text("platform"), currency: text("currency"), status: text("status") as StoreStatus });
-      await onSaved();
+      await saveStore({ id: store.id, name: text("name"), domain: text("domain"), platform: text("platform"), currency: text("currency"), country, status: text("status") as StoreStatus });
+      await onSaved(isNew);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save the store.");
       setSaving(false);
@@ -150,13 +156,13 @@ function StoreForm({ store, isNew: startsNew, orders, stores, onSaved }: { store
       <div><Label htmlFor="name">{tr("Store name")}</Label><Input id="name" name="name" required maxLength={80} defaultValue={store.name} /></div>
       <div><Label htmlFor="domain">{tr("Domain")}</Label><Input id="domain" name="domain" maxLength={200} placeholder={tr("Optional")} defaultValue={store.domain} /></div>
       <div><Label htmlFor="platform">{tr("Platform")}</Label><Input id="platform" name="platform" maxLength={60} placeholder={tr("YouCan, Shopify…")} defaultValue={store.platform} /></div>
-      {isNew && (
+      {(
         <div className="sm:col-span-2"><Label htmlFor="country">{tr("Country you sell in")}</Label>
-          <Select id="country" value={country} onChange={(e) => setCountry(e.target.value)} aria-describedby="country-hint">
+          <Select id="country" value={country} onChange={(e) => { setCountry(e.target.value); setMoving(false); }} aria-describedby="country-hint">
             <option value="">{tr("Not chosen")}</option>
             {countryNames.map((c) => <option key={c} value={c}>{tr(c)}</option>)}
           </Select>
-          <p id="country-hint" className="mt-1.5 text-[13px] text-muted">{tr("Only used to suggest the currency. It is not saved with the store.")}</p>
+          <p id="country-hint" className="mt-1.5 text-[13px] text-muted">{tr("Sets the currency suggested, the phone code and the language offered for the shop.")}</p>
         </div>
       )}
       <div><Label htmlFor="currency">{tr("Currency")}</Label>
@@ -167,6 +173,8 @@ function StoreForm({ store, isNew: startsNew, orders, stores, onSaved }: { store
         {isNew && (country || chosen === null) && <p id="currency-reason" className="mt-1.5 text-[13px] text-muted">{country ? tr(currencyNote({ country, currency })) : tr(suggestion.reason)}</p>}
       </div>
       <div><Label htmlFor="status">{tr("Status")}</Label><Select id="status" name="status" defaultValue={store.status}><option value="active">{tr("Active")}</option><option value="inactive">{tr("Inactive")}</option></Select></div>
+      {!isNew && country !== (store.country ?? "") && !!currencyOf(country) && currencyOf(country) !== currency && <p className="text-sm text-muted sm:col-span-2">{tr("{country} usually sells in {currency}. Choose it above if your buyers pay in it.", { country: tr(country), currency: currencyOf(country) })}</p>}
+      {moving && <p role="alert" className="text-sm text-danger sm:col-span-2">{tr("This store already has {n} orders. They keep their price and currency. Products without a price in the new currency leave the shop until you type one. Save again to confirm.", { n: placed })}</p>}
       {error && <p role="alert" className="text-sm text-danger sm:col-span-2">{tr(error)}</p>}
       <div className="sm:col-span-2"><Button type="submit" disabled={saving}>{saving ? tr("Saving…") : tr("Save store")}</Button></div>
     </form>

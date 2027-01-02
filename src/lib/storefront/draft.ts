@@ -15,3 +15,9 @@ export function draftFrom(product: Product, storeId: string | null, approved: Pa
     status: "draft", publishedAt: null,
   };
 }
+
+/** A copy to try another opening. It starts as a draft at its own address, so the two are counted apart. */
+export function copyOf(page: LandingPage): LandingPage {
+  const id = crypto.randomUUID();
+  return { ...page, id, slug: `${page.slug.replace(/-[0-9a-f]{5}$/, "").slice(0, 70).replace(/-+$/, "")}-${id.slice(0, 5)}`, status: "draft", publishedAt: null };
+}

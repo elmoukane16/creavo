@@ -1,3 +1,5 @@
+import type { OptionLabels } from "../shop/types";
+
 export type ProductStatus = "active" | "draft" | "archived";
 
 export interface ProductImage {
@@ -25,6 +27,10 @@ export interface Product {
   features: string[];
   benefits: string[];
   category: string;
+  /** Pieces left, or null when they are not counted. Missing until migration 0018. */
+  stock?: number | null;
+  /** What the options and the pieces are called in the shop. */
+  optionLabels?: OptionLabels;
   /** The seller's own stock code. */
   sku?: string;
   targetCountry: string;

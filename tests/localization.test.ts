@@ -18,7 +18,7 @@ type P = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 const files = readdirSync("src", { recursive: true, withFileTypes: true }).filter((f) => f.isFile() && /\.tsx?$/.test(f.name)).map((f) => `${f.parentPath}/${f.name}`.replace(/\\/g, "/"));
 /** Buyer pages and the CRM have their own bilingual texts (shop/labels, storefront/labels, crm/labels). */
-const OWN = /^src\/(components\/(shop|storefront|crm)\/|app\/(s|p)\/|app\/\(dashboard\)\/customers\/|app\/(opengraph-image|icon|apple-icon|manifest|layout)|lib\/(i18n|crm|shop\/labels|storefront\/labels))/;
+const OWN = /^src\/(components\/(shop|storefront|crm|themes)\/|app\/(s|p)\/|app\/\(dashboard\)\/customers\/|app\/(opengraph-image|icon|apple-icon|manifest|layout)|lib\/(i18n|crm|shop\/labels|storefront\/labels))/;
 /** Their labels are product and shop names, or translated where the list is made. */
 const DATA = /analytics-view|global-search/;
 const words = (s: string) => /[A-Za-z]{2}/.test(s);
@@ -70,7 +70,7 @@ test("French keeps every filled-in word, and is not left empty", () => {
 });
 
 test("countries, categories, languages, tones and currencies", () => {
-  const same = new Set(["Canada", "France", "Mali", "Nigeria", "Zimbabwe", "Premium", "Urgent"]);
+  const same = new Set(["Canada", "France", "Mali", "Gabon", "Congo", "Burkina Faso", "Togo", "Niger", "Nigeria", "Zimbabwe", "Premium", "Urgent"]);
   for (const word of [...countryNames, ...categories, ...languages, ...tones]) assert.ok(same.has(word) || translate("fr", word) !== word, word);
   for (const code of Object.keys(CURRENCIES)) assert.ok(Object.keys(fr).some((k) => currencyLabel(code).includes(k.replace(/^\{code\} — /, "").replace(/ \(\{symbol\}\)$/, ""))), code);
   assert.equal(translate("fr", currencyLabel("XOF")), "XOF — Franc CFA d’Afrique de l’Ouest");

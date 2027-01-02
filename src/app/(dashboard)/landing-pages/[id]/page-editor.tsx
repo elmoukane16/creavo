@@ -10,6 +10,8 @@ import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { CheckoutForm } from "@/components/storefront/checkout-form";
 import { PageView } from "@/components/storefront/page-view";
+import { LandingEditor, problemsOf } from "@/components/landing-editor/landing-editor";
+import { useShopProduct } from "@/components/landing-editor/use-shop-product";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -17,6 +19,8 @@ import { Input, Label, Select, Textarea } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { listStores } from "@/lib/commerce/repository";
+import { routineFrom } from "@/lib/landing/blocks";
+import { copyOf } from "@/lib/storefront/draft";
 import { useList } from "@/lib/commerce/use-list";
 import { useProduct } from "@/lib/products/use-products";
 import { deletePage, getPage, savePage } from "@/lib/storefront/repository";
@@ -30,9 +34,72 @@ const parseFaq = (text: string) => lines(text).flatMap((l) => {
 });
 
 export function PageEditor({ id }: { id: string }) {
+  const [page, setPage] = React.useState<LandingPage | null | undefined>(undefined);
+  const [error, setError] = React.useState("");
+  /** An earlier page shown in the new design. Nothing is saved, and nothing changes online, until the merchant saves. */
+  const [trying, setTrying] = React.useState(false);
+  React.useEffect(() => { getPage(id).then(setPage, (e: Error) => { setError(e.message); setPage(null); }); }, [id]);
+  if (page?.template || (page && trying)) return <NewPage key={page.id} start={page} onBack={page.template ? undefined : () => setTrying(false)} />;
+  return <EarlierPage id={id} found={page} failed={error} onTry={(p) => { setPage(p); setTrying(true); }} />;
+}
+
+/** A page of blocks that sells at its shop's price. */
+function NewPage({ start, onBack }: { start: LandingPage; onBack?: () => void }) {
   const tr = useT();
   const router = useRouter();
-  const [page, setPage] = React.useState<LandingPage | null | undefined>(undefined);
+  const [page, setPage] = React.useState(start);
+  const [saved, setSaved] = React.useState(start);
+  const state = useShopProduct(page.productId, page.storeId);
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState("");
+  const [notice, setNotice] = React.useState("");
+  const [confirming, setConfirming] = React.useState(false);
+  // An earlier page brings its own words; the rest comes from the product.
+  React.useEffect(() => {
+    if (page.template || state.loading || !state.product) return;
+    setPage({ ...page, template: "routine", style: "pousse", blocks: routineFrom(state.product, state.shop, page.language, page) });
+  }, [page, state]);
+  const change = (patch: Partial<LandingPage>) => { setPage((p) => ({ ...p, ...patch })); setNotice(""); };
+  const dirty = JSON.stringify(page) !== JSON.stringify(saved);
+  async function run(work: () => Promise<string | void>) { setBusy(true); setError(""); setNotice(""); try { setNotice((await work()) ?? ""); } catch (e) { setError(e instanceof Error ? e.message : "Could not save the page."); } finally { setBusy(false); } }
+  const save = (status: LandingPage["status"], done: string) => run(async () => {
+    const next: LandingPage = { ...page, status, title: page.title.trim(), slug: page.slug.trim(), publishedAt: status === "published" ? page.publishedAt ?? new Date().toISOString() : page.publishedAt };
+    if (!next.title) throw new Error("Give the page a title.");
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(next.slug) || next.slug.length < 3) throw new Error("The address needs at least 3 characters: small letters, numbers and single hyphens.");
+    const problem = status === "published" && problemsOf(next, state)[0];
+    if (problem) throw new Error(problem);
+    await savePage(next);
+    setPage(next); setSaved(next);
+    return done;
+  });
+  const published = saved.status === "published";
+  const link = typeof window === "undefined" ? "" : `${window.location.origin}/p/${saved.slug}`;
+  return (
+    <>
+      <Link href="/landing-pages" className="mb-3 inline-flex items-center gap-1 text-sm text-muted hover:text-ink pointer-coarse:min-h-11"><ArrowLeft className="size-4" /> {tr("All pages")}</Link>
+      <PageHeader title={page.title || tr("Untitled page")} description={onBack && !saved.template ? tr("This is only a preview: your page online does not change until you save.") : published ? tr("Published: anyone with the link can order.") : tr("Draft: only you can see it.")} actions={<>
+        <StatusBadge status={saved.status} />
+        {onBack && !saved.template && <Button variant="outline" disabled={busy} onClick={onBack}>{tr("Keep the current design")}</Button>}
+        <Button variant="outline" disabled={busy || !dirty || !page.template} onClick={() => void save(page.status, "Saved.")}>{tr("Save")}</Button>
+        {published ? saved.template && <Button variant="outline" disabled={busy} onClick={() => void save("draft", "Unpublished.")}>{tr("Unpublish")}</Button> : <Button disabled={busy || !page.template} onClick={() => void save("published", "Published.")}>{tr("Publish")}</Button>}
+      </>} />
+      {error && <p role="alert" className="mb-4 rounded-field bg-danger-soft p-3 text-sm text-danger">{tr(error)}</p>}
+      {notice && <p role="status" className="mb-4 rounded-field bg-cream p-3 text-sm">{tr(notice)}</p>}
+      {published && <Card className="mb-6 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"><p className="min-w-0 truncate text-sm font-medium">{link}</p><div className="flex gap-2"><Button variant="outline" size="sm" onClick={() => void navigator.clipboard.writeText(link).then(() => setNotice("Link copied."))}><Copy /> {tr("Copy link")}</Button><Button asChild variant="outline" size="sm"><a href={`/p/${saved.slug}`} target="_blank" rel="noreferrer"><ExternalLink /> {tr("Open")}</a></Button></div></Card>}
+      <LandingEditor page={page} state={state} change={change} />
+      <div className="mt-6 flex flex-wrap gap-2">
+        <Button variant="outline" disabled={busy || dirty} onClick={() => void run(async () => { const copy = copyOf(saved); await savePage(copy); router.push(`/landing-pages/${copy.id}`); })}><Copy /> {tr("Duplicate this page")}</Button>
+        <Button variant="outline" disabled={busy} onClick={() => setConfirming(true)}><Trash2 /> {tr("Delete page")}</Button>
+      </div>
+      <ConfirmDialog open={confirming} title={tr("Delete this page?")} description={tr("The link stops working. Orders already received are kept.")} busy={busy} onConfirm={() => void run(async () => { await deletePage(page.id); router.push("/landing-pages"); }).finally(() => setConfirming(false))} onCancel={() => setConfirming(false)} />
+    </>
+  );
+}
+
+function EarlierPage({ id, found, failed, onTry }: { id: string; found: LandingPage | null | undefined; failed: string; onTry: (p: LandingPage) => void }) {
+  const tr = useT();
+  const router = useRouter();
+  const [page, setPage] = React.useState(found);
   // Kept as typed, so half-written lines are not reformatted under the cursor.
   const [benefits, setBenefits] = React.useState("");
   const [faq, setFaq] = React.useState("");
@@ -43,12 +110,8 @@ export function PageEditor({ id }: { id: string }) {
   const { product } = useProduct(page?.productId);
   const { items: stores } = useList(listStores);
 
-  React.useEffect(() => {
-    getPage(id).then((p) => {
-      setPage(p);
-      if (p) { setBenefits(p.benefits.join("\n")); setFaq(faqText(p.faq)); }
-    }).catch((e: Error) => { setError(e.message); setPage(null); });
-  }, [id]);
+  React.useEffect(() => { setPage(found); if (found) { setBenefits(found.benefits.join("\n")); setFaq(faqText(found.faq)); } }, [found]);
+  React.useEffect(() => setError(failed), [failed]);
 
   if (page === undefined) return <Skeleton className="h-96" />;
   if (page === null) {
@@ -121,6 +184,8 @@ export function PageEditor({ id }: { id: string }) {
           </div>
         </Card>
       )}
+
+      <Card className="mb-6 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"><p className="text-sm">{tr("New design available, with your variants and offers. Look at it first: this page stays as it is until you decide.")}</p><Button variant="outline" size="sm" className="shrink-0" disabled={busy} onClick={() => onTry(draft)}>{tr("See the new design")}</Button></Card>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
         <div className="space-y-4">

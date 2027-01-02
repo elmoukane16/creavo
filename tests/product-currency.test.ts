@@ -9,7 +9,7 @@ test("each country starts in its official currency", () => {
     "Côte d'Ivoire": "XOF", "Senegal": "XOF", "Chad": "XAF", "Zambia": "ZMW", "Tanzania": "TZS", "DR Congo": "CDF", "Zimbabwe": "USD",
     "Mali": "XOF", "Guinea": "GNF", "Cameroon": "XAF", "Morocco": "MAD", "Algeria": "DZD", "Tunisia": "TND",
     "Egypt": "EGP", "Nigeria": "NGN", "France": "EUR", "Spain": "EUR", "Germany": "EUR", "United Kingdom": "GBP", "USA": "USD",
-    "Canada": "CAD", "Saudi Arabia": "SAR", "United Arab Emirates": "AED",
+    "Gabon": "XAF", "Congo": "XAF", "Burkina Faso": "XOF", "Benin": "XOF", "Togo": "XOF", "Niger": "XOF", "Canada": "CAD", "Saudi Arabia": "SAR", "United Arab Emirates": "AED",
   };
   for (const country of countryNames.filter((c) => c !== "Other")) assert.equal(currencyOf(country), official[country], country);
 });

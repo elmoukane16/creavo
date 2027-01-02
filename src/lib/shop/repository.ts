@@ -59,3 +59,11 @@ export async function removeEntry(storeId: string, productId: string) {
   const { error } = await db().from("store_products").delete().eq("store_id", storeId).eq("product_id", productId);
   if (error) throw new Error("Could not remove the product from the shop.");
 }
+
+/** How each offer does. One row per currency, so two are never added together. Only the merchant's own shops answer. */
+export interface OfferStat { productId: string; kind: "quantity" | "addon" | "also" | "after"; shown: number; accepted: number; revenue: number; currency: string | null }
+export async function offerStats(storeId: string): Promise<OfferStat[]> {
+  const { data, error } = await db().rpc("offer_stats", { p_store: storeId });
+  // Numbers to look at: without them the prices can still be set.
+  return error ? [] : (data as OfferStat[]).map((s) => ({ ...s, revenue: Number(s.revenue) }));
+}

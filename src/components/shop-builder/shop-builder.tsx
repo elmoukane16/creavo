@@ -15,7 +15,7 @@ import { listStores } from "@/lib/commerce/repository";
 import type { Store } from "@/lib/commerce/types";
 import { productRepository, type Product } from "@/lib/products";
 import { validateFile } from "@/lib/products/images";
-import { hiddenReason, mediaPlan, missingToPublish, newStorefront, shopErrors, type ShopEntry, type Storefront } from "@/lib/shop/builder";
+import { entryPrice, hiddenReason, mediaPlan, missingToPublish, newStorefront, shopErrors, type ShopEntry, type Storefront } from "@/lib/shop/builder";
 import { currentUserId, mediaPaths, removePublic, resize, syncEntry, uploadPublic } from "@/lib/shop/media";
 import { getStorefront, listEntries, removeEntry, saveEntries, saveStorefront } from "@/lib/shop/repository";
 import type { PublicShop, ShopCard } from "@/lib/shop/types";
@@ -24,8 +24,10 @@ import type { LandingPage } from "@/lib/storefront/types";
 import { ProductsTab } from "./products-tab";
 import { DesignTab, InfoTab } from "./settings-tabs";
 import { ShopPreview } from "./shop-preview";
+import { ThemesTab } from "./themes-tab";
+import { themeOf, type ThemeId } from "@/lib/themes/registry";
 
-type Tab = "products" | "design" | "info";
+type Tab = "products" | "themes" | "design" | "info";
 interface Loaded { store: Store; products: Product[]; pages: LandingPage[] }
 
 export function ShopBuilder({ storeId }: { storeId: string }) {
@@ -35,7 +37,9 @@ export function ShopBuilder({ storeId }: { storeId: string }) {
   /** As last saved: what buyers get, and what "unsaved" is measured against. */
   const [saved, setSaved] = React.useState<Storefront | null>(null);
   const [entries, setEntries] = React.useState<ShopEntry[]>([]);
-  const [tab, setTab] = React.useState<Tab>("products");
+  const [tab, setTab] = React.useState<Tab>(() => (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("tab") === "themes" ? "themes" : "products"));
+  /** Looked at in the preview only; buyers keep what is published. */
+  const [tryTheme, setTryTheme] = React.useState<ThemeId | "" | null>(null);
   const [working, setWorking] = React.useState("");
   const [error, setError] = React.useState("");
   const [notice, setNotice] = React.useState("");
@@ -77,7 +81,7 @@ export function ShopBuilder({ storeId }: { storeId: string }) {
   const onSale = entries.filter((e) => { const p = productOf(e); return p && !hiddenReason(p, e, store.currency); });
   const outdated = published ? entries.filter((e) => { const p = productOf(e); return p && mediaPlan(e, p, !hiddenReason(p, e, store.currency)).make.length > 0; }) : [];
   const missing = missingToPublish(shop, store, onSale.length);
-  const change = (patch: Partial<Storefront>) => { setShop({ ...shop, ...patch }); setNotice(""); };
+  const change = (patch: Partial<Storefront> | ((s: Storefront) => Partial<Storefront>)) => { setShop((s) => s && { ...s, ...(typeof patch === "function" ? patch(s) : patch) }); setNotice(""); };
 
   /** One task at a time, with one place for its problem. */
   async function task(label: string, work: () => Promise<string | void>) {
@@ -111,7 +115,8 @@ export function ShopBuilder({ storeId }: { storeId: string }) {
     const old = saved!;
     await saveStorefront(next);
     setShop(next); setSaved(next);
-    await removePublic([old.logoPath !== next.logoPath ? old.logoPath : "", old.coverPath !== next.coverPath ? old.coverPath : ""]).catch(() => undefined);
+    const used = next.slides.flatMap((s) => [s.phone, s.desktop]);
+    await removePublic([old.logoPath !== next.logoPath ? old.logoPath : "", old.coverPath !== next.coverPath ? old.coverPath : "", ...old.slides.flatMap((s) => [s.phone, s.desktop]).filter((x) => !used.includes(x))]).catch(() => undefined);
   }
 
   const save = () => task("Saving…", async () => {
@@ -175,8 +180,21 @@ export function ShopBuilder({ storeId }: { storeId: string }) {
     return file ? "Uploaded. Save to use it." : "";
   });
 
-  const cards: ShopCard[] = onSale.map((e) => { const p = productOf(e)!; return { id: p.id, slug: p.slug, name: p.name, category: p.category, price: p.price, compareAtPrice: p.compareAtPrice, soldOut: e.soldOut, image: p.images[0].url }; });
-  const preview: PublicShop = { ...shop, name: store.name, currency: store.currency, categories: [...new Set(cards.map((c) => c.category))] };
+  const slidePicture = async (file: File, side: number) => {
+    const problem = validateFile(file);
+    if (problem) throw new Error(problem);
+    const url = URL.createObjectURL(file);
+    try { return await uploadPublic(`${await currentUserId()}/${storeId}/slide-${crypto.randomUUID().slice(0, 8)}`, await resize(url, side)); } finally { URL.revokeObjectURL(url); }
+  };
+  /** A theme goes live by itself: other changes on screen stay unsaved. */
+  const publishTheme = (theme: ThemeId | "") => task("Saving…", async () => {
+    await saveStorefront({ ...saved, theme });
+    setSaved({ ...saved, theme }); setShop((s) => (s ? { ...s, theme } : s)); setTryTheme(null);
+    return published ? "The new design is online. Products, prices and orders did not change." : "Chosen. Buyers will see it when you publish the shop.";
+  });
+
+  const cards: ShopCard[] = onSale.map((e) => { const p = productOf(e)!; return { id: p.id, slug: p.slug, name: p.name, category: p.category, price: entryPrice(p, e, store.currency)!, edge: e.media[0]?.edge, fade: e.media[0]?.fade, compareAtPrice: p.compareAtPrice, soldOut: e.soldOut, image: p.images[0].url }; });
+  const preview: PublicShop = { ...shop, theme: tryTheme ?? shop.theme, slides: shop.slides.filter((s) => !s.hidden), name: store.name, currency: store.currency, categories: [...new Set(cards.map((c) => c.category))] };
   const link = `/s/${saved.slug}`;
   const busy = working !== "";
 
@@ -209,10 +227,11 @@ export function ShopBuilder({ storeId }: { storeId: string }) {
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
         <div className="min-w-0 space-y-4">
-          <SegmentedFilter<Tab> value={tab} onChange={setTab} options={[{ value: "products", label: `Products (${entries.length})` }, { value: "design", label: "Design" }, { value: "info", label: "Information" }]} />
+          <SegmentedFilter<Tab> value={tab} onChange={setTab} options={[{ value: "products", label: `Products (${entries.length})` }, { value: "themes", label: "Themes" }, { value: "design", label: "Design" }, { value: "info", label: "Information" }]} />
           {tab === "products" && <ProductsTab products={products} entries={entries} pages={pages} currency={store.currency} busy={busy} onAdd={(p) => void add(p)} onChange={(e, patch) => void update(e, patch)} onMove={(i, by) => void move(i, by)} onRemove={(e) => void remove(e)} />}
-          {tab === "design" && <DesignTab shop={shop} change={change} busy={busy} onPicture={(k, f) => void picture(k, f)} />}
-          {tab === "info" && <InfoTab shop={shop} change={change} />}
+          {tab === "themes" && <ThemesTab shop={shop} live={saved.theme} trying={tryTheme} busy={busy} products={onSale.map((e) => productOf(e)!)} categories={preview.categories} onTry={setTryTheme} onPublish={(t) => void publishTheme(t)} change={change} upload={(f, side, then) => void task("Uploading…", async () => { then(await slidePicture(f, side)); return "Uploaded. Save to use it."; })} />}
+          {tab === "design" && <DesignTab themed={!!themeOf(shop.theme)} shop={shop} change={change} busy={busy} onPicture={(k, f) => void picture(k, f)} />}
+          {tab === "info" && <InfoTab shop={shop} change={change} currency={store.currency} />}
         </div>
         <ShopPreview shop={preview} featured={cards.filter((c) => entries.find((e) => e.productId === c.id)?.featured).slice(0, 8)} newest={[...cards].reverse().slice(0, 8)} />
       </div>

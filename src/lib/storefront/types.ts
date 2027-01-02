@@ -1,3 +1,6 @@
+import type { Block, LandingTemplate } from "../landing/blocks";
+import type { ThemeId } from "../themes/registry";
+
 export const PAGE_SECTIONS = [
   { id: "gallery", label: "Photo gallery" },
   { id: "benefits", label: "Benefits" },
@@ -34,6 +37,8 @@ export interface LandingPage extends PageContent {
   storeId: string | null;
   status: "draft" | "published";
   publishedAt: string | null;
+  /** Empty or missing: a page from before, with its own price and design. Otherwise it sells at its shop's price. */
+  template?: LandingTemplate; style?: ThemeId; blocks?: Block[]; shareTitle?: string; sharePhoto?: string;
 }
 
 export interface PublicPage extends PageContent {

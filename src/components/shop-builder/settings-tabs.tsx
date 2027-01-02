@@ -11,13 +11,14 @@ import type { Storefront } from "@/lib/shop/builder";
 import { isReadableAccent } from "@/lib/shop/colors";
 import { mediaUrl } from "@/lib/shop/links";
 import { SHOP_LAYOUTS, SHOP_SECTIONS, type ShopSection } from "@/lib/shop/types";
+import { PriceInput } from "@/components/offers/rule-card";
 import { PAGE_LANGUAGES, type PageLanguage } from "@/lib/storefront/types";
 import { cn } from "@/lib/utils";
 
 type Change = (patch: Partial<Storefront>) => void;
 const ACCENTS = [["#b8470f", "Terracotta"], ["#171717", "Black"], ["#1d4ed8", "Blue"], ["#166534", "Green"], ["#9d174d", "Raspberry"], ["#6d28d9", "Violet"]] as const;
 
-function Picture({ label, hint, path, busy, onPick, onClear }: { label: string; hint: string; path: string; busy: boolean; onPick: (f: File) => void; onClear: () => void }) {
+export function Picture({ label, hint, path, busy, onPick, onClear }: { label: string; hint: string; path: string; busy: boolean; onPick: (f: File) => void; onClear: () => void }) {
   const tr = useT();
   const input = React.useRef<HTMLInputElement>(null);
   return (
@@ -35,7 +36,7 @@ function Picture({ label, hint, path, busy, onPick, onClear }: { label: string; 
   );
 }
 
-export function DesignTab({ shop, change, busy, onPicture }: { shop: Storefront; change: Change; busy: boolean; onPicture: (kind: "logo" | "cover", file: File | null) => void }) {
+export function DesignTab({ themed, shop, change, busy, onPicture }: { /** The theme sets the layout and the colours. */ themed: boolean; shop: Storefront; change: Change; busy: boolean; onPicture: (kind: "logo" | "cover", file: File | null) => void }) {
   const tr = useT();
   const order = [...shop.sections, ...SHOP_SECTIONS.map((s) => s.id).filter((id) => !shop.sections.includes(id))];
   const move = (id: ShopSection, by: -1 | 1) => {
@@ -50,7 +51,7 @@ export function DesignTab({ shop, change, busy, onPicture }: { shop: Storefront;
         <Picture label={tr("Logo")} hint={tr("Shown at the top of every page")} path={shop.logoPath} busy={busy} onPick={(f) => onPicture("logo", f)} onClear={() => onPicture("logo", null)} />
         <Picture label={tr("Cover photo")} hint={tr("The first thing buyers see")} path={shop.coverPath} busy={busy} onPick={(f) => onPicture("cover", f)} onClear={() => onPicture("cover", null)} />
       </Card>
-      <Card className="space-y-5 p-5">
+      {!themed && <Card className="space-y-5 p-5">
         <fieldset>
           <legend className="mb-2 text-sm font-medium">{tr("Layout")}</legend>
           <div className="grid gap-2 sm:grid-cols-2">
@@ -70,7 +71,7 @@ export function DesignTab({ shop, change, busy, onPicture }: { shop: Storefront;
           </div>
           {!isReadableAccent(shop.accent) && <p role="alert" className="mt-2 text-sm text-danger">{tr("White text on this colour is hard to read. Choose a darker one.")}</p>}
         </fieldset>
-      </Card>
+      </Card>}
       <Card className="p-5">
         <p className="mb-2 text-sm font-semibold">{tr("Homepage sections")}</p>
         <ul>
@@ -94,8 +95,9 @@ export function DesignTab({ shop, change, busy, onPicture }: { shop: Storefront;
   );
 }
 
-export function InfoTab({ shop, change }: { shop: Storefront; change: Change }) {
+export function InfoTab({ shop, change, currency }: { shop: Storefront; change: Change; currency: string }) {
   const tr = useT();
+  const [fixed, setFixed] = React.useState(!!shop.deliveryFee);
   return (
     <Card className="grid gap-4 p-5 sm:grid-cols-2">
       <div><Label htmlFor="shop-slug">{tr("Shop address (after /s/)")}</Label><Input id="shop-slug" maxLength={60} value={shop.slug} onChange={(e) => change({ slug: e.target.value.toLowerCase().replace(/\s+/g, "-") })} />{shop.status === "published" && <p className="mt-1 text-xs text-muted">{tr("Changing it breaks links you already shared.")}</p>}</div>
@@ -105,6 +107,13 @@ export function InfoTab({ shop, change }: { shop: Storefront; change: Change }) 
       <div><Label htmlFor="shop-whatsapp">{tr("WhatsApp, with country code")}</Label><Input id="shop-whatsapp" type="tel" maxLength={30} value={shop.whatsapp} onChange={(e) => change({ whatsapp: e.target.value })} placeholder="+221…" /></div>
       <p className="text-xs text-muted sm:col-span-2">{tr("Buyers see these numbers. One is needed to publish.")}</p>
       <div className="sm:col-span-2"><Label htmlFor="shop-delivery">{tr("Delivery")}</Label><Textarea id="shop-delivery" maxLength={1000} value={shop.deliveryNote} onChange={(e) => change({ deliveryNote: e.target.value })} placeholder={tr("Areas, delays and cost you can really offer")} /></div>
+      <fieldset className="sm:col-span-2"><legend className="mb-1.5 text-sm font-medium">{tr("Delivery price")}</legend>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+          {([["ask", "Told on the phone"], ["free", "Free"], ["fixed", "Fixed price"]] as const).map(([k, text]) => <label key={k} className="flex min-h-11 items-center gap-2"><input type="radio" name="delivery-price" checked={(shop.deliveryFee === null ? "ask" : shop.deliveryFee === 0 && !fixed ? "free" : "fixed") === k} onChange={() => { setFixed(k === "fixed"); change({ deliveryFee: k === "ask" ? null : 0 }); }} className="size-4 accent-accent-ink" /> {tr(text)}</label>)}
+          {(fixed || !!shop.deliveryFee) && <span className="flex items-center gap-2"><Label htmlFor="shop-fee" className="sr-only">{tr("Delivery price")}</Label><PriceInput id="shop-fee" value={shop.deliveryFee} onChange={(n) => change({ deliveryFee: n })} /> {currency}</span>}
+        </div>
+        <p className="mt-1 text-xs text-muted">{tr("Used by shops with a theme and by the new landing pages: a fixed price is added to the total.")}</p>
+      </fieldset>
       <div className="sm:col-span-2"><Label htmlFor="shop-returns">{tr("Returns")}</Label><Textarea id="shop-returns" maxLength={1000} value={shop.returnsNote} onChange={(e) => change({ returnsNote: e.target.value })} placeholder={tr("What happens if a buyer refuses or returns a product")} /></div>
       <div className="sm:col-span-2"><Label htmlFor="shop-about">{tr("About the shop")}</Label><Textarea id="shop-about" maxLength={2000} value={shop.about} onChange={(e) => change({ about: e.target.value })} placeholder={tr("Optional")} /></div>
     </Card>

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Plus, Tag, X } from "lucide-react";
 import { useT } from "@/lib/i18n/use-t";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,7 @@ import { Card } from "@/components/ui/card";
 import { Select } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import type { Product } from "@/lib/products/types";
-import { hiddenReason, type ShopEntry } from "@/lib/shop/builder";
+import { entryPrice, hiddenReason, type ShopEntry } from "@/lib/shop/builder";
 import type { LandingPage } from "@/lib/storefront/types";
 import { formatCurrency } from "@/lib/utils";
 
@@ -48,7 +48,7 @@ export function ProductsTab({ products, entries, pages, currency, busy, onAdd, o
                   {p.images[0]?.url ? <img src={p.images[0].url} alt="" className="size-14 shrink-0 rounded-field object-cover" /> : <span className="size-14 shrink-0 rounded-field bg-cream" />}
                   <div className="min-w-0 flex-1">
                     <Link href={`/products/${p.id}`} className="line-clamp-2 font-medium wrap-anywhere hover:underline">{p.name}</Link>
-                    <p className="text-sm text-muted">{formatCurrency(p.price, p.currency)}</p>
+                    <p className="text-sm text-muted">{(() => { const price = entryPrice(p, e, currency); return price === null ? tr("No price in {currency} yet", { currency }) : formatCurrency(price, currency); })()}</p>
                     <Badge tone={why ? "accent" : "success"} className="mt-1">{tr(why) || (e.soldOut ? tr("On show, sold out") : tr("On sale"))}</Badge>
                   </div>
                   <div className="flex shrink-0">
@@ -62,6 +62,7 @@ export function ProductsTab({ products, entries, pages, currency, busy, onAdd, o
                     <span key={key} className="flex items-center gap-2"><Switch checked={e[key]} disabled={busy} aria-label={`${tr(label)}: ${p.name}`} onChange={(ev) => onChange(e, { [key]: ev.target.checked })} /> {tr(label)}</span>
                   ))}
                 </div>
+                <Button asChild size="sm" variant="outline" className="mt-3"><Link href={`/stores/${e.storeId}/offers/${p.id}`}><Tag /> {tr("Price and offers")}</Link></Button>
                 {offers.map((l) => <p key={l.id} className="mt-3 rounded-field bg-cream px-3 py-2 text-sm">{tr("Its landing page sells it at")} {formatCurrency(l.price, l.currency)}. <Link href={`/landing-pages/${l.id}`} className="underline underline-offset-2">{tr("Open the page")}</Link></p>)}
               </Card></li>
             );

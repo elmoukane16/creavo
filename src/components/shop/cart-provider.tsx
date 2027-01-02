@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { noteSource } from "@/lib/storefront/source";
-import { addToCart, cartKey, parseCart, setQuantity, type CartLine } from "@/lib/shop/cart";
+import { addToCart, cartKey, parseCart, putInCart, setQuantity, type CartLine } from "@/lib/shop/cart";
 
 interface CartValue {
   /** null until the browser's cart has been read, so the server and the first paint agree. */
@@ -10,7 +10,9 @@ interface CartValue {
   /** False when the browser refuses to store anything. */
   kept: boolean;
   /** Returns false when the cart is full. */
-  add: (id: string, quantity: number) => boolean;
+  add: (id: string, quantity: number, from?: string) => boolean;
+  /** Replaces what the cart holds of one product. Returns false when the cart is full. */
+  put: (ofProduct: string[], chosen: CartLine[]) => boolean;
   change: (id: string, quantity: number) => void;
   drop: (ids: string[]) => void;
   clear: () => void;
@@ -44,7 +46,8 @@ export function CartProvider({ slug, children }: { slug: string; children: React
     const current = lines ?? (typeof window === "undefined" ? [] : stored());
     return {
       lines, kept,
-      add(id, quantity) { const r = addToCart(current, id, quantity); if (!r.full) save(r.lines); return !r.full; },
+      add(id, quantity, from) { const r = addToCart(current, id, quantity, from); if (!r.full) save(r.lines); return !r.full; },
+      put(ofProduct, chosen) { const next = putInCart(current, ofProduct, chosen); if (next) save(next); return next !== null; },
       change: (id, quantity) => save(setQuantity(current, id, quantity)),
       drop: (ids) => save(current.filter((l) => !ids.includes(l.id))),
       clear: () => save([]),

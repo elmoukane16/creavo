@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { ProductView } from "@/components/shop/product-view";
 import { mediaUrl } from "@/lib/shop/links";
 import { loadProduct, loadShop } from "@/lib/shop/load";
+import { themeOf } from "@/lib/themes/registry";
+import { ThemeProduct } from "@/components/themes/pages";
 
 type Props = { params: Promise<{ shop: string; product: string }> };
 
@@ -18,5 +20,7 @@ export default async function ProductPage({ params }: Props) {
   const { shop: slug, product: wanted } = await params;
   const [shop, product] = await Promise.all([loadShop(slug), loadProduct(slug, wanted)]);
   if (!shop || !product) notFound();
+  const theme = themeOf(shop.theme);
+  if (theme) return <ThemeProduct shop={shop} theme={theme} product={product} />;
   return <ProductView shop={shop} product={product} />;
 }
