@@ -22,7 +22,7 @@ await proveSheet(config, OWNER.id, sheet); const id = await connectSheet(config,
 const first = await order("ACCES-1"); await syncSheet(config, id); check("connected, first order in the tab", (await readTab(sheet, tab.sheetId)).rows.length === 2, tab.title);
 
 say("WAITING: take STORAVID's access away");
-const until = Date.now() + 55 * 60_000; let refused = false;
+const until = Date.now() + 20 * 3_600_000; let refused = false;
 while (!refused && Date.now() < until) { await sleep(10_000); await sql("update orders set note = note || '' where id = $1", [first]); refused = await readTab(sheet, tab.sheetId).then(() => false, (e) => e.code === "no_access"); }
 if (!refused) { say("nobody took the access away"); process.exit(1); }
 say("access is gone");
