@@ -7,13 +7,12 @@ import { Input, Label, Select } from "@/components/ui/input";
 import { Notice } from "@/components/ui/notice";
 import type { Order, Store } from "@/lib/commerce/types";
 import { useT } from "@/lib/i18n/use-t";
-import { useLanguage } from "@/lib/language";
 import { askSheets, sheetLink } from "@/lib/sheets/client";
-import { markDraft, saveDraft, type SheetDraft } from "@/lib/sheets/draft";
-import { columnsProblem, spreadsheetId, startColumns, type Column } from "@/lib/sheets/format";
-import { sheetError, type SheetConnection, type SheetTab } from "@/lib/sheets/types";
+import { clearDraft, markDraft, saveDraft, type SheetDraft } from "@/lib/sheets/draft";
+import { columnsProblem, spreadsheetId, startColumns, type Column, type SheetLanguage } from "@/lib/sheets/format";
+import { sheetError, type KnownTab, type SheetConnection, type SheetTab } from "@/lib/sheets/types";
 import { cn } from "@/lib/utils";
-import { ColumnPicker, ColumnPreview } from "./column-picker";
+import { ColumnPicker, ColumnPreview, LanguageChoice } from "./column-picker";
 
 const NONE = "none";
 const STEPS = ["Store", "Share", "Link and tab", "Columns", "Test"];
@@ -24,34 +23,40 @@ export function SheetSteps({ owner, draft, connection, storeId, stores, connecti
   connection: SheetConnection | null; storeId?: string; stores: Store[]; connections: SheetConnection[]; orders: Order[]; onDone: () => void; /** The column lists need more room. */ onWide: (wide: boolean) => void;
 }) {
   const tr = useT();
-  const language = useLanguage();
   const taken = (id: string | null) => connections.some((c) => c.storeId === id && c.id !== connection?.id);
   const [step, setStep] = React.useState(draft?.step ?? 0);
   const [store, setStore] = React.useState(() => draft ? draft.store : connection ? connection.storeId ?? NONE : storeId ?? stores.find((s) => !taken(s.id))?.id ?? (taken(null) ? "" : NONE));
   const [email, setEmail] = React.useState<string | null | undefined>(undefined);
   const [link, setLink] = React.useState(draft?.link ?? (connection ? sheetLink(connection) : ""));
   const [code, setCode] = React.useState<string | null>(draft?.code ?? null);
-  const [found, setFound] = React.useState<{ title: string; tabs: SheetTab[]; known: Record<string, Column[]> } | null>(draft?.found ?? null);
+  const [found, setFound] = React.useState<{ title: string; tabs: SheetTab[]; known: Record<string, KnownTab> } | null>(draft?.found ?? null);
   const [tab, setTab] = React.useState(draft?.tab ?? "");
   const [columns, setColumns] = React.useState<Column[]>(draft?.columns ?? connection?.columns ?? startColumns());
+  const [language, setLanguage] = React.useState<SheetLanguage>(draft?.language ?? connection?.language ?? "en");
   const [made, setMade] = React.useState<string | null>(draft?.made ?? null);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
   React.useEffect(() => { askSheets<{ email: string | null }>("info").then((r) => setEmail(r.email), () => setEmail(null)); }, []);
-  React.useEffect(() => { saveDraft({ owner, connectionId: connection?.id ?? null, step, store, link, code, found, tab, columns, made, leftAt: null }); }, [owner, connection, step, store, link, code, found, tab, columns, made]);
+  const chosen = store === NONE ? null : store;
+  const old = orders.filter((o) => o.storeId === chosen).length;
+  const [firstStore] = React.useState(store);
+  /** In the middle of something: a window only looked at, or whose work is over, has nothing to come back to. */
+  const middle = made ? old > 0 : step > 0 || store !== firstStore || Boolean(draft);
+  React.useEffect(() => {
+    if (middle) saveDraft({ owner, connectionId: connection?.id ?? null, sheet: connection?.spreadsheetId ?? null, step, store, link, code, found, tab, columns, language, made, leftAt: null });
+    else clearDraft();
+  }, [middle, owner, connection, step, store, link, code, found, tab, columns, language, made]);
   React.useEffect(() => {
     const seen = () => markDraft(document.visibilityState === "hidden" ? Date.now() : null);
     const gone = () => markDraft(Date.now());
     document.addEventListener("visibilitychange", seen); window.addEventListener("pagehide", gone);
-    return () => { document.removeEventListener("visibilitychange", seen); window.removeEventListener("pagehide", gone); markDraft(null); };
+    return () => { document.removeEventListener("visibilitychange", seen); window.removeEventListener("pagehide", gone); clearDraft(); }; // closed, or gone to another page of STORAVID
   }, []);
   React.useEffect(() => { onWide(step === 3); }, [step, onWide]);
-  const chosen = store === NONE ? null : store;
-  const old = orders.filter((o) => o.storeId === chosen).length;
   /** A tab STORAVID already wrote in keeps its columns here; the "Columns" button changes them, with its warnings. */
-  const fixed = connection && connection.spreadsheetId === spreadsheetId(link) && String(connection.tabId) === tab ? connection.columns : found?.known[tab];
-  const others = connections.filter((c) => c.id !== connection?.id).map((c) => ({ id: c.id, name: [stores.find((s) => s.id === c.storeId)?.name ?? tr("No store"), c.title].filter(Boolean).join(" · "), columns: c.columns }));
+  const fixed = connection && connection.spreadsheetId === spreadsheetId(link) && String(connection.tabId) === tab ? { columns: connection.columns, language: connection.language } : found?.known[tab];
+  const others = connections.filter((c) => c.id !== connection?.id).map((c) => ({ id: c.id, name: [stores.find((s) => s.id === c.storeId)?.name ?? tr("No store"), c.title].filter(Boolean).join(" · "), columns: c.columns, language: c.language }));
   const go = (to: number) => { setError(null); setStep(to); };
 
   async function ask(work: () => Promise<void>) {
@@ -60,7 +65,7 @@ export function SheetSteps({ owner, draft, connection, storeId, stores, connecti
     setBusy(false);
   }
   const look = async () => {
-    const r = await askSheets<{ title: string; tabs: SheetTab[]; known: Record<string, Column[]> }>("verify", { link });
+    const r = await askSheets<{ title: string; tabs: SheetTab[]; known: Record<string, KnownTab> }>("verify", { link });
     setFound(r); setCode(null);
     const used = (id: number) => connections.some((c) => c.spreadsheetId === spreadsheetId(link) && c.tabId === id && c.id !== connection?.id);
     setTab(String((r.tabs.find((t) => t.id === connection?.tabId && connection.spreadsheetId === spreadsheetId(link)) ?? r.tabs.find((t) => !used(t.id)) ?? r.tabs[0])?.id ?? ""));
@@ -72,7 +77,7 @@ export function SheetSteps({ owner, draft, connection, storeId, stores, connecti
     const r = await askSheets<{ code?: string; owned?: boolean }>("start", { link });
     if (r.owned) await look(); else setCode(r.code ?? null);
   });
-  const test = () => ask(async () => { setMade((await askSheets<{ id: string }>("connect", { id: connection?.id, storeId: chosen, link, tabId: Number(tab), language, columns: fixed ?? columns })).id); });
+  const test = () => ask(async () => { setMade((await askSheets<{ id: string }>("connect", { id: connection?.id, storeId: chosen, link, tabId: Number(tab), language: fixed?.language ?? language, columns: fixed?.columns ?? columns })).id); });
   const addOld = () => ask(async () => { await askSheets("backfill", { id: made }); onDone(); });
 
   return (
@@ -135,9 +140,10 @@ export function SheetSteps({ owner, draft, connection, storeId, stores, connecti
       {step === 3 && (fixed ? (
         <div className="grid gap-4">
           <Notice tone="info">{tr("This tab already has its columns. To change them, use the “Columns” button afterwards.")}</Notice>
-          <ColumnPreview columns={fixed} />
+          <p className="text-sm">{tr("Language of the statuses")}: <strong className="font-semibold">{tr(fixed.language === "fr" ? "French" : "English")}</strong></p>
+          <ColumnPreview columns={fixed.columns} language={fixed.language} />
         </div>
-      ) : <ColumnPicker value={columns} onChange={setColumns} others={others} />)}
+      ) : <ColumnPicker value={columns} onChange={setColumns} language={language} others={others}><LanguageChoice value={language} onChange={setLanguage} /></ColumnPicker>)}
 
       {step === 4 && (made ? (
         <div className="grid gap-4">

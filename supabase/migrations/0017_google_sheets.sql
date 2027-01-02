@@ -91,7 +91,8 @@ create table if not exists public.sheet_connections (
   title text not null default '',
   tab_id bigint not null,
   tab_name text not null default '',
-  language text not null default 'fr' check (language in ('fr', 'en')),
+  -- Of the statuses in this Sheet, chosen by the merchant. The language of the app never changes it.
+  language text not null default 'en' check (language in ('fr', 'en')),
   -- The merchant's own columns, in their order: [{"key": "order_id", "title": "Order ID"}, ...]. The site checks each one.
   columns jsonb not null check (jsonb_typeof(columns) = 'array' and columns @> '[{"key": "order_id"}]'),
   state text not null default 'connected' check (state in ('connected', 'error', 'paused')),
@@ -144,6 +145,7 @@ create table if not exists public.sheet_layouts (
   owner_id uuid not null references auth.users (id) on delete cascade,
   columns jsonb not null,
   retired jsonb not null default '[]',
+  language text not null default 'en' check (language in ('fr', 'en')),
   primary key (spreadsheet_id, tab_id, owner_id)
 );
 
@@ -300,10 +302,10 @@ begin
 end $$;
 
 -- Remembers the columns of a tab. What was there before and is gone now becomes "taken out".
-create or replace function public.keep_sheet_layout(p_owner uuid, p_sheet text, p_tab bigint, p_columns jsonb) returns void
+create or replace function public.keep_sheet_layout(p_owner uuid, p_sheet text, p_tab bigint, p_columns jsonb, p_language text) returns void
 language sql set search_path = public as $$
-  insert into public.sheet_layouts (spreadsheet_id, tab_id, owner_id, columns) values (p_sheet, p_tab, p_owner, p_columns)
-  on conflict (spreadsheet_id, tab_id, owner_id) do update set columns = excluded.columns,
+  insert into public.sheet_layouts (spreadsheet_id, tab_id, owner_id, columns, language) values (p_sheet, p_tab, p_owner, p_columns, p_language)
+  on conflict (spreadsheet_id, tab_id, owner_id) do update set columns = excluded.columns, language = excluded.language,
     retired = coalesce((select jsonb_agg(distinct x) from jsonb_array_elements(public.sheet_layouts.retired || public.sheet_layouts.columns) x
                         where not exists (select 1 from jsonb_array_elements(excluded.columns) k where k->>'key' = x->>'key')), '[]');
 $$;
@@ -325,7 +327,7 @@ create or replace function public.sheet_release(p_id uuid, p_lease uuid) returns
   update public.sheet_connections set lease = null, busy_until = '-infinity' where id = p_id and lease = p_lease; select '{}'::jsonb;
 $$;
 -- Saves the new columns, and writes again every order the tab already had, so old and new lines look the same.
-create or replace function public.sheet_columns(p_id uuid, p_lease uuid, p_tab bigint, p_tab_name text, p_columns jsonb) returns jsonb
+create or replace function public.sheet_columns(p_id uuid, p_lease uuid, p_tab bigint, p_tab_name text, p_columns jsonb, p_language text) returns jsonb
 language plpgsql set search_path = public as $$
 declare c public.sheet_connections; n integer;
 begin
@@ -336,14 +338,22 @@ begin
   where r.spreadsheet_id = c.spreadsheet_id and r.tab_id = c.tab_id and r.owner_id = c.owner_id order by o.created_at, o.id
   on conflict (connection_id, order_id) do update set version = public.sheet_jobs.version + 1, next_at = now(), tries = 0, error = '';
   get diagnostics n = row_count;
-  update public.sheet_connections set columns = p_columns, tab_id = p_tab, tab_name = left(p_tab_name, 200), state = case when state = 'paused' then 'paused' else 'connected' end,
+  -- Another language: the lines of orders that were deleted, or moved to another shop, follow too.
+  if p_tab = c.tab_id and p_language <> c.language then
+    insert into public.sheet_jobs (connection_id, owner_id, order_id, action)
+    select c.id, c.owner_id, r.order_id, case when o.id is null then 'deleted' else 'moved' end
+    from public.sheet_rows r left join public.orders o on o.id = r.order_id and o.owner_id = c.owner_id
+    where r.spreadsheet_id = c.spreadsheet_id and r.tab_id = c.tab_id and r.owner_id = c.owner_id and (o.id is null or o.store_id is distinct from c.store_id)
+    on conflict (connection_id, order_id) do update set action = excluded.action, version = public.sheet_jobs.version + 1, next_at = now(), tries = 0, error = '';
+  end if;
+  update public.sheet_connections set columns = p_columns, language = p_language, tab_id = p_tab, tab_name = left(p_tab_name, 200), state = case when state = 'paused' then 'paused' else 'connected' end,
     error = '', lease = null, busy_until = '-infinity' where id = p_id;
-  perform public.keep_sheet_layout(c.owner_id, c.spreadsheet_id, p_tab, p_columns);
+  perform public.keep_sheet_layout(c.owner_id, c.spreadsheet_id, p_tab, p_columns, p_language);
   return jsonb_build_object('count', n);
 end $$;
--- The columns this account used before in the tabs of a Sheet, to offer them again.
+-- The columns and language this account used before in the tabs of a Sheet, to offer them again.
 create or replace function public.sheet_known_layouts(p_owner uuid, p_sheet text) returns jsonb language sql stable set search_path = public as $$
-  select coalesce(jsonb_object_agg(tab_id::text, columns), '{}') from public.sheet_layouts where owner_id = p_owner and spreadsheet_id = p_sheet;
+  select coalesce(jsonb_object_agg(tab_id::text, jsonb_build_object('columns', columns, 'language', language)), '{}') from public.sheet_layouts where owner_id = p_owner and spreadsheet_id = p_sheet;
 $$;
 
 create or replace function public.sheet_connect(
@@ -359,11 +369,13 @@ begin
   if exists (select 1 from public.sheet_connections where spreadsheet_id = p_sheet and tab_id = p_tab and id is distinct from p_id)
   then return '{"error": "tab_taken"}'; end if;
   if p_id is not null and not exists (select 1 from public.sheet_connections where id = p_id and owner_id = p_owner) then return '{"error": "not_found"}'; end if;
+  -- A tab STORAVID already wrote in keeps its language; only "Columns" changes it, and then every line follows.
+  p_language := coalesce((select language from public.sheet_layouts where spreadsheet_id = p_sheet and tab_id = p_tab and owner_id = p_owner), p_language);
   if p_only_check then return '{}'; end if; -- asked before anything is written in the Sheet
   if p_id is null then
     insert into public.sheet_connections (owner_id, store_id, spreadsheet_id, title, tab_id, tab_name, language, columns)
     values (p_owner, p_store, p_sheet, left(p_title, 300), p_tab, left(p_tab_name, 200), p_language, p_columns) returning id into made;
-    perform public.keep_sheet_layout(p_owner, p_sheet, p_tab, p_columns);
+    perform public.keep_sheet_layout(p_owner, p_sheet, p_tab, p_columns, p_language);
     return jsonb_build_object('id', made);
   end if;
   select * into kept from public.sheet_connections where id = p_id and owner_id = p_owner for no key update;
@@ -375,7 +387,7 @@ begin
   update public.sheet_connections set store_id = p_store, spreadsheet_id = p_sheet, title = left(p_title, 300), tab_id = p_tab,
     tab_name = left(p_tab_name, 200), language = p_language, columns = p_columns, state = 'connected', error = '', lease = null, busy_until = '-infinity'
   where id = p_id;
-  perform public.keep_sheet_layout(p_owner, p_sheet, p_tab, p_columns);
+  perform public.keep_sheet_layout(p_owner, p_sheet, p_tab, p_columns, p_language);
   return jsonb_build_object('id', p_id);
 exception when unique_violation then return '{"error": "tab_taken"}';
 end $$;
@@ -502,11 +514,11 @@ language sql set search_path = public as $$
 $$;
 
 revoke all on function public.free_sheet_claim(), public.kick_sheet_sync(), public.queue_sheet_job(uuid, uuid, uuid, text), public.queue_order_for_sheet(),
-  public.keep_sheet_layout(uuid, text, bigint, jsonb), public.sheet_hold(uuid, uuid), public.sheet_release(uuid, uuid), public.sheet_columns(uuid, uuid, bigint, text, jsonb),
+  public.keep_sheet_layout(uuid, text, bigint, jsonb, text), public.sheet_hold(uuid, uuid), public.sheet_release(uuid, uuid), public.sheet_columns(uuid, uuid, bigint, text, jsonb, text),
   public.sheet_known_layouts(uuid, text), public.retry_sheet_jobs(), public.sheet_start(uuid, text), public.sheet_proof(uuid, text), public.sheet_claim(uuid, text),
   public.sheet_connect(uuid, uuid, uuid, text, text, bigint, text, text, jsonb, boolean), public.sheet_change(uuid, uuid, text), public.take_sheet_jobs(uuid, integer),
   public.finish_sheet_jobs(uuid, uuid, jsonb, text, text, jsonb), public.sheet_tested(uuid, uuid, text, text, text) from public, anon, authenticated;
-grant execute on function public.keep_sheet_layout(uuid, text, bigint, jsonb), public.sheet_hold(uuid, uuid), public.sheet_release(uuid, uuid), public.sheet_columns(uuid, uuid, bigint, text, jsonb),
+grant execute on function public.keep_sheet_layout(uuid, text, bigint, jsonb, text), public.sheet_hold(uuid, uuid), public.sheet_release(uuid, uuid), public.sheet_columns(uuid, uuid, bigint, text, jsonb, text),
   public.sheet_known_layouts(uuid, text), public.kick_sheet_sync(), public.sheet_start(uuid, text), public.sheet_proof(uuid, text), public.sheet_claim(uuid, text),
   public.sheet_connect(uuid, uuid, uuid, text, text, bigint, text, text, jsonb, boolean), public.sheet_change(uuid, uuid, text), public.take_sheet_jobs(uuid, integer),
   public.finish_sheet_jobs(uuid, uuid, jsonb, text, text, jsonb), public.sheet_tested(uuid, uuid, text, text, text) to service_role;

@@ -17,11 +17,12 @@ import { useList } from "@/lib/commerce/use-list";
 import { useT } from "@/lib/i18n/use-t";
 import { useLanguage } from "@/lib/language";
 import { accountId, askSheets, listConnections, listWaiting, sheetLink } from "@/lib/sheets/client";
-import { clearDraft, readDraft, type SheetDraft } from "@/lib/sheets/draft";
+import { clearDraft, draftFits, readDraft, type SheetDraft } from "@/lib/sheets/draft";
 import { sheetError, type SheetConnection } from "@/lib/sheets/types";
 import { ColumnsForm } from "./columns-form";
 import { SheetSteps } from "./sheet-steps";
 
+type Shown = { kind: "steps"; connection: SheetConnection | null; storeId?: string; draft?: SheetDraft } | { kind: "columns" | "leave"; connection: SheetConnection };
 const STATE = { connected: "Connected", error: "Error", paused: "On pause" } as const;
 
 export function SheetsView() {
@@ -31,36 +32,37 @@ export function SheetsView() {
   const { items: waiting, refresh: refreshWaiting } = useList(listWaiting);
   const { items: stores } = useList(listStores);
   const { items: orders } = useList(listOrders);
-  /** "new", "new" for one store, or the connection being changed. */
-  const [open, setOpen] = React.useState<{ connection: SheetConnection | null; storeId?: string; draft?: SheetDraft } | null>(null);
+  /** The one window on screen: the steps, the columns, or the question before disconnecting. Never two. */
+  const [shown, setShown] = React.useState<Shown | null>(null);
+  const open = shown?.kind === "steps" ? shown : null, choosing = shown?.kind === "columns" ? shown.connection : null, leaving = shown?.kind === "leave" ? shown.connection : null;
   const [owner, setOwner] = React.useState<string | null>(null);
   React.useEffect(() => { void accountId().then(setOwner); }, []);
   const [wide, setWide] = React.useState(false);
-  const [choosing, setChoosing] = React.useState<SheetConnection | null>(null);
-  const closeColumns = React.useCallback(() => setChoosing(null), []);
-  const [leaving, setLeaving] = React.useState<SheetConnection | null>(null);
+  const closeWindow = React.useCallback(() => setShown(null), []);
   const [busy, setBusy] = React.useState<string | null>(null);
   const [said, setSaid] = React.useState<{ tone: "success" | "danger" | "info"; text: string } | null>(null);
   const reload = React.useCallback(async () => { await Promise.all([refresh(), refreshWaiting()]); }, [refresh, refreshWaiting]);
-  const close = React.useCallback(() => { clearDraft(); setOpen(null); void reload(); }, [reload]);
+  const close = React.useCallback(() => { clearDraft(); setShown(null); void reload(); }, [reload]);
 
   // "Connect a Google Sheet" on a store's card leads here with that store already chosen.
   const asked = React.useRef(false);
   React.useEffect(() => {
     if (asked.current || !connections || !stores || !orders || !owner) return;
     asked.current = true;
-    // Left in the middle, for example to paste the code: the same window again, for the same account only.
-    const draft = readDraft();
-    if (draft && draft.owner !== owner) clearDraft();
-    else if (draft) {
-      const connection = connections.find((c) => c.id === draft.connectionId) ?? null;
-      if (connection || !draft.connectionId) { window.history.replaceState(null, "", window.location.pathname); setOpen({ connection, draft }); return; }
-    }
+    /** A window the merchant opened meanwhile stays. */
+    const show = (next: Shown) => setShown((now) => now ?? next);
     const storeId = new URLSearchParams(window.location.search).get("store");
+    // STORAVID was left in the middle, for example to paste the code: the same window again, for the same account and Sheet only.
+    const draft = readDraft();
+    if (draft && draftFits(draft, owner, connections, storeId)) {
+      window.history.replaceState(null, "", window.location.pathname);
+      show({ kind: "steps", connection: connections.find((c) => c.id === draft.connectionId) ?? null, draft }); return;
+    }
+    clearDraft();
     if (!storeId || !stores.some((s) => s.id === storeId)) return;
     window.history.replaceState(null, "", window.location.pathname);
     const known = connections.find((c) => c.storeId === storeId);
-    if (!known) setOpen({ connection: null, storeId });
+    if (!known) show({ kind: "steps", connection: null, storeId });
   }, [connections, stores, orders, owner]);
 
   // While orders are on their way, the list follows them.
@@ -79,7 +81,7 @@ export function SheetsView() {
 
   const storeName = (c: SheetConnection) => (c.storeId ? stores?.find((s) => s.id === c.storeId)?.name ?? "…" : tr("No store"));
   const when = (at: string | null) => (at ? new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short" }).format(new Date(at)) : tr("Never"));
-  const add = <Button disabled={!stores || !orders || !owner} onClick={() => { setSaid(null); setOpen({ connection: null }); }}><Plus /> {tr("Add a Sheet")}</Button>;
+  const add = <Button disabled={!stores || !orders || !owner} onClick={() => { setSaid(null); setShown({ kind: "steps", connection: null }); }}><Plus /> {tr("Add a Sheet")}</Button>;
 
   return (
     <>
@@ -120,9 +122,9 @@ export function SheetsView() {
                     {c.state === "paused"
                       ? <Button variant="outline" size="sm" disabled={working} onClick={() => void run(c, "resume", "Orders are sent again.")}><Play /> {tr("Resume")}</Button>
                       : <Button variant="outline" size="sm" disabled={working} onClick={() => void run(c, "pause", "Sending is on pause. New orders wait, and go when you resume.", "info")}><Pause /> {tr("Pause")}</Button>}
-                    <Button variant="outline" size="sm" disabled={working} onClick={() => { setSaid(null); setChoosing(c); }}><Columns3 /> {tr("Columns")}</Button>
-                    <Button variant="outline" size="sm" disabled={working} onClick={() => { setSaid(null); setOpen({ connection: c }); }}><Pencil /> {tr("Edit")}</Button>
-                    <Button variant="ghost" size="sm" disabled={working} onClick={() => setLeaving(c)}><Unplug /> {tr("Disconnect")}</Button>
+                    <Button variant="outline" size="sm" disabled={working} onClick={() => { setSaid(null); setShown({ kind: "columns", connection: c }); }}><Columns3 /> {tr("Columns")}</Button>
+                    <Button variant="outline" size="sm" disabled={working} onClick={() => { setSaid(null); setShown({ kind: "steps", connection: c }); }}><Pencil /> {tr("Edit")}</Button>
+                    <Button variant="ghost" size="sm" disabled={working} onClick={() => { setSaid(null); setShown({ kind: "leave", connection: c }); }}><Unplug /> {tr("Disconnect")}</Button>
                   </div>
                 </Card>
               </li>
@@ -133,14 +135,14 @@ export function SheetsView() {
       <Dialog open={open !== null} sheet wide={wide} title={open?.connection ? tr("Edit this connection") : tr("Add a Sheet")} onClose={close}>
         {open && owner && <SheetSteps key={open.connection?.id ?? "new"} owner={owner} draft={open.draft} connection={open.connection} storeId={open.storeId} stores={stores ?? []} connections={connections ?? []} orders={orders ?? []} onDone={close} onWide={setWide} />}
       </Dialog>
-      <Dialog open={choosing !== null} sheet wide title={tr("Columns of “{x}”", { x: choosing?.title })} onClose={closeColumns}>
-        {choosing && <ColumnsForm key={choosing.id} connection={choosing} onCancel={closeColumns} onDone={(text) => { setChoosing(null); setSaid({ tone: "success", text }); void reload(); }}
+      <Dialog open={choosing !== null} sheet wide title={tr("Columns of “{x}”", { x: choosing?.title })} onClose={closeWindow}>
+        {choosing && <ColumnsForm key={choosing.id} connection={choosing} onCancel={closeWindow} onDone={(text) => { setShown(null); setSaid({ tone: "success", text }); void reload(); }}
           others={(connections ?? []).filter((c) => c.id !== choosing.id).map((c) => ({ id: c.id, name: `${storeName(c)} · ${c.title}`, columns: c.columns }))} />}
       </Dialog>
       <ConfirmDialog
         open={leaving !== null} title={tr("Disconnect this Sheet?")} confirmLabel="Disconnect"
         description={tr("New orders will no longer go to “{x}”. The Sheet and its lines are not deleted.", { x: leaving?.title })} busy={busy !== null}
-        onCancel={() => setLeaving(null)} onConfirm={() => { const c = leaving!; void run(c, "disconnect", "The Sheet is disconnected. Its lines are still there.").then(() => setLeaving(null)); }}
+        onCancel={closeWindow} onConfirm={() => { const c = leaving!; void run(c, "disconnect", "The Sheet is disconnected. Its lines are still there.").then(closeWindow); }}
       />
     </>
   );

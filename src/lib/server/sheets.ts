@@ -1,7 +1,8 @@
 /** Server only: connects a merchant's Sheet and writes their orders in it. The database decides which order goes where. */
 import { orderRow, readTitles, safeText, statusWord, type Column, type FieldKey, type SheetLanguage, type SheetOrder } from "../sheets/format.ts";
+import type { KnownTab } from "../sheets/types.ts";
 import { translate } from "../i18n/translate.ts";
-import { addRows, changeTab, clearCells, freezeTitles, openSheet, readAreas, readTab, SheetError, titleSteps, writeCells, type Cell, type Tab, type Write } from "./google.ts";
+import { addRows, changeTab, clearCells, freezeTitles, openSheet, plainLines, readAreas, readTab, SheetError, titleSteps, writeCells, type Cell, type Tab, type Write } from "./google.ts";
 import type { SupabaseConfig } from "./supabase.ts";
 
 type Answer = { error?: string; [key: string]: unknown };
@@ -36,10 +37,10 @@ export const startProof = (config: SupabaseConfig, owner: string, sheet: string)
  * Looks for the account's own code in the Sheet. Until it is found, nothing about the Sheet is told: not its name, not its tabs,
  * because the address may belong to somebody else.
  */
-export async function proveSheet(config: SupabaseConfig, owner: string, sheet: string): Promise<{ title: string; tabs: Tab[]; known: Record<string, Column[]> }> {
+export async function proveSheet(config: SupabaseConfig, owner: string, sheet: string): Promise<{ title: string; tabs: Tab[]; known: Record<string, KnownTab> }> {
   const proof = await must(config, "sheet_proof", { p_owner: owner, p_sheet: sheet });
   const open = await openSheet(sheet);
-  const withColumns = async () => ({ ...open, known: await rpc<Record<string, Column[]>>(config, "sheet_known_layouts", { p_owner: owner, p_sheet: sheet }) });
+  const withColumns = async () => ({ ...open, known: await rpc<Record<string, KnownTab>>(config, "sheet_known_layouts", { p_owner: owner, p_sheet: sheet }) });
   if (proof.owned) return withColumns();
   const tabs = open.tabs.slice(0, 40);
   const areas = await readAreas(sheet, tabs.map((t) => ({ tab: t.name, cells: `A1:${letter(Math.min(t.columns, 26))}${Math.min(t.rows, 500)}` })));
@@ -86,9 +87,9 @@ export async function connectSheet(config: SupabaseConfig, owner: string, o: { i
 /**
  * New columns for a Sheet in use. "tab": a fresh tab gets them, and the old one stays as it is. "update": the same tab is
  * rearranged by moving whole columns, so nothing the merchant wrote is lost. Columns that are taken out stay in the Sheet, without
- * new values. Either way every order the tab had is written again afterwards.
+ * new values. The language of the statuses changes the same way. Either way every order the tab had is written again afterwards.
  */
-export async function changeColumns(config: SupabaseConfig, owner: string, id: string, columns: Column[], how: "tab" | "update") {
+export async function changeColumns(config: SupabaseConfig, owner: string, id: string, columns: Column[], how: "tab" | "update", language: SheetLanguage) {
   let held: Answer = {};
   for (let i = 0; ; i++) { // an order may be on its way at this moment
     held = await rpc(config, "sheet_hold", { p_owner: owner, p_id: id });
@@ -99,7 +100,7 @@ export async function changeColumns(config: SupabaseConfig, owner: string, id: s
   const { lease, spreadsheetId, tabId, tabName, columns: before, retired } = held as unknown as { lease: string; spreadsheetId: string; tabId: number; tabName: string; columns: Column[]; retired: Column[] };
   try {
     const target = how === "tab" ? await newTab(spreadsheetId, tabName, columns) : { id: Number(tabId), name: await rearrange(spreadsheetId, Number(tabId), before, columns, retired) };
-    return await must(config, "sheet_columns", { p_id: id, p_lease: lease, p_tab: target.id, p_tab_name: target.name, p_columns: columns });
+    return await must(config, "sheet_columns", { p_id: id, p_lease: lease, p_tab: target.id, p_tab_name: target.name, p_columns: columns, p_language: language });
   } catch (e) {
     await rpc(config, "sheet_release", { p_id: id, p_lease: lease });
     throw e;
@@ -192,7 +193,10 @@ async function writeJobs(work: Work, touched: Set<string>) {
       changes.push({ job, number, at, values: spread(cells) });
     }
     todo = [];
-    if (added.length) await addRows(work.spreadsheetId, tab.name, letter(last), added); // first: inserting at the end moves no line above
+    if (added.length) {
+      await addRows(work.spreadsheetId, tab.name, letter(last), added); // first: inserting at the end moves no line above
+      if (rows.length <= 1) await changeTab(work.spreadsheetId, plainLines(work.tabId, places)).catch(() => null); // only looks: never a reason to send again
+    }
     if (changes.length) {
       const written = await writeCells(work.spreadsheetId, tab.name, changes.map((c) => ({ cells: line(c.at), values: [c.values] })));
       const missed = changes.flatMap((c, i) => { const was = numberOf(written[i]?.[0]); return was === c.number ? [] : [{ ...c, was }]; });

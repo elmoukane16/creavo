@@ -69,6 +69,8 @@ try {
   check("phones keep the + and the zeros, as text", JSON.stringify(a.slice(0, 3).map((o) => lineOf(rows, o)[0]?.[3])) === JSON.stringify(["+221771234567", "+221770000001", "0770001234"]));
   const kinds = (await api(`${one.sheet}?ranges=${encodeURIComponent(`'${one.title}'!A1:M6`)}&fields=sheets.data.rowData.values.effectiveValue`)).sheets[0].data[0].rowData.slice(1).flatMap((r) => r.values.map((v) => Object.keys(v.effectiveValue ?? {})[0]));
   check("no text became a formula or an error", !kinds.includes("errorValue") && lineOf(rows, a[2])[0][2] === "'=1+1", String(lineOf(rows, a[2])[0]?.[2]));
+  const bold = (await api(`${one.sheet}?ranges=${encodeURIComponent(`'${one.title}'!A1:M7`)}&fields=sheets.data.rowData.values.effectiveFormat.textFormat.bold`)).sheets[0].data[0].rowData.map((r) => [...new Set(r.values.map((v) => Boolean(v.effectiveFormat?.textFormat?.bold)))].join());
+  check("titles in bold, orders not", bold[0] === "true" && bold.slice(1, 6).every((b) => b === "false"), bold.join(" "));
   let before = others(rows, a[1]); await change(a[1], "confirmed"); rows = await read(one);
   check("a change of status: same line, no other line changed", lineOf(rows, a[1]).length === 1 && lineOf(rows, a[1])[0][11] === "Confirmée" && others(rows, a[1]) === before, await errors());
 
@@ -111,7 +113,7 @@ try {
   check("20 orders at almost the same time: none lost, none twice, each in its own Sheet", many.every(([m, o]) => lineOf(m === one ? rows : other, o).length === 1 && lineOf(m === one ? other : rows, o).length === 0) && new Set(all).size === all.length, `${all.length} lines ${await errors()}`);
 
   await quiet(50);
-  const save = async (m, columns, how) => { await changeColumns(config, m.owner, m.id, columns, how); await syncSheet(config, m.id); await deliver(); };
+  const save = async (m, columns, how, language = "fr") => { await changeColumns(config, m.owner, m.id, columns, how, language); await syncSheet(config, m.id); await deliver(); };
   const value = (rows, o, title) => lineOf2(rows, o)?.[rows[0].indexOf(title)], lineOf2 = (rows, o) => rows.find((r) => r.includes(o.reference)), refs = (rows) => rows.slice(1).map((r) => r[rows[0].indexOf("N° commande")]).filter(Boolean).sort().join();
   const had = refs(rows), ours = [["status", "Statut"], ["order_id", "N° commande"], ["phone", "GSM client"], ["customer_name", "Nom"], ["cash_to_collect", "À encaisser"], ["store", "Boutique"], ["note", "Note"]].map(([key, title]) => ({ key, title }));
   await api(`${one.sheet}/values:batchUpdate`, { valueInputOption: "RAW", data: [{ range: `'${one.title.replace(/'/g, "''")}'!N2`, values: [["ma note"]] }] }); const noted = { reference: rows[1][1] };
@@ -124,10 +126,21 @@ try {
   await save(one, [...ours, { key: "city", title: "Ville" }], "update"); rows = await read(one);
   check("a column put back is the same one again, with today's values", rows[0].filter((t) => t === "Ville").length === 1 && value(rows, a[1], "Ville") === "Thiès" && refs(rows) === had, await errors());
   await quiet(50);
-  const old = JSON.stringify(await read(two)); await save(two, startColumns(), "tab"); const fresh = (await sql("select tab_name, tab_id from sheet_connections where id = $1", [two.id]))[0]; const now2 = { ...two, title: fresh.tab_name }; other = await read(now2);
+  // A title the merchant renames: orders wait, nothing is written in a wrong place, and they arrive once the title is back.
+  const statusAt = `'${one.title.replace(/'/g, "''")}'!${String.fromCharCode(65 + rows[0].indexOf("Statut"))}1`, title = (t) => api(`${one.sheet}/values:batchUpdate`, { valueInputOption: "RAW", data: [{ range: statusAt, values: [[t]] }] });
+  await title("Mon statut"); const during = JSON.stringify(await read(one)); await sql("update orders set status = 'returned' where id = $1", [a[1].id]); const held = await order(one.owner, one.store); await deliver();
+  check("a title renamed in the Sheet: explained, orders wait, nothing written", (await errors()) === "headers_changed" && JSON.stringify(await read(one)) === during && (await sql("select count(*)::int as n from sheet_jobs"))[0].n === 2, await errors());
+  await title("Statut"); await changeSheet(config, one.owner, one.id, "retry"); await syncSheet(config, one.id); await deliver(); rows = await read(one);
+  check("the title put back: what waited arrives, once", value(rows, a[1], "Statut") === "Retournée" && refs(rows).split(",").filter((r) => r === held.reference).length === 1 && !(await errors()), await errors());
+  // The language of the statuses belongs to the Sheet.
+  await save(one, [...ours, { key: "city", title: "Ville" }], "update", "en"); rows = await read(one); const words = (r) => [...new Set(r.slice(1).filter((x) => x[r[0].indexOf("N° commande")]).map((x) => x[r[0].indexOf("Statut")]))];
+  check("language changed to English: every line follows, notes stay", words(rows).every((w) => ["Pending", "Confirmed", "Shipped", "Delivered", "Returned", "Processing"].includes(w)) && value(rows, a[1], "Statut") === "Returned" && value(rows, noted, "Note") === "ma note", words(rows).join());
+  await change(a[1], "confirmed"); rows = await read(one); check("the next change is in English too, and the other Sheet stays in French", value(rows, a[1], "Statut") === "Confirmed" && words(await read(two)).join() === "En attente", words(await read(two)).join());
+  await quiet(50);
+  const old = JSON.stringify(await read(two)); await save(two, startColumns(), "tab", "en"); const fresh = (await sql("select tab_name, tab_id from sheet_connections where id = $1", [two.id]))[0]; const now2 = { ...two, title: fresh.tab_name }; other = await read(now2);
   check("a new tab with the sixteen starting columns and every order; the old tab unchanged", other[0].join() === startColumns().map((c) => c.title).join() && other.length === JSON.parse(old).length && JSON.stringify(await read(two)) === old, `${fresh.tab_name}, ${other.length - 1} lines ${await errors()}`);
   const again = []; await Promise.all(Array.from({ length: 20 }, async (_, i) => { const m = i % 2 ? two : one; again.push([m, await order(m.owner, m.store)]); })); await deliver(); await deliver(); rows = await read(one); other = await read(now2);
-  check("20 more orders at once, in two Sheets with different columns: none lost, none twice", again.every(([m, o]) => (m === one ? rows : other).filter((r) => r.includes(o.reference)).length === 1 && (m === one ? other : rows).every((r) => !r.includes(o.reference))) && again.every(([m, o]) => value(m === one ? rows : other, o, m === one ? "Statut" : "Status") === "En attente"), await errors());
+  check("20 more orders at once, in two Sheets with different columns: none lost, none twice", again.every(([m, o]) => (m === one ? rows : other).filter((r) => r.includes(o.reference)).length === 1 && (m === one ? other : rows).every((r) => !r.includes(o.reference))) && again.every(([m, o]) => value(m === one ? rows : other, o, m === one ? "Statut" : "Status") === "Pending"), await errors());
   await sql("update sheet_connections set columns = columns"); // as saved
   await testSheet(config, one.owner, { id: one.id, spreadsheetId: one.sheet, tabId: one.tab, columns: (await sql("select columns from sheet_connections where id = $1", [one.id]))[0].columns }); check("the Test button", true);
   await changeSheet(config, one.owner, one.id, "disconnect"); check("disconnecting keeps the lines", (await read(one)).length === rows.length);

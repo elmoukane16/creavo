@@ -6,14 +6,16 @@ import { Button } from "@/components/ui/button";
 import { Input, Label, Select } from "@/components/ui/input";
 import { Notice } from "@/components/ui/notice";
 import { useT } from "@/lib/i18n/use-t";
-import { useLanguage } from "@/lib/language";
-import { cleanTitle, columnsProblem, fieldOf, FIELDS, IMPORTANT, MAX_TITLE, orderRow, startColumns, type Column, type FieldKey, type SheetOrder } from "@/lib/sheets/format";
+import { cleanTitle, columnsProblem, fieldOf, FIELDS, IMPORTANT, MAX_TITLE, orderRow, startColumns, type Column, type FieldKey, type SheetLanguage, type SheetOrder } from "@/lib/sheets/format";
 import { sheetError } from "@/lib/sheets/types";
+import { translate } from "@/lib/i18n/translate";
 import { cn } from "@/lib/utils";
 
 /** 0 is A, 25 is Z, 26 is AA. */
 const letter = (i: number): string => (i > 25 ? letter(Math.floor(i / 26) - 1) : "") + String.fromCharCode(65 + (i % 26));
 const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+const TABS = [["in", "In the Sheet ({n})"], ["out", "Available ({n})"]] as const;
 
 const SAMPLE: SheetOrder = {
   createdAt: "2027-01-15T10:30:00Z", name: "Awa Diop", phone: "77 123 45 67", email: "awa@exemple.com", city: "Dakar", address: "Rue 10, Médina", country: "Senegal",
@@ -22,10 +24,9 @@ const SAMPLE: SheetOrder = {
 };
 
 /** One line as it will look in the Sheet, under the letters Google shows. */
-export function ColumnPreview({ columns }: { columns: Column[] }) {
+export function ColumnPreview({ columns, language }: { columns: Column[]; /** Of the Sheet, not of the app. */ language: SheetLanguage }) {
   const tr = useT();
-  const language = useLanguage();
-  const row = orderRow(columns, "SF-5A43DC05", SAMPLE, language, (c) => tr(c));
+  const row = orderRow(columns, "SF-5A43DC05", SAMPLE, language, (c) => translate(language, c));
   return (
     <section aria-label={tr("Preview of one line")}>
       <h3 className="text-sm font-semibold">{tr("Preview of one line")}</h3>
@@ -42,10 +43,27 @@ export function ColumnPreview({ columns }: { columns: Column[] }) {
   );
 }
 
-/** The two lists. Everything works with buttons; on a computer the same can be done by dragging, or with the arrow keys on a handle. */
-export function ColumnPicker({ value, onChange, others }: { value: Column[]; onChange: (columns: Column[]) => void; /** The merchant's other Sheets, to copy from. */ others: { id: string; name: string; columns: Column[] }[] }) {
+/** Chosen for each Sheet, and never changed by the language of the app. */
+export function LanguageChoice({ value, onChange }: { value: SheetLanguage; onChange: (language: SheetLanguage) => void }) {
+  const tr = useT();
+  const id = React.useId();
+  return (
+    <div className="min-w-0 max-sm:w-full">
+      <Label htmlFor={id}>{tr("Language of the statuses")}</Label>
+      <Select id={id} data-status-language className="mt-2" value={value} aria-describedby={`${id}-help`} onChange={(e) => onChange(e.target.value === "fr" ? "fr" : "en")}>
+        <option value="en">{tr("English")}</option>
+        <option value="fr">{tr("French")}</option>
+      </Select>
+      <p id={`${id}-help`} className="mt-1 text-xs text-muted">{tr("Also for payments and countries. It stays the same when you change the language of STORAVID.")}</p>
+    </div>
+  );
+}
+
+/** The two lists. On a phone they are two tabs: the first arranges, the second adds. Everything works with buttons; on a computer the same can be done by dragging, or with the arrow keys on a handle. */
+export function ColumnPicker({ value, onChange, language, others, children }: { value: Column[]; onChange: (columns: Column[]) => void; /** The merchant's other Sheets, to copy from. */ others: { id: string; name: string; columns: Column[] }[]; language: SheetLanguage; /** Other choices for this Sheet, above the lists. */ children?: React.ReactNode }) {
   const tr = useT();
   const [query, setQuery] = React.useState("");
+  const [side, setSide] = React.useState<"in" | "out">("in");
   const [said, setSaid] = React.useState("");
   const [dragged, setDragged] = React.useState<FieldKey | null>(null);
   const [gap, setGap] = React.useState<number | null>(null);
@@ -90,7 +108,15 @@ export function ColumnPicker({ value, onChange, others }: { value: Column[]; onC
 
   return (
     <div className="grid gap-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div role="tablist" aria-label={tr("Columns")} className="grid grid-cols-2 gap-1 rounded-field border border-line bg-paper p-1 lg:hidden">
+        {TABS.map(([key, text]) => (
+          <button key={key} type="button" role="tab" id={`${id}-tab-${key}`} aria-selected={side === key} aria-controls={`${id}-panel-${key}`} tabIndex={side === key ? 0 : -1} onClick={() => setSide(key)}
+            onKeyDown={(e) => { if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return; e.preventDefault(); const to = key === "in" ? "out" : "in"; setSide(to); document.getElementById(`${id}-tab-${to}`)?.focus(); }}
+            className={cn("min-h-11 rounded-lg px-2 text-sm font-semibold transition-colors", side === key ? "bg-ink text-paper" : "text-muted hover:text-ink")}>{tr(text, { n: key === "in" ? value.length : free.length })}</button>
+        ))}
+      </div>
+      <div className={cn("flex flex-wrap items-start justify-between gap-3", side === "out" && "max-lg:hidden")}>
+        {children}
         {others.length > 0 && (
           <div className="min-w-0 max-sm:w-full">
             <Label htmlFor={`${id}-copy`}>{tr("Copy the columns of another Sheet")}</Label>
@@ -100,12 +126,12 @@ export function ColumnPicker({ value, onChange, others }: { value: Column[]; onC
             </Select>
           </div>
         )}
-        <Button type="button" variant="outline" className="ml-auto max-sm:ml-0" onClick={() => { onChange(startColumns()); setSaid(tr("The starting columns are back")); }}><RotateCcw /> {tr("Back to the starting columns")}</Button>
+        <Button type="button" variant="outline" className="sm:mt-7 max-sm:w-full" onClick={() => { onChange(startColumns()); setSaid(tr("The starting columns are back")); }}><RotateCcw /> {tr("Back to the starting columns")}</Button>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <section aria-labelledby={`${id}-in`} className="min-w-0">
-          <h3 id={`${id}-in`} className="text-sm font-semibold">{tr("Columns in the Sheet")} <span className="font-normal text-muted">({value.length})</span></h3>
+        <section id={`${id}-panel-in`} aria-labelledby={`${id}-in`} className={cn("min-w-0", side === "out" && "max-lg:hidden")}>
+          <h3 id={`${id}-in`} className="text-sm font-semibold max-lg:sr-only">{tr("Columns in the Sheet")} <span className="font-normal text-muted">({value.length})</span></h3>
           <ol ref={list} onDragOver={over} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setGap(null); }} onDrop={(e) => { e.preventDefault(); if (dragged && gap !== null) place(dragged, gap); end(); }} className="mt-2 grid gap-2 lg:max-h-[40dvh] lg:overflow-y-auto lg:pr-1">
             {value.map((c, i) => (
               <li key={c.key} data-column={c.key} className={cn("rounded-field border border-line bg-paper p-2", dragged === c.key && "opacity-50", gap === i && "shadow-[0_-3px_0_var(--accent)]", gap === value.length && i === value.length - 1 && "shadow-[0_3px_0_var(--accent)]")}>
@@ -126,8 +152,8 @@ export function ColumnPicker({ value, onChange, others }: { value: Column[]; onC
           </ol>
         </section>
 
-        <section aria-labelledby={`${id}-out`} className="min-w-0 rounded-field" onDragOver={(e) => { if (dragged && dragged !== "order_id") { e.preventDefault(); setGap(null); } }} onDrop={(e) => { e.preventDefault(); if (dragged) remove(dragged); end(); }}>
-          <h3 id={`${id}-out`} className="text-sm font-semibold">{tr("Available columns")} <span className="font-normal text-muted">({free.length})</span></h3>
+        <section id={`${id}-panel-out`} aria-labelledby={`${id}-out`} className={cn("min-w-0 rounded-field", side === "in" && "max-lg:hidden")} onDragOver={(e) => { if (dragged && dragged !== "order_id") { e.preventDefault(); setGap(null); } }} onDrop={(e) => { e.preventDefault(); if (dragged) remove(dragged); end(); }}>
+          <h3 id={`${id}-out`} className="text-sm font-semibold max-lg:sr-only">{tr("Available columns")} <span className="font-normal text-muted">({free.length})</span></h3>
           <div className="relative mt-2"><Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" /><Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tr("Search a column")} aria-label={tr("Search a column")} className="pl-9" /></div>
           <ul className="mt-2 grid gap-2 lg:max-h-[34dvh] lg:overflow-y-auto lg:pr-1">
             {found.map((f) => (
@@ -143,7 +169,7 @@ export function ColumnPicker({ value, onChange, others }: { value: Column[]; onC
 
       {missing.length > 0 && <Notice tone="info">{tr("Taken out: {x}. The people who deliver usually need it. You can still continue.", { x: missing.map(labelOf).join(", ") })}</Notice>}
       {problem && <Notice tone="danger">{tr(sheetError(problem))}</Notice>}
-      <ColumnPreview columns={value} />
+      <ColumnPreview columns={value} language={language} />
       <p aria-live="polite" className="sr-only">{said}</p>
     </div>
   );

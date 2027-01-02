@@ -352,7 +352,7 @@ describe("sending orders", () => {
   test("columns rearranged in the same tab: order, title, added, taken out; the merchant's columns and notes stay", async () => {
     const { id, c, made, tab } = await six(); tab.cells[0][14] = "Livreur";
     const wanted = use(id, "order_id", ["phone", "GSM"], "customer_name", "status", "email", "product", "cash_to_collect", "note");
-    await changeColumns(config, A, c, wanted, "update"); await deliver();
+    await changeColumns(config, A, c, wanted, "update", "fr"); await deliver();
     for (const t of wanted) assert.equal(tab.cells[0].filter((x) => x === t.title).length, 1, t.title);
     const places = readTitles(tab.cells[0], wanted)!; assert.deepEqual([...places].sort((x, y) => x - y), places, "in the order chosen");
     for (const old of ["Date", "Ville", "Adresse", "Pays", "Quantité", "Total", "Devise", "Livreur"]) assert.ok(tab.cells[0].includes(old), `${old} is still there`);
@@ -363,45 +363,56 @@ describe("sending orders", () => {
   });
   test("a column taken out and put back is the same column again, filled with today's values", async () => {
     const { id, c, made, tab } = await six(), without = FRENCH.filter((x) => x.key !== "city");
-    await changeColumns(config, A, c, without, "update"); await deliver(); await sql("update orders set city = 'Thiès' where id = $1", [made[1].id]); await deliver();
+    await changeColumns(config, A, c, without, "update", "fr"); await deliver(); await sql("update orders set city = 'Thiès' where id = $1", [made[1].id]); await deliver();
     assert.equal(byTitle(tab.cells, made[1].reference, "Ville"), "Dakar");
-    await changeColumns(config, A, c, [...without, { key: "city", title: "Commune" }], "update"); await deliver();
+    await changeColumns(config, A, c, [...without, { key: "city", title: "Commune" }], "update", "fr"); await deliver();
     assert.ok(!tab.cells[0].includes("Ville")); assert.equal(tab.cells[0].filter((t) => t === "Commune").length, 1); assert.equal(byTitle(tab.cells, made[1].reference, "Commune"), "Thiès"); assert.equal(byTitle(tab.cells, made[0].reference, "Commune"), "Dakar");
     assert.equal(numbers(id).length, 6);
   });
   test("a new tab gets the new columns and every order; the old tab stays as it was", async () => {
     const { id, c, made, tab } = await six(), before = JSON.stringify(tab.cells), wanted = use(id, "order_id", "status", "phone");
-    await changeColumns(config, A, c, wanted, "tab"); await deliver();
+    await changeColumns(config, A, c, wanted, "tab", "fr"); await deliver();
     const fresh = google.sheets.get(id)!.tabs[1]; assert.equal(fresh.title, "Feuille 1 (2)"); assert.deepEqual(fresh.cells[0], ["N° commande", "Statut", "Téléphone"]);
     assert.deepEqual(fresh.cells.slice(1).map((r) => r[0]).sort(), made.map((o) => o.reference).sort()); assert.equal(JSON.stringify(tab.cells), before); assert.deepEqual(fresh.text, [0, 2]);
     await sql("update orders set status = 'delivered' where id = $1", [made[0].id]); await deliver(); assert.equal(byTitle(fresh.cells, made[0].reference, "Statut"), "Livrée"); assert.equal(JSON.stringify(tab.cells), before);
   });
   test("a title that is already the merchant's own column is refused, and nothing moves", async () => {
     const { c, tab, id } = await six(); tab.cells[0][14] = "Email"; const before = JSON.stringify(tab.cells);
-    await assert.rejects(changeColumns(config, A, c, [...FRENCH, { key: "email", title: "Email" }], "update"), code("title_taken")); assert.equal(JSON.stringify(tab.cells), before);
-    await changeColumns(config, A, c, [...FRENCH, { key: "email", title: "E-mail client" }], "update"); await deliver(); assert.equal(tab.cells[0][14] === "Email" || tab.cells[0].includes("Email"), true); assert.equal(numbers(id).length, 6);
+    await assert.rejects(changeColumns(config, A, c, [...FRENCH, { key: "email", title: "Email" }], "update", "fr"), code("title_taken")); assert.equal(JSON.stringify(tab.cells), before);
+    await changeColumns(config, A, c, [...FRENCH, { key: "email", title: "E-mail client" }], "update", "fr"); await deliver(); assert.equal(tab.cells[0][14] === "Email" || tab.cells[0].includes("Email"), true); assert.equal(numbers(id).length, 6);
   });
   test("two Sheets of one account keep different columns, and another account cannot change them", async () => {
     const one = await store(A, "1"), two = await store(A, "2"), s1 = sheet("a"), s2 = sheet("b"), c1 = await connect(A, one, s1, 0, "fr", use("", "order_id", "phone")), c2 = await connect(A, two, s2, 0, "en", use("", "status", "order_id", "cash_to_collect", "store"));
     const o1 = await order(A, one), o2 = await order(A, two, { payment: "paid" }); await deliver();
     assert.deepEqual(google.sheets.get(s1)!.tabs[0].cells.slice(0, 2), [["N° commande", "Téléphone"], [o1.reference, "+221771234567"]]); assert.deepEqual(google.sheets.get(s2)!.tabs[0].cells.slice(0, 2), [["Statut", "N° commande", "Cash to Collect", "Store"], ["Pending", o2.reference, 0, "2"]]);
-    await assert.rejects(changeColumns(config, B, c1, FRENCH, "update"), code("not_found")); assert.equal((await sql("select jsonb_array_length(columns) as n from sheet_connections where id = $1", [c2]))[0].n, 4);
+    await assert.rejects(changeColumns(config, B, c1, FRENCH, "update", "fr"), code("not_found")); assert.equal((await sql("select jsonb_array_length(columns) as n from sheet_connections where id = $1", [c2]))[0].n, 4);
   });
   test("20 orders arrive while the columns are being changed: none lost, none twice, none in a wrong column", async () => {
     const { c, shop, tab } = await six(), wanted = use("", "status", ["phone", "GSM"], "customer_name", "order_id", "city");
     google.google.slow = 8; const arriving = (async () => { for (let i = 0; i < 20; i++) { await order(A, shop, { customer_name: `Nouveau ${i}` }); void syncSheet(config); await new Promise((r) => setTimeout(r, 12)); } })();
-    await new Promise((r) => setTimeout(r, 60)); await changeColumns(config, A, c, wanted, "update"); await arriving; google.google.slow = 0; await sql("update sheet_jobs set next_at = now()"); await sql("insert into net.calls values ('http://x/api/sheets/sync', repeat('x', 72))"); await new Promise((r) => setTimeout(r, 400)); await deliver(); await syncSheet(config); await syncSheet(config);
+    await new Promise((r) => setTimeout(r, 60)); await changeColumns(config, A, c, wanted, "update", "fr"); await arriving; google.google.slow = 0; await sql("update sheet_jobs set next_at = now()"); await sql("insert into net.calls values ('http://x/api/sheets/sync', repeat('x', 72))"); await new Promise((r) => setTimeout(r, 400)); await deliver(); await syncSheet(config); await syncSheet(config);
     const at = (t: string) => tab.cells[0].indexOf(t), rows = tab.cells.slice(1).filter((r) => r?.[at("N° commande")]); assert.equal(rows.length, 26); assert.equal(new Set(rows.map((r) => r[at("N° commande")])).size, 26);
     for (const r of rows) { assert.match(String(r[at("Nom")]), /^(Client|Nouveau) \d+$/); assert.match(String(r[at("GSM")]), /^\+221/); assert.equal(r[at("Statut")], "En attente"); }
   });
   test("a save that was cut off after Google changed the tab can be done again", async () => {
     const { c, tab, made } = await six(), wanted = use("", ["order_id", "Commande"], "status", "customer_name");
-    await db.exec("alter function sheet_columns(uuid, uuid, bigint, text, jsonb) rename to sheet_columns_gone"); await assert.rejects(changeColumns(config, A, c, wanted, "update")); await db.exec("alter function sheet_columns_gone(uuid, uuid, bigint, text, jsonb) rename to sheet_columns");
-    await changeColumns(config, A, c, wanted, "update"); await deliver(); assert.equal(byTitle(tab.cells, made[4].reference, "Nom"), "Client 4"); assert.equal(tab.cells[0].filter((t) => t === "Commande").length, 1);
+    await db.exec("alter function sheet_columns(uuid, uuid, bigint, text, jsonb, text) rename to sheet_columns_gone"); await assert.rejects(changeColumns(config, A, c, wanted, "update", "fr")); await db.exec("alter function sheet_columns_gone(uuid, uuid, bigint, text, jsonb, text) rename to sheet_columns");
+    await changeColumns(config, A, c, wanted, "update", "fr"); await deliver(); assert.equal(byTitle(tab.cells, made[4].reference, "Nom"), "Client 4"); assert.equal(tab.cells[0].filter((t) => t === "Commande").length, 1);
   });
   test("connected again later, the tab and its columns are recognised", async () => {
-    const { c, id, shop } = await six(); await changeSheet(config, A, c, "disconnect"); const { known } = await prove(A, id, 0, 40); assert.deepEqual(known, { 0: FRENCH });
-    const again = await connectSheet(config, A, { id: null, storeId: shop, sheet: id, tabId: 0, language: "fr", columns: known[0] }); await changeSheet(config, A, again, "backfill"); await deliver(); assert.equal(numbers(id).length, 6);
+    const { c, id, shop } = await six(); await changeSheet(config, A, c, "disconnect"); const { known } = await prove(A, id, 0, 40); assert.deepEqual(known, { 0: { columns: FRENCH, language: "fr" } });
+    const again = await connectSheet(config, A, { id: null, storeId: shop, sheet: id, tabId: 0, language: "en", columns: known[0].columns }); await changeSheet(config, A, again, "backfill"); await deliver(); assert.equal(numbers(id).length, 6);
+    assert.equal((await sql("select language from sheet_connections where id = $1", [again]))[0].language, "fr", "a tab never mixes two languages");
+  });
+  test("the language of the statuses belongs to the Sheet: English unless chosen, and a change reaches every line", async () => {
+    const { c, shop, made, tab } = await six(), word = (o: { reference: string }) => byTitle(tab.cells, o.reference, "Statut"), notes = made.map((o) => byTitle(tab.cells, o.reference, "Note"));
+    await sql("update orders set status = 'shipped' where id = $1", [made[1].id]); await sql("update orders set store_id = $2 where id = $1", [made[2].id, await store(A, "autre")]); await sql("delete from orders where id = $1", [made[3].id]); await deliver();
+    assert.deepEqual(made.map(word), ["En attente", "Expédiée", "Autre boutique", "Supprimée", "En attente", "En attente"]);
+    await changeColumns(config, A, c, FRENCH, "update", "en"); await deliver();
+    assert.deepEqual(made.map(word), ["Pending", "Shipped", "Other shop", "Deleted", "Pending", "Pending"]); assert.deepEqual(made.map((o) => byTitle(tab.cells, o.reference, "Note")), notes);
+    const late = await order(A, shop); await sql("update orders set status = 'delivered' where id = $1", [made[0].id]); await deliver(); assert.deepEqual([word(late), word(made[0])], ["Pending", "Delivered"]);
+    await sql("insert into sheet_claims values ('a-sheet-with-no-language-chosen', $1)", [A]);
+    const plain = (await sql("insert into sheet_connections (owner_id, spreadsheet_id, tab_id, columns) values ($1, 'a-sheet-with-no-language-chosen', 0, '[{\"key\":\"order_id\",\"title\":\"Order ID\"}]') returning language", [A]))[0]; assert.equal(plain.language, "en");
   });
   test("what STORAVID knows of a shop order with two products and a variant, and its source", async () => {
     const shop = await store(A, "Ma boutique"), id = sheet("a"); await connect(A, shop, id, 0, "fr", startColumns());

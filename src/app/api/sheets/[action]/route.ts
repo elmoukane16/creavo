@@ -5,13 +5,15 @@ import { pushConfig } from "@/lib/server/push";
 import { getSession } from "@/lib/server/session";
 import { changeColumns, changeSheet, connectSheet, ownConnection, proveSheet, startProof, syncSheet, testSheet } from "@/lib/server/sheets";
 import { supabaseConfig } from "@/lib/server/supabase";
-import { readColumns, spreadsheetId } from "@/lib/sheets/format";
+import { readColumns, spreadsheetId, type SheetLanguage } from "@/lib/sheets/format";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const fail = (error: string, status: number) => NextResponse.json({ error }, { status });
+/** English unless the merchant chose French for this Sheet. */
+const languageOf = (value: unknown): SheetLanguage => (value === "fr" ? "fr" : "en");
 const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
 /** "info": the address to share a Sheet with. Signed-in merchants only. */
@@ -49,7 +51,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ action:
       if ((storeId !== null && !UUID.test(storeId)) || !Number.isSafeInteger(tabId) || (body.id != null && !id)) return fail("not_found", 400);
       const columns = readColumns(body.columns);
       if (!columns) return fail("columns_wrong", 400);
-      return NextResponse.json({ id: await connectSheet(config, owner, { id, storeId, sheet, tabId, columns, language: body.language === "en" ? "en" : "fr" }) });
+      return NextResponse.json({ id: await connectSheet(config, owner, { id, storeId, sheet, tabId, columns, language: languageOf(body.language) }) });
     }
     if (!id) return fail("not_found", 400);
     if (action === "test") {
@@ -60,7 +62,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ action:
     if (action === "columns") {
       const columns = readColumns(body.columns);
       if (!columns) return fail("columns_wrong", 400);
-      const { count } = await changeColumns(config, owner, id, columns, body.how === "update" ? "update" : "tab");
+      const { count } = await changeColumns(config, owner, id, columns, body.how === "update" ? "update" : "tab", languageOf(body.language));
       await syncSheet(config, id);
       return NextResponse.json({ count });
     }

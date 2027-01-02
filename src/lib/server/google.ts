@@ -127,5 +127,7 @@ export const titleSteps = (tabId: number, titles: { at: number; title: string; t
   { updateCells: { range: { sheetId: tabId, startRowIndex: 0, endRowIndex: 1, startColumnIndex: at, endColumnIndex: at + 1 }, rows: [{ values: [{ userEnteredValue: { stringValue: title }, userEnteredFormat: { textFormat: { bold: true } } }] }], fields: "userEnteredValue,userEnteredFormat.textFormat.bold" } },
   ...(text ? [{ repeatCell: { range: { sheetId: tabId, startRowIndex: 1, startColumnIndex: at, endColumnIndex: at + 1 }, cell: { userEnteredFormat: { numberFormat: { type: "TEXT" } } }, fields: "userEnteredFormat.numberFormat" } }] : []),
 ]);
+/** A new line takes the style of the line above: under the titles that is bold, so the first lines are made plain once. */
+export const plainLines = (tabId: number, columns: number[]): Step[] => columns.map((x) => ({ repeatCell: { range: { sheetId: tabId, startRowIndex: 1, startColumnIndex: x, endColumnIndex: x + 1 }, cell: { userEnteredFormat: { textFormat: { bold: false } } }, fields: "userEnteredFormat.textFormat.bold" } }));
 /** The titles stay in view. */
 export const freezeTitles = (tabId: number): Step => ({ updateSheetProperties: { properties: { sheetId: tabId, gridProperties: { frozenRowCount: 1 } }, fields: "gridProperties.frozenRowCount" } });

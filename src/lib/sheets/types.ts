@@ -5,6 +5,8 @@ export interface SheetConnection {
   state: "connected" | "error" | "paused"; error: string; lastSyncedAt: string | null; createdAt: string;
 }
 export interface SheetJob { id: number; connectionId: string; tries: number; nextAt: string | null; error: string }
+/** A tab STORAVID already wrote in: its columns and the language of its statuses. */
+export interface KnownTab { columns: Column[]; language: SheetLanguage }
 export interface SheetTab { id: number; name: string }
 
 /** Every problem, said so the merchant knows what to do. Kept in the database as its short name. */

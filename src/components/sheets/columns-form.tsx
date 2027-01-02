@@ -5,25 +5,27 @@ import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { useT } from "@/lib/i18n/use-t";
 import { askSheets } from "@/lib/sheets/client";
-import { columnsProblem, compareColumns, type Column } from "@/lib/sheets/format";
+import { columnsProblem, compareColumns, type Column, type SheetLanguage } from "@/lib/sheets/format";
 import type { SheetConnection } from "@/lib/sheets/types";
 import { cn } from "@/lib/utils";
-import { ColumnPicker } from "./column-picker";
+import { ColumnPicker, LanguageChoice } from "./column-picker";
 
 /** The columns of a Sheet in use: choose, read what will happen, then decide where. */
 export function ColumnsForm({ connection, others, onDone, onCancel }: { connection: SheetConnection; others: { id: string; name: string; columns: Column[] }[]; onDone: (message: string) => void; onCancel: () => void }) {
   const tr = useT();
   const [columns, setColumns] = React.useState(connection.columns);
+  const [language, setLanguage] = React.useState<SheetLanguage>(connection.language);
   const [asking, setAsking] = React.useState(false);
   const [how, setHow] = React.useState<"tab" | "update">("tab");
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
-  const effect = compareColumns(connection.columns, columns), same = !effect.added.length && !effect.removed.length && !effect.renamed.length && !effect.moved;
+  const effect = compareColumns(connection.columns, columns), sameColumns = !effect.added.length && !effect.removed.length && !effect.renamed.length && !effect.moved;
+  const sameLanguage = language === connection.language, same = sameColumns && sameLanguage;
   const used = connection.lastSyncedAt !== null;
 
   async function save(where: "tab" | "update") {
     setBusy(true); setError(null);
-    try { await askSheets("columns", { id: connection.id, columns, how: where }); onDone(where === "tab" ? "The new tab is ready, with its orders." : "The columns are saved."); } catch (e) { setError((e as Error).message); setBusy(false); }
+    try { await askSheets("columns", { id: connection.id, columns, language, how: where }); onDone(sameColumns ? "The language of the statuses is saved. Every line of the Sheet follows." : where === "tab" ? "The new tab is ready, with its orders." : "The columns are saved."); } catch (e) { setError((e as Error).message); setBusy(false); }
   }
   const names = (list: { title: string }[]) => list.map((c) => c.title).join(", ");
 
@@ -41,6 +43,7 @@ export function ColumnsForm({ connection, others, onDone, onCancel }: { connecti
             {effect.removed.length > 0 && <li>{tr("Taken out: {x}. These columns are not deleted from a tab that has them, but they get no new values.", { x: names(effect.removed) })}</li>}
             {effect.renamed.map((r) => <li key={r.to}>{tr("Renamed: {x} becomes {y}", { x: r.from, y: r.to })}</li>)}
             {effect.moved && <li>{tr("The order of the columns changes.")}</li>}
+            {!sameLanguage && <li>{tr(language === "fr" ? "The statuses are written in French, on every line." : "The statuses are written in English, on every line.")}</li>}
           </ul>
         </section>
         <fieldset className="grid gap-3">
@@ -62,11 +65,11 @@ export function ColumnsForm({ connection, others, onDone, onCancel }: { connecti
   }
   return (
     <div>
-      <ColumnPicker value={columns} onChange={setColumns} others={others} />
+      <ColumnPicker value={columns} onChange={setColumns} language={language} others={others}><LanguageChoice value={language} onChange={setLanguage} /></ColumnPicker>
       {error && <Notice tone="danger" className="mt-4">{tr(error)}</Notice>}
       <div className="mt-5 sticky -bottom-5 z-10 -mx-5 flex flex-wrap justify-end gap-2 border-t border-line bg-surface px-5 py-4 sm:-bottom-6 sm:-mx-6 sm:px-6">
         <Button variant="outline" disabled={busy} onClick={onCancel}>{tr("Cancel")}</Button>
-        <Button disabled={busy || same || columnsProblem(columns) !== null} onClick={() => (used ? setAsking(true) : void save("update"))}>{busy ? tr("Saving…") : tr("Save")}</Button>
+        <Button disabled={busy || same || columnsProblem(columns) !== null} onClick={() => (used && !sameColumns ? setAsking(true) : void save("update"))}>{busy ? tr("Saving…") : tr("Save")}</Button>
       </div>
     </div>
   );

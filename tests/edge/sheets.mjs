@@ -6,21 +6,14 @@
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { carryCalls, newTab, startGoogle } from "../support/google-stand-in.ts";
 import { MERCHANT, OWNER } from "../support/local-supabase.ts";
+import { hands } from "./hands.mjs";
 import { Phone, sleep, startVersion, startWorld, stop, world } from "./bench.mjs";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const results = [];
 const check = (name, ok, detail = "") => { results.push(ok); console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? `  (${detail})` : ""}`); };
-const TOOLS = `const see=e=>e.getClientRects().length>0;const root=()=>[...document.querySelectorAll("[role=dialog],[role=alertdialog]")].filter(see).at(-1)||document.querySelector("main");
-const text=()=>document.body.innerText.replace(/\\u202f|\\u00a0/g," ");
-const tap=(t,within)=>{const box=within?[...document.querySelectorAll("main li,main [class*=rounded-card]")].filter(e=>see(e)&&within.test(e.innerText)&&[...e.querySelectorAll("button,a")].some(b=>t.test(b.innerText))).at(-1):root();const b=[...(box?.querySelectorAll("button,a")??[])].find(e=>see(e)&&!e.disabled&&t.test(e.innerText.replace(/\\u00a0/g," ").trim()));if(!b)return "nothing to tap "+t;b.click();return "ok"};
-const put=(id,v)=>{const e=document.getElementById(id);if(!e)return "no field "+id;const P=e.tagName==="SELECT"?HTMLSelectElement:HTMLInputElement;if(e.tagName==="SELECT"){const o=[...e.options].find(o=>o.value===v||o.text===v);if(!o||o.disabled)return "no choice "+v;v=o.value}Object.getOwnPropertyDescriptor(P.prototype,"value").set.call(e,v);e.dispatchEvent(new Event(e.tagName==="SELECT"?"change":"input",{bubbles:true}));return "ok"};`;
 let phone;
-const page = (code) => phone.run(`(()=>{${TOOLS}return (${code})})()`, 8000);
-const must = async (code) => { let r; for (let i = 0; i < 25; i++) { r = await page(code); if (r === "ok") { await sleep(300); return; } await sleep(200); } throw new Error(`${r}: ${(await page("text()"))?.slice(0, 600)}`); };
-const tap = (t, within) => must(`tap(${t}${within ? `,${within}` : ""})`);
-const put = (id, v) => must(`put(${JSON.stringify(id)},${JSON.stringify(v)})`);
-const shows = async (what, seconds = 10) => { for (let i = 0; i < seconds * 5; i++) { if (await page(`${what}.test(text())`)) return true; await sleep(200); } return false; };
+const { page, must, tap, put, button, windows, language, shows } = hands(() => phone);
 const until = async (test, seconds = 15) => { for (let i = 0; i < seconds * 5; i++) { if (await test()) return true; await sleep(200); } return false; };
 const size = (width, height) => phone.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: width < 800 }, phone.session);
 const go = async (path) => { await phone.launch(path); await phone.watch(8, ["page", "sign in"]); await sleep(900); };
@@ -69,12 +62,11 @@ try {
   check("the preview shows letters, titles and an example", await page(`(()=>{const t=[...document.querySelectorAll("[role=dialog] table tr")].map(r=>[...r.children].map(c=>c.textContent));return t[0].join("")==="ABCDEFGHIJKLMNOP"&&t[1][0]==="Order ID"&&t[2][3]==="+221771234567"&&t[2][6]==="SN"})()`));
   check("no technical name is shown instead of a text", !(await page("/order_id|customer_name|cash_to_collect|utm_source|undefined|\\{x\\}/.test(text())")));
   await both("5b-etape-colonnes");
-  const button = (label) => must(`(()=>{const b=[...document.querySelectorAll("[role=dialog] button")].find(b=>b.getAttribute("aria-label")?.replace(/\\u00a0/g," ")===${JSON.stringify(label)});if(!b||b.disabled)return "no button ${label}";b.click();return "ok"})()`);
-  await button("Monter Nom du client"); await button("Retirer Adresse de livraison"); await button("Ajouter Pays en toutes lettres");
+  await button("Monter Nom du client"); await button("Retirer Adresse de livraison"); check("phone: two tabs, with their numbers, and the second one adds", await shows("/Dans le Sheet \\(15\\)/") && !(await page(`see(document.querySelector("[data-free=country]"))`))); await tap("/^Disponibles \\(12\\)$/"); await button("Ajouter Pays en toutes lettres"); await tap("/^Dans le Sheet \\(16\\)$/");
   check("phone: − takes out, + adds, arrows arrange", (await chosen()) === "order_id,customer_name,date,phone,city,country_code,product_sku,product,quantity,cash_to_collect,currency,ad_source,status,store,note,country");
   check("the order number has no − button", !(await page(`!!document.querySelector('[data-column=order_id] [aria-label^="Retirer"]')`)) && await shows("/Obligatoire/"));
   await button("Retirer Téléphone international"); check("taking out the phone warns, and still lets them go on", await shows("/Les livreurs en ont en général besoin/") && !(await page(`[...document.querySelectorAll("[role=dialog] button")].find(b=>/^Continuer$/.test(b.innerText)).disabled`))); await phone.picture("5c-avertissement-telephone");
-  await tap("/Revenir au modèle/"); check("back to the starting columns", (await chosen()).split(",").length === 16);
+  await language("fr"); await tap("/Revenir au modèle/"); check("back to the starting columns", (await chosen()).split(",").length === 16);
   await tap("/^Continuer$/"); await tap("/Tester la connexion/"); check("the test works, and the old orders are offered", await shows("/Ça marche/") && await shows("/déjà 2 commandes/")); await both("6-etape-test");
   await tap("/Ajouter les anciennes commandes/"); check("the two old orders are in the chosen tab", await until(() => numbers("dakar", 1).length === 2), numbers("dakar", 1).join());
   check("the other tab is untouched and the code is gone", numbers("dakar", 0).length === 0 && !JSON.stringify(sheet("dakar")).includes("STORAVID-"));
@@ -93,7 +85,7 @@ try {
   const right = () => String(numbers("dakar", 1).sort()) === String(sent.dakar.sort()) && String(numbers("abidjan").sort()) === String(sent.abidjan.sort()) && String(numbers("awa").sort()) === String(sent.awa.sort());
   check("12 new orders, two merchants, three stores: each in its own Sheet, none elsewhere", await until(right, 25), `${numbers("dakar", 1).length} / ${numbers("abidjan").length} / ${numbers("awa").length}`);
   await db.query("update orders set status = 'delivered' where reference = $1", [sent.abidjan[0]]);
-  check("a delivered order changes on its own line", await until(() => cell("abidjan", 0, sent.abidjan[0], "Status") === "Livrée") && right());
+  check("a delivered order changes on its own line", await until(() => cell("abidjan", 0, sent.abidjan[0], "Status") === "Delivered") && right()); // no language chosen: English
 
   await signIn(OWNER.email); google.google.mode = "down"; const late = await order(OWNER.id, "Boutique Abidjan");
   check("Google is down: the order is saved all the same", (await db.query("select 1 from orders where reference = $1", [late])).rows.length === 1);
@@ -104,7 +96,14 @@ try {
   await tap("/^Pause$/", "/Commandes Dakar/"); await shows("/L’envoi est en pause/"); check("the pause message is neutral, not green", await page(`(()=>{const e=[...document.querySelectorAll("main [role=status]")].find(e=>/en pause/.test(e.innerText));return !!e&&/bg-cream/.test(e.className)&&!/success/.test(e.className)})()`)); const held = await order(OWNER.id, "Boutique Dakar"); await sleep(1500); check("on pause, nothing is sent", right()); await both("8-liste-pause");
   await tap("/Reprendre/", "/Commandes Dakar/"); sent.dakar.push(held); check("resumed: the waiting order goes", await until(right));
   await tap("/^Tester$/", "/Commandes Dakar/"); check("Test", await shows("/La connexion fonctionne/"));
-  await tap("/^Modifier$/", "/Commandes Dakar/"); await tap("/^Continuer$/"); await tap("/C’est partagé/"); await tap("/^Continuer$/"); check("Edit: no second code for a Sheet already proven", await shows("/Sheet trouvé/") && (await page(`document.getElementById("sheet-tab").selectedOptions[0].text==="Livraisons"`))); await tap("/./"); await sleep(400);
+  await tap("/^Modifier$/", "/Commandes Dakar/"); await tap("/^Continuer$/"); await tap("/C’est partagé/"); await tap("/^Continuer$/"); check("Edit: no second code for a Sheet already proven", await shows("/Sheet trouvé/") && (await page(`document.getElementById("sheet-tab").selectedOptions[0].text==="Livraisons"`))); 
+  const left = async (ago = 0) => { await phone.run(`window.dispatchEvent(new Event("pagehide"));(()=>{const d=JSON.parse(localStorage.getItem("storavid-sheet-steps")||"null");if(d){d.leftAt-=${ago}*60000;localStorage.setItem("storavid-sheet-steps",JSON.stringify(d))}})()`); await go("/integrations/google-sheets"); await shows("/Dernière synchronisation/"); await sleep(800); return windows(); };
+  check("left in the middle 31 minutes ago: nothing opens", (await left(31)) === 0);
+  const editing = async () => { await tap("/^Modifier$/", "/Commandes Dakar/"); await tap("/^Continuer$/"); };
+  await editing(); check("left 29 minutes ago: the same window, alone", (await left(29)) === 1 && await shows("/Modifier cette connexion/")); await button("Fermer"); check("closed: it never comes back", (await windows()) === 0 && (await left()) === 0);
+  await editing(); await phone.run(`document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}))`); await sleep(300); check("closed with Escape: the same", (await left()) === 0);
+  await tap("/^Modifier$/", "/Commandes Dakar/"); check("only looked at: nothing to come back to", (await left()) === 0);
+  await tap("/^Colonnes$/", "/Commandes Dakar/"); await tap("/^Annuler$/"); check("Cancel in Columns: nothing comes back", (await left()) === 0);
   // The columns of a Sheet that already has orders.
   await tap("/^Colonnes$/", "/Commandes Dakar/"); await shows("/Colonnes de « Commandes Dakar 2027 »/"); await size(1440, 900); await sleep(300);
   /** The same events a mouse makes when something is dragged. */
@@ -121,15 +120,16 @@ try {
   await page(`document.querySelector("input[value=update]").click()`); await tap("/^Appliquer$/");
   check("this tab rearranged: new titles and order, the merchant's column and notes kept", await shows("/Les colonnes sont enregistrées/", 15) && place("dakar", 1, "Status") === 1 && place("dakar", 1, "Téléphone client") >= 0 && place("dakar", 1, "Ad Source") >= 0 && right() && sheet("dakar", 1).slice(1).filter((r) => r?.length).every((r) => /^note \d/.test(r[place("dakar", 1, "Note")]) && /^Ibrahima/.test(r[place("dakar", 1, "Livreur")])), sheet("dakar", 1)[0].join("|"));
   await db.query("update orders set status = 'shipped' where reference = $1", [sent.dakar[1]]); check("a status change after that goes to the right cell", await until(() => cell("dakar", 1, sent.dakar[1], "Status") === "Expédiée"));
-  await tap("/^Colonnes$/", "/Commandes Abidjan/"); await shows("/Copier les colonnes/"); await page(`(()=>{const e=[...document.querySelectorAll("[role=dialog] select")][0];Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,"value").set.call(e,e.options[1].value);e.dispatchEvent(new Event("change",{bubbles:true}))})()`); await sleep(300);
+  await tap("/^Colonnes$/", "/Commandes Dakar/"); await language("en"); await tap("/^Enregistrer$/"); const statuses = () => [...new Set(sent.dakar.map((ref) => cell("dakar", 1, ref, "Status")))].sort().join(); check("another language: every line of that Sheet follows, without another question", await shows("/La langue des statuts est enregistrée/", 15) && await until(() => statuses() === "Pending,Shipped"), statuses()); await tap("/^Colonnes$/", "/Commandes Dakar/"); await language("fr"); await tap("/^Enregistrer$/"); await shows("/La langue des statuts est enregistrée/", 15); await until(() => statuses() === "En attente,Expédiée");
+  await tap("/^Colonnes$/", "/Commandes Abidjan/"); await shows("/Copier les colonnes/"); await page(`(()=>{const e=document.querySelector("[role=dialog] select:not([data-status-language])");Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,"value").set.call(e,e.options[1].value);e.dispatchEvent(new Event("change",{bubbles:true}))})()`); await sleep(300);
   check("columns copied from the other Sheet", (await titles()).includes("Téléphone client") && (await chosen()).startsWith("order_id,status,email")); await tap("/^Enregistrer$/"); await shows("/Ce qui va changer/"); const before = JSON.stringify(sheet("abidjan")); await tap("/^Appliquer$/");
   check("a new tab with the new columns and every order; the old tab unchanged", await shows("/Le nouvel onglet est prêt/", 15) && await until(() => google.sheets.get(sid("abidjan")).tabs.length === 2 && String(numbers("abidjan", 1).sort()) === String(sent.abidjan.sort())) && JSON.stringify(sheet("abidjan")) === before);
   const right2 = () => String(numbers("dakar", 1).sort()) === String(sent.dakar.sort()) && String(numbers("abidjan", 1).sort()) === String(sent.abidjan.sort());
   const twenty = Array.from({ length: 20 }, (_, i) => [["dakar", "Boutique Dakar"], ["abidjan", "Boutique Abidjan"]][i % 2]); await Promise.all(twenty.map(async ([s, name]) => { sent[s].push(await order(OWNER.id, name)); }));
   check("20 orders at once in two Sheets with their own columns: none lost, none twice", await until(right2, 25), `${numbers("dakar", 1).length} / ${numbers("abidjan", 1).length}`);
-  await phone.run(`localStorage.setItem("storavid-language","en")`); await go("/integrations/google-sheets"); await shows("/Last sync/"); await both("9-list-english"); await tap("/^Columns$/", "/Commandes Dakar/"); await shows("/Columns in the Sheet/"); await both("15-columns-english"); await tap("/^Cancel$/"); await french(); await go("/integrations/google-sheets"); await shows("/Dernière synchronisation/");
+  await phone.run(`localStorage.setItem("storavid-language","en")`); await go("/integrations/google-sheets"); await shows("/Last sync/"); await both("9-list-english"); await tap("/^Columns$/", "/Commandes Dakar/"); await shows("/Columns in the Sheet/"); await both("15-columns-english"); check("the app in English, the Sheet still in French", await page(`root().querySelector("[data-status-language]").value==="fr"`)); await tap("/^Cancel$/"); await french(); await go("/integrations/google-sheets"); await shows("/Dernière synchronisation/");
   await both("10-liste");
-  await tap("/Déconnecter/", "/Commandes Abidjan/"); await shows("/ne sont pas supprimés/"); await both("11-deconnecter"); await tap("/^Déconnecter$/");
+  await tap("/Déconnecter/", "/Commandes Abidjan/"); await shows("/ne sont pas supprimés/"); check("Disconnect is the only window", (await windows()) === 1); await both("11-deconnecter"); await tap("/^Déconnecter$/");
   check("disconnected: the Sheet keeps its lines", await shows("/Le Sheet est déconnecté/") && right2()); await order(OWNER.id, "Boutique Abidjan"); await sleep(1500); check("and receives nothing more", right2());
   await go("/stores"); await shows("/Voir son Google Sheet/"); check("“Créer le site de vente” on each store", await page("/Créer le site de vente/.test(text())&&!/Créer la boutique/.test(text())")); await both("12-boutiques");
   for (const w of [320, 375, 430]) { await size(w, 800); await go("/integrations/google-sheets"); await size(w, 800); await sleep(300); await tap("/^Colonnes$/", "/Commandes Dakar/"); await sleep(400); check(`nothing is cut off at ${w} px, Columns window included`, await phone.run(`document.documentElement.scrollWidth<=innerWidth&&(d=>d.scrollWidth<=d.clientWidth)(document.querySelector("[role=dialog]"))`)); }
