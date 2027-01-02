@@ -80,7 +80,6 @@ html:has(.t-bar) { scroll-padding-bottom: 7.5rem; }
 
 /* A landing page is read by everyone: nothing smaller than 16 pixels, except the short label on an offer. */
 .t-landing { font-size: 1rem; line-height: 1.4; }
-.t-landing :is(.text-sm, .text-xs):not(.t-tag) { font-size: 1rem; }
 .t-strip { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
 .t-strip > * { flex: 0 0 100%; scroll-snap-align: center; scroll-snap-stop: always; }
 .t-dots { display: inline-flex; align-items: center; gap: 0.4rem; border-radius: 9999px; background: rgb(255 255 255 / 0.82); padding: 0.45rem 0.7rem; }
@@ -88,3 +87,6 @@ html:has(.t-bar) { scroll-padding-bottom: 7.5rem; }
 .t-dots i[data-on] { width: 1.5rem; background: #1b2012; }
 @media (prefers-reduced-motion: reduce) { [data-shop-theme] * { transition: none !important; scroll-behavior: auto !important; } }
 }
+
+/* Outside the layer on purpose: on a landing page this wins over the small sizes the shared parts use elsewhere. */
+.t-landing :is(.text-sm, .text-xs):not(.t-tag) { font-size: 1rem; line-height: 1.35; }

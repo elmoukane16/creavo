@@ -78,6 +78,6 @@ export function useOrder({ shop, place, main, token, onGone, onPlaced, button }:
       else setError(answer.error === "not_enough" ? t.notEnough : answer.error === "zero_total" ? t.zero : f.errors[answer.error as keyof typeof f.errors] ?? f.errors.other);
     } catch { setError(f.errors.other); } finally { lock.current = false; setSending(false); }
   }
-  return { t, shop, place, quote, current, failed, ask, extra, setExtra, values, setValue: (name: keyof Values, value: string) => setValues((v) => ({ ...v, [name]: value })), sending, error, notice, placed, submit };
+  return { t, shop, place, quote, current, failed, ask, extra, setExtra, /** Back to the page for another order, which gets its own number. */ again: () => { forgetPlaced(place); request.current = ""; setPlaced(null); setExtra(null); }, values, setValue: (name: keyof Values, value: string) => setValues((v) => ({ ...v, [name]: value })), sending, error, notice, placed, submit };
 }
 export type Order = ReturnType<typeof useOrder>;

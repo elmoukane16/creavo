@@ -7,7 +7,8 @@ Exception : un bug grave en ligne. Prévenir, ne pas publier seul.
 ## Pour reprendre dans une nouvelle conversation
 - Où : branche `lot-1`, dossier `C:\Users\elmou\Claude Code\CREAVO frontend foundation\.claude\worktrees\product-launch`. Tout est enregistré en local, rien n'est publié. En ligne : `main` à `823677f`.
 - Fait : Google Sheets est terminé, et ses écrans sont validés par le propriétaire le 2027-01-02.
-- Suite : attendre la demande du propriétaire (thèmes, e-mails ou texte de partage). Ne rien publier sans « PUBLIE LE LOT ».
+- Thèmes, étape 1 (Pousse, landing Routine, bouton Générer) : construite, testée en local, **en attente de la validation du propriétaire**.
+- Suite, après son OK seulement : étape 2, Pêche avec la landing Choix, et Bazar avec la landing Démonstration. Brief : `D:\storavid-captures\storavid-lot-1\storavid-prompt-themes.md` (le relire, il change). Ne rien publier sans « PUBLIE LE LOT ».
 - Clé Google : `D:\storavid-secrets\google.json`. Ne jamais l'afficher, ne jamais la mettre dans Git.
 - Sheets d'essai : TEST STORAVID 1 et 2. Chaque essai crée un nouvel onglet ; le propriétaire peut les supprimer.
 - Construire pour les essais : `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54399 NEXT_PUBLIC_SUPABASE_ANON_KEY=local-anon-key next build`. Un seul essai réel à la fois (limite de Google).
@@ -33,7 +34,14 @@ Exception : un bug grave en ligne. Prévenir, ne pas publier seul.
   - [x] Ad Source : « facebook / test / video1 », gardé d'une page à l'autre de la même boutique ; fbclid et ttclid reconnus ; vide sans source : 11 sur 11 avec le vrai Google
   - Essais avec le vrai Google : `tests/real/ad-source.mjs` (source, pause), `tests/real/google-sheets.mjs` (envoi), `screens.mjs` (écrans), `google-access.mjs` (accès, avec une personne)
   - Limite de Google : environ 60 lectures et 60 écritures par minute pour tout STORAVID. Au-delà, l'envoi attend et repart seul.
-- [ ] Thèmes (demande à venir)
+- [ ] Thèmes
+  - [x] Étape 1 : pays, prix par boutique, pourcentage ou manuel, stock, offres ; Pousse ; landing Routine ; couleurs du produit ; avis ; garantie ; bouton Générer (IA ou moi-même)
+  - [ ] Validation du propriétaire
+  - [ ] Étape 2 : Pêche + Choix, Bazar + Démonstration
+  - [ ] Étape 3 : trois boutiques (Côte d'Ivoire, Cameroun, Maroc), avec Google Sheet
+  - Essais : `tests/offers.test.ts`, `themes.test.ts`, `palette.test.ts`, `landing-writer.test.ts`, et le parcours dans Edge : `node tests/support/dev.mjs --built` puis `node tests/edge/pousse.mjs <dossier>` (images d'essai : `node scripts/theme-art.mjs <dossier>`)
+  - IA : essayée seulement avec des réponses simulées. Clés et limites : `docs/landing-ai.md`
+  - Pas fait : langue arabe et darija ; vidéo ou GIF (avec Démonstration) ; photo jointe par le client à son avis ; couleur automatique sur les pages produit de la boutique ; fiche d'essai sur un vrai iPhone
 - [ ] E-mails (demande à venir)
 - [ ] Texte de partage du site : il parle encore d'IA et de vidéos, outils cachés (proposé, à confirmer)
 
@@ -62,7 +70,19 @@ Pas essayé : un vrai iPhone ; Ad Source dans le panier d'une boutique (`/s/...`
 - La source est partagée entre les pages d'une même boutique, jamais entre deux vendeurs.
 - Sans SKU, la colonne Product SKU montre l'identifiant du produit.
 
+### Thèmes et landing (étape 1)
+- Une boutique sans thème garde son design et ses totaux. Une page de vente déjà publiée garde son adresse, son texte, son prix et son design.
+- Un seul calcul, dans la base (`shop_quote`), pour afficher et pour facturer. L'écran du vendeur a le même calcul, comparé par un test.
+- Prix de base par boutique, aucune conversion. Un pourcentage compte sur toutes les pièces ; un prix manuel enlève le même montant avec une variante plus chère.
+- Pas de 100 % sur une commande entière. Passer d'un prix manuel à un pourcentage prend le pas de 5 % le plus proche, jamais plus généreux à égalité.
+- Une landing demande une boutique publiée qui vend le produit : elle utilise ses prix, ses offres et sa livraison.
+- Masquer un avis ne change pas la note. « Commande livrée » seulement pour un avis venu du lien.
+- Le favori remplace « Compte » dans la barre de Pousse, car les acheteurs n'ont pas de compte ; l'aide prend la dernière place.
+- IA : Gemini par défaut, 8 pages par vendeur et par jour, un échec ne compte pas. Un chiffre, une matière ou une promesse absents de la fiche du produit sont retirés.
+
 ## À faire au lancement du lot
+0. Ordre des fichiers de base : `0017_google_sheets.sql`, puis `0018_themes_offers.sql`, avant de publier le site. Rien à changer pour les boutiques existantes.
+   Dans Netlify, pour l'IA et les photos (facultatif) : `GEMINI_API_KEY`, `PEXELS_API_KEY`, `PIXABAY_API_KEY`. Sans elles, « Moi-même » marche.
 1. Base en ligne : lancer `supabase/migrations/0017_google_sheets.sql` (après sauvegarde, avec l'accord du propriétaire). Vérifier que `pg_cron` est actif : il relance les envois toutes les 5 minutes.
    Ce fichier ajoute : les 4 colonnes de source dans `orders`, les tables de Google Sheets, la file d'envoi, et la boutique dans `public_page`. Le lancer avant de publier le site.
 2. Netlify : ajouter `GOOGLE_SERVICE_ACCOUNT_JSON` (tout le contenu de `google.json`, saisi par le propriétaire, marqué secret).
@@ -75,3 +95,4 @@ Pas essayé : un vrai iPhone ; Ad Source dans le panier d'une boutique (`/s/...`
 - 2027-01-02 : écran « Colonnes », formats (pays ISO, téléphone international, montant à encaisser, SKU), source de la publicité.
 - 2027-01-02 : fenêtre qui se rouvrait seule corrigée, langue des statuts par Sheet, onglets sur téléphone, lignes des commandes plus jamais en gras, tous les essais refaits avec le vrai Google.
 - 2027-01-02 : Ad Source. Cause : chaque page de vente gardait la source pour elle seule, et un acheteur parti avant le chargement des scripts la perdait. Corrigé, essayé avec le vrai Google.
+- 2027-01-02 : thèmes, étape 1. Trouvé et corrigé pendant les essais : images du thème et lien d'avis bloqués par la page de connexion, compteurs d'offres et de visites jamais envoyés, total sans l'ajout après un rechargement, échec de l'IA compté comme une page.

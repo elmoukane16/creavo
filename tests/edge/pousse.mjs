@@ -29,6 +29,8 @@ const until = async (test, seconds = 12) => { for (let i = 0; i < seconds * 5; i
 const size = (width, height = width < 800 ? 844 : 800) => send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: width < 800 ? 2 : 1.5, mobile: width < 800 });
 const go = async (path, ready = "document.readyState==='complete'") => { await send("Page.navigate", { url: SITE + path }); await sleep(300); await until(ready); await sleep(700); };
 const shot = async (name, full = 0) => { if (!OUT) return; const { data } = await send("Page.captureScreenshot", { format: "png", ...(full && { captureBeyondViewport: true, clip: full }) }); writeFileSync(join(OUT, `${name}.png`), Buffer.from(data, "base64")); };
+/** The whole page, without the floating menu that would lie across it. */
+const tall = async (name) => { await run(`const t=document.createElement("style");t.id="tall";t.textContent="[data-tab-bar]{display:none!important}";document.head.append(t)`); await sleep(200); await shot(name, { x: 0, y: 0, width: 390, height: await run(`const m=document.querySelector("main").lastElementChild.lastElementChild.getBoundingClientRect();return Math.ceil(Math.max(innerHeight,m.bottom+scrollY+20))`), scale: 1 }); await run(`document.querySelector("#tall").remove()`); };
 const type = (name, value) => run(`const i=document.querySelector('input[name="${name}"]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(i,${JSON.stringify(value)});i.dispatchEvent(new Event("input",{bubbles:true}))`);
 const tap = (text, twice = false) => run(`const b=[...document.querySelectorAll("button,a")].find(x=>x.textContent.trim()===${JSON.stringify(text)}&&x.offsetParent);b.click();${twice ? "b.click();" : ""}`);
 const text = () => run(`return document.querySelector("main").innerText.replace(/[\\u00a0\\u202f]/g," ")`);
@@ -96,14 +98,15 @@ try {
   await run(`window.scrollTo(0,0)`); await sleep(400);
   check("on 360 by 640, a button or the bar is in reach", await run(`const on=e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&getComputedStyle(e).visibility==="visible"};return [...document.querySelectorAll("main a[role=button]")].some(on)`));
   await run(`[...document.querySelectorAll("main a")].find(a=>a.textContent==="Je commande").click()`); await sleep(400); await size(360, 340); await sleep(500);
-  const hidden = await run(`const bad=[];for(const i of ${dialog}.querySelectorAll("input:not([name=website]):not([type=checkbox])")){i.focus();i.scrollIntoView({block:"center"});await new Promise(r=>setTimeout(r,100));const r=i.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)bad.push(i.name)}const s=${dialog}.querySelector("button[type=submit]");s.scrollIntoView({block:"nearest"});await new Promise(r=>setTimeout(r,100));if(s.getBoundingClientRect().bottom>innerHeight)bad.push("button");return bad.join()`);
-  check("with the keyboard open, every field and the button can be reached", hidden === "", hidden);
+  const hidden = await run(`const bad=[];for(const i of ${dialog}.querySelectorAll("input:not([name=website]):not([type=checkbox])")){i.focus();i.scrollIntoView({block:"center"});await new Promise(r=>setTimeout(r,100));const r=i.getBoundingClientRect();const s=${dialog}.querySelector("button[type=submit]").getBoundingClientRect();if(r.top<0||r.bottom>s.top+1)bad.push(i.name);if(s.top<0||s.bottom>innerHeight+1)bad.push("button")}return bad.join()`);
+  check("with the keyboard open, each field and the button are visible together", hidden === "", hidden);
   await size(390); await sleep(400);
   const fill = (name, value) => run(`const i=${dialog}.querySelector('input[name="${name}"]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(i,${JSON.stringify(value)});i.dispatchEvent(new Event("input",{bubbles:true}))`);
   for (const [k, v] of [["name", "Awa Exemple"], ["phone", "05 01 02 03 05"], ["place", "Bouaké, Centre"]]) await fill(k, v);
   await sleep(3200); await run(`const b=${dialog}.querySelector("button[type=submit]");b.click();b.click();document.querySelector("#order button[type=submit]").click()`);
   check("the landing page orders, then shows the offer", await until(`/Commande enregistrée/.test(document.body.innerText)&&/Crème solaire/.test(document.body.innerText)`)); await shot("landing-merci"); await tap("Non merci, garder ma commande"); await sleep(900);
   check("no thank you keeps the order as it was", /12 000 FCFA/.test(await text()));
+  await go("/p/serum-routine"); await tap("Revoir la page"); await sleep(500); check("the page can be seen again after ordering", await run(`return !!document.querySelector("[data-part=compare]")`));
 
   const db = createClient("http://127.0.0.1:54399", "local-anon-key", { auth: { persistSession: false } });
   await db.auth.signInWithPassword({ email: "owner@test.local", password: "local-test-only" });
@@ -140,16 +143,17 @@ try {
   const part = (p, t) => p.blocks.find((b) => b.type === t);
   await go("/landing-pages", `/Générer/.test(document.body.innerText)&&/Gel visage/.test(document.body.innerText)`); await shot("generer-1");
   const withAi = async (path) => { await go(path, choice); await sleep(900); await run(`const c=document.querySelector("main input[type=checkbox]");if(c&&!c.checked)c.click()`); await sleep(200); };
+  const left = async () => (await run(`return (await (await fetch("/api/landing/status?country=Senegal")).json()).left`));
   // 1. A complete product.
-  await withAi(gen("03")); await shot("generer-2-choix"); await tap("Générer avec l’IA");
+  await withAi(gen("03")); check("what is left today is shown", /Encore 8 pages avec l’IA aujourd’hui/.test(await text())); await tall("generer-2-choix"); await tap("Générer avec l’IA");
   check("case 1, complete product: the AI proposes, nothing is used yet", await until(`/À vérifier/.test(document.querySelector("h1")?.textContent)`) && await (async () => { const p = await made(); return p.status === "draft" && !!p.proposal && !part(p, "compare").items.some((i) => i.text); })());
   check("an invented figure became a question, an invented guarantee is gone", await run(`const t=document.querySelector("main").innerText;return /L’IA ne sait pas/.test(t)&&/Il contient combien/.test(t)&&!/Garanti 2 ans|75 ml/.test(t)`));
-  await until(`document.querySelectorAll("main button img").length>=6&&[...document.querySelectorAll("main button img")].every(i=>i.complete&&i.naturalWidth>0)`, 15); await sleep(300); await shot("generer-3-verifier", { x: 0, y: 0, width: 390, height: await run(`return document.documentElement.scrollHeight`), scale: 1 });
+  await until(`document.querySelectorAll("main button img").length>=6&&[...document.querySelectorAll("main button img")].every(i=>i.complete&&i.naturalWidth>0)`, 15); await sleep(300); await tall("generer-3-verifier");
   check("unfit photos are left out, the source is linked", await run(`const g=[...document.querySelectorAll("main [role=group]")];return g.length===2&&g[0].querySelectorAll("button").length===3&&!!document.querySelector('main a[href="https://www.pexels.com"]')&&!!document.querySelector('main a[href="https://pixabay.com"]')`), await run(`return [...document.querySelectorAll("main [role=group]")].map(g=>g.querySelectorAll("button").length).join()`));
   const hook = await run(`return document.querySelector("main strong").textContent`); await tap("Autre texte"); await sleep(200); check("another text, without asking the AI again", hook !== await run(`return document.querySelector("main strong").textContent`));
   await go(gen("03").replace("?", `?page=${(await made()).id}&`), `/À vérifier/.test(document.querySelector("h1")?.textContent)`); check("coming back later finds the proposal, no second call", true);
   await until(`document.querySelectorAll("main [role=group] button").length>=6`); await run(`document.querySelectorAll("main [role=group]").forEach(g=>g.querySelector("button").click())`); await sleep(300); await tap("Garder et continuer");
-  check("kept: the page is ready", await until(`/Votre page est prête/.test(document.body.innerText)`, 20)); await sleep(1800); await shot("generer-4-prete");
+  check("kept: the page is ready", await until(`/Votre page est prête/.test(document.body.innerText)`, 20)); await sleep(1800); await tall("generer-4-prete");
   const full1 = await made(); check("texts and copied photos are in the page, with author and source", part(full1, "compare").items[0].photo.includes("/landing/") && Object.values(full1.credits).length === 2 && Object.values(full1.credits).every((c) => c.author && c.link) && full1.proposal === null && full1.status === "draft", JSON.stringify(Object.values(full1.credits)));
   await go(gen("03"), `/déjà une landing/.test(document.body.innerText)`); check("a second time, it asks instead of replacing", /Créer une autre version/.test(await text()));
   // 2. One photo, no description.
@@ -164,6 +168,7 @@ try {
   // 4. The AI is down, or the day's limit is reached.
   for (const [n, word] of [["41", "L’IA ne répond pas"], ["42", "a atteint sa limite du jour"]]) { await withAi(gen(n)); await tap("Générer avec l’IA"); check(`case 4, product ${n}: "${word}", and the page is made all the same`, await until(`document.body.innerText.includes(${JSON.stringify(word)})&&document.querySelector("#answer")`) && (await made()).product_id.endsWith(n)); }
   await go(`/p/${slug.slug}`); check("the page with variants, online from the generator, sells them", await run(`return /Visage/.test(document.body.innerText)&&/Corps/.test(document.body.innerText)&&/Le soleil tape/.test(document.body.innerText)`));
+  check("two pages used, the two failures cost nothing", await left() === 6, await left());
   await size(1280); await go(`/stores/${store}/shop?tab=themes`, `/Diaporama/.test(document.body.innerText)`); await shot("themes-ordi");
   await go("/landing-pages/10000000-0000-4000-8000-000000000007", `/Page claire/.test(document.body.innerText)&&document.querySelector("[data-screens]")`); await sleep(1500); check("the editor tells the length", await run(`return Math.abs(Number(document.querySelector("[data-screens]").dataset.screens)-${(full / 844).toFixed(1)})<=0.3`), await run(`return document.querySelector("[data-screens]").textContent`)); await shot("editeur-ordi");
 

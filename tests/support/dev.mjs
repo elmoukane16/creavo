@@ -1,5 +1,5 @@
 /**
- * TEST ONLY. Runs STORAVID against the local stand-ins: node tests/support/dev.mjs [--no-ai] [--port 3210] [--db-port 54399] [--built] [--real-google]
+ * TEST ONLY. Runs STORAVID against the local stand-ins: node tests/support/dev.mjs [--no-ai] [--port 3210] [--db-port 54399] [--built] [--no-owner] [--real-google]
  * --built runs the last production build instead; build it with NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54399 and
  * NEXT_PUBLIC_SUPABASE_ANON_KEY=local-anon-key, because those two are fixed at build time.
  * Nothing here can reach the production database: every Supabase setting is replaced before the app starts.
@@ -25,7 +25,7 @@ const app = spawn(process.execPath, ["node_modules/next/dist/bin/next", process.
   stdio: "inherit",
   env: {
     ...process.env, NEXT_PUBLIC_SUPABASE_URL: supabase.url, NEXT_PUBLIC_SUPABASE_ANON_KEY: ANON_KEY, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "",
-    SUPABASE_SERVICE_ROLE_KEY: SERVICE_KEY, OWNER_USER_ID: OWNER.id,
+    SUPABASE_SERVICE_ROLE_KEY: SERVICE_KEY, OWNER_USER_ID: process.argv.includes("--no-owner") ? "" : OWNER.id,
     GEMINI_API_KEY: ai ? "local-stand-in" : "", PEXELS_API_KEY: ai ? "local-stand-in" : "", PIXABAY_API_KEY: ai ? "local-stand-in" : "", GROQ_API_KEY: "", NODE_OPTIONS: `${process.argv.includes("--real-google") ? "" : `--import ${googleFetch}`}${ai ? ` --import ${standIn}` : ""}`,
     ...(process.argv.includes("--real-google") ? { GOOGLE_SERVICE_ACCOUNT_JSON: "" } : { GOOGLE_STAND_IN: google.url, GOOGLE_SERVICE_ACCOUNT_JSON: google.key }),
   },

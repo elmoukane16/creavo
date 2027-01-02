@@ -76,13 +76,14 @@ export function Landing({ page, token = "", preview }: { page: PublicLanding; to
   const photoClass = (ref: string) => (page.cutouts[ref] ? "object-contain" : photos[ref]?.fade && !coloured ? "object-cover t-melt-band" : "mx-auto max-w-[calc(100%-2rem)] rounded-3xl object-cover");
   const offer = <><VariantPicker p={p} /><QuantityPicker p={p} /></>;
   const quote = order.quote;
-  const form = (
+  /** In the panel the button stays at the bottom, above the keyboard, whatever field is being filled. */
+  const form = (pinned: boolean) => (
     <form method="post" onSubmit={(e) => { e.preventDefault(); void order.submit(e.currentTarget); }} className="space-y-3">
       <OrderFields order={order} place={w.place} />
       <AddOn order={order} />
       {quote && <p className={cn("flex items-baseline justify-between gap-4 px-1", !order.current && "opacity-60")}><span className="min-w-0">{quote.delivery === null ? p.t.beforeDelivery : p.t.atDoor}<span className="block text-muted">{w.delivery}{page.language === "fr" ? "\u00a0" : ""}: {quote.delivery === null ? p.t.deliveryAsk : quote.delivery === 0 ? p.t.deliveryFree.toLowerCase() : money(quote.delivery)}</span></span><strong className="whitespace-nowrap text-xl tracking-tight">{money(quote.total)}</strong></p>}
       <OrderMessages order={order} />
-      <button type="submit" disabled={preview || order.sending || !quote || !order.current} className="t-btn min-h-14 w-full text-lg">{order.sending ? "…" : w.send}</button>
+      <div className={cn(pinned && "sticky bottom-0 z-10 bg-[var(--t-paper)] py-2")}><button type="submit" disabled={preview || order.sending || !quote || !order.current} className="t-btn min-h-14 w-full text-lg">{order.sending ? "…" : w.send}</button></div>
       <p className="text-center">{w.call}</p>
     </form>
   );
@@ -94,7 +95,7 @@ export function Landing({ page, token = "", preview }: { page: PublicLanding; to
           <div className="px-5 pt-7 text-center @3xl:col-start-1 @3xl:self-end @3xl:px-0 @3xl:text-left"><h1 className="text-balance text-[2.1rem] font-semibold leading-[1.12] tracking-tight @3xl:text-6xl">{b.title}</h1>{b.text && <p className="mt-2.5 text-pretty text-lg">{b.text}</p>}</div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <div className="min-h-0 flex-1 py-3 @3xl:col-start-2 @3xl:row-span-2 @3xl:row-start-1">{main && <img src={pic(main, "l", true)} alt={product.name} width={1080} height={1080} fetchPriority="high" className={cn("h-full w-full @3xl:aspect-square @3xl:h-auto", photoClass(main))} />}</div>
-          <div data-order-target className="flex items-center justify-between gap-2 px-4 @3xl:col-start-1 @3xl:justify-start @3xl:gap-8 @3xl:self-start @3xl:px-0">
+          <div data-order-target className="flex items-center justify-between gap-2 px-4 @3xl:col-start-1 @3xl:justify-start @3xl:gap-8 @3xl:self-start @3xl:px-0 @3xl:pt-8">
             <p className="leading-tight"><span className="block whitespace-nowrap text-[1.7rem] font-semibold tracking-tight">{money(p.price)}</span><span className="tracking-tight">{w.payLong}</span></p>
             {p.soldOut ? <p className="font-semibold">{p.t.soldOut}</p> : <a href="#order" role="button" onClick={(e) => openFrom("hero", e)} className="t-btn min-h-14 shrink-0 !px-5 text-lg">{b.button || w.order}</a>}
           </div>
@@ -143,7 +144,7 @@ export function Landing({ page, token = "", preview }: { page: PublicLanding; to
         <section id="order" data-order-target className="mx-auto w-full max-w-xl px-2 pt-6">
           <div className="rounded-[2rem] bg-(image:--t-dark) p-2 text-white">
             {list.length > 0 && <ul className="space-y-2.5 px-4 pb-5 pt-5">{list.map((x) => <li key={x} className="flex items-start gap-3"><Check aria-hidden className="mt-0.5 size-5 shrink-0" strokeWidth={3} />{x}</li>)}</ul>}
-            <div className="rounded-3xl bg-[var(--t-paper)] p-3.5 pt-5 text-[var(--ink)]"><h2 className="mb-4 text-center text-[1.35rem] font-semibold tracking-tight">{b.title || w.where}</h2>{p.soldOut ? <p className="pb-4 text-center font-semibold">{p.t.soldOut}</p> : form}</div>
+            <div className="rounded-3xl bg-[var(--t-paper)] p-3.5 pt-5 text-[var(--ink)]"><h2 className="mb-4 text-center text-[1.35rem] font-semibold tracking-tight">{b.title || w.where}</h2>{p.soldOut ? <p className="pb-4 text-center font-semibold">{p.t.soldOut}</p> : form(false)}</div>
           </div>
         </section>
       );
@@ -160,7 +161,7 @@ export function Landing({ page, token = "", preview }: { page: PublicLanding; to
   };
 
   const style = (tint ? { ...own, "--t-tint": tint } : own) as React.CSSProperties;
-  if (order.placed && !preview) return <div className="t-landing t-page t-page-strong min-h-dvh" style={own as React.CSSProperties}><ThankYou shop={basics} place={place} placed={order.placed} /></div>;
+  if (order.placed && !preview) return <div className="t-landing t-page t-page-strong min-h-dvh" style={own as React.CSSProperties}><ThankYou shop={basics} place={place} placed={order.placed}><p className="mt-7 text-center"><button type="button" onClick={order.again} className="t-link min-h-11 font-medium">{p.t.seeAgain}</button></p></ThankYou></div>;
   const wa = shop.whatsapp ? whatsappLink(shop.whatsapp) : null;
   const papers = [[w.delivery, shop.deliveryNote], [w.returns, shop.returnsNote], [w.terms, promises(shop.guarantee, w).join("\n")], [w.privacy, w.privacyText]].filter(([, text]) => text);
   return (
@@ -175,11 +176,11 @@ export function Landing({ page, token = "", preview }: { page: PublicLanding; to
         <div className="mb-3 flex items-center gap-3 pr-12">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {main && <img src={pic(p.variant?.photo != null ? ids.find((id) => photos[id].l === product.photos?.[p.variant!.photo!]?.l) ?? main : main, "s")} alt="" width={60} height={60} className="size-15 shrink-0 rounded-2xl object-cover" />}
-          <p className="min-w-0 flex-1 leading-tight"><strong className="block font-semibold">{p.count} {p.count > 1 ? p.names.many : p.names.one}</strong>{[p.variant && [p.variant.color, p.variant.size, p.variant.model].filter(Boolean).join(" / "), p.total === null ? "…" : money(p.total)].filter(Boolean).join(" · ")}</p>
+          <p className="min-w-0 flex-1 leading-tight"><strong className="block font-semibold">{p.count} {p.count > 1 ? p.names.many : p.names.one}</strong>{p.variant && <span className="block">{[p.variant.color, p.variant.size, p.variant.model].filter(Boolean).join(" / ")}</span>}<span className="whitespace-nowrap">{p.total === null ? "…" : money(p.total)}</span></p>
           <button type="button" aria-expanded={changing} onClick={() => setChanging(!changing)} className="t-link min-h-11 shrink-0 font-medium">{changing ? w.done : w.change}</button>
         </div>
         {changing && <div className="mb-4 rounded-3xl bg-white/70 px-3 pb-4">{offer}</div>}
-        {form}
+        {form(true)}
       </Panel>
       <Panel open={!!reading} onClose={() => setReading(null)} label={reading?.title ?? ""} close={w.close}><h2 className="pr-12 text-xl font-semibold">{reading?.title}</h2><p className="whitespace-pre-line pb-4 pt-3">{reading?.text}</p></Panel>
     </div>

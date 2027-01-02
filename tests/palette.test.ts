@@ -49,7 +49,7 @@ test("a phone photo on a busy background still finds the product, and keeps its 
 });
 
 test("a plain background is taken out, the product is not touched", async () => {
-  const data = await draw(shot("#1d4ed8", "#f1ece0"), 200);
+  const data = await draw(shot("#1d4ed8", "#dfe3e6"), 200);
   assert.equal(cutOut(data, 200, 200), true);
   const px = (x: number, y: number) => [...data.slice((y * 200 + x) * 4, (y * 200 + x) * 4 + 4)];
   assert.equal(px(5, 5)[3], 0); assert.deepEqual(px(100, 60), [29, 78, 216, 255]);
@@ -66,4 +66,14 @@ test("a light product on a light background is never eaten: the photo keeps its 
 
 test("the colour is named in a plain word", () => {
   assert.deepEqual(Object.values(COLOURS).map(colorName), ["orange", "green", "pink", "blue", "yellow", "brown", "black", "white"]);
+});
+
+test("a cream cap on a cream wall: no cut, a frame; on a blue wall: a clean cut with the cap whole", async () => {
+  const bottle = (wall: string) => `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><defs><linearGradient id="g"><stop offset="0" stop-color="#d9d5ca"/><stop offset=".3" stop-color="#ffffff"/><stop offset=".6" stop-color="#f2ede1"/><stop offset="1" stop-color="#cfcabd"/></linearGradient></defs><rect width="400" height="400" fill="${wall}"/><ellipse cx="215" cy="362" rx="95" ry="12" fill="#000" opacity=".2"/><rect x="170" y="40" width="60" height="90" fill="url(#g)"/><rect x="140" y="130" width="120" height="230" rx="16" fill="#2f8f3a"/></svg>`;
+  const same = await draw(bottle("#f1ece0"), 200), before = same.slice();
+  assert.equal(cutOut(same, 200, 200), false); assert.deepEqual(same, before, "the photo is unchanged");
+  const blue = await draw(bottle("#cfe0ee"), 200);
+  assert.equal(cutOut(blue, 200, 200), true);
+  for (const x of [88, 92, 100, 106, 112]) for (const y of [28, 40, 58]) assert.equal(blue[(y * 200 + x) * 4 + 3], 255, `cap at ${x},${y}`);
+  assert.equal(blue[(30 * 200 + 30) * 4 + 3], 0);
 });
