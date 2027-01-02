@@ -94,6 +94,10 @@ describe("the line of an order", () => {
     assert.deepEqual(["product_sku", "product", "quantity", "unit_price", "variant"].map((k) => one(k as FieldKey, { items })), ["LMP-1 + MTR-N + 0b9c", "Lampe + Montre – Noir + =Sac", "2 + 1 + 3", "6250 + 9000 + 500", "+ Noir +"].map((t) => safeText(t)));
     assert.strictEqual(one("variant"), "");
   });
+  test("Ad Source says the source, the campaign and the content, and only what is known", () => {
+    const ad = (o: Partial<SheetOrder>) => one("ad_source", { adSource: "", ...o });
+    assert.equal(ad({ adSource: "facebook", utmCampaign: "test", utmContent: "video1" }), "facebook / test / video1"); assert.equal(ad({ adSource: "tiktok" }), "tiktok"); assert.equal(ad({ adSource: "facebook", utmContent: "video1" }), "facebook / video1"); assert.equal(ad({}), "");
+  });
   test("a text that looks like a formula is made harmless", () => {
     for (const bad of ["=HYPERLINK(\"http://x\")", "+1+1", "-2", "@SUM(A1)", "  =A1", "\t=A1", "\u200b=A1", "＝A1"]) assert.match(safeText(bad), /^'/, bad);
     for (const key of ["customer_name", "city", "address", "note", "ad_source", "utm_source", "utm_campaign", "utm_content", "email", "store"] as FieldKey[]) { const field = { customer_name: "name", ad_source: "adSource", utm_source: "utmSource", utm_campaign: "utmCampaign", utm_content: "utmContent" }[key as string] ?? key; assert.equal(one(key, { [field]: "=1+1" }), "'=1+1", key); }
@@ -421,7 +425,7 @@ describe("sending orders", () => {
     await sql("select set_config('storavid.source', $1, false)", [JSON.stringify({ ad: "facebook", source: "fb", campaign: "Noël" })]);
     const o = await order(A, shop, { channel: "store", items: 3, total: 15000, customer_contact: "77 123 45 67" }); await sql("select set_config('storavid.source', '', false)");
     await sql("insert into order_items (order_id, owner_id, product_id, variant_id, name, unit_price, quantity, position) values ($1,$2,$3,null,'Lampe',5000,2,1), ($1,$2,$4,$5,'Montre – Noir',5000,1,2)", [o.id, A, lamp, watch, variant]); await deliver();
-    const row = google.sheets.get(id)!.tabs[0].cells[1]; assert.deepEqual(row.slice(3, 15), ["+221771234567", "Dakar", "Rue 10", "SN", `${lamp} + MTR-N`, "Lampe + Montre – Noir", "2 + 1", 15000, "XOF", "facebook", "En attente", "Ma boutique"]);
+    const row = google.sheets.get(id)!.tabs[0].cells[1]; assert.deepEqual(row.slice(3, 15), ["+221771234567", "Dakar", "Rue 10", "SN", `${lamp} + MTR-N`, "Lampe + Montre – Noir", "2 + 1", 15000, "XOF", "facebook / Noël", "En attente", "Ma boutique"]);
     await sql("update orders set payment = 'paid' where id = $1", [o.id]); await deliver(); assert.equal(google.sheets.get(id)!.tabs[0].cells[1][10], 0);
   });
   test("changed titles stop the sending instead of filling the wrong columns; a renamed tab is followed", async () => {

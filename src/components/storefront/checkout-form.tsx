@@ -5,7 +5,7 @@ import { useHydrated } from "@/lib/use-hydrated";
 import { CheckCircle2, Minus, Plus } from "lucide-react";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { labels } from "@/lib/storefront/labels";
-import { forgetSource, noteSource, readSource } from "@/lib/storefront/source";
+import { forgetSource, noteSource, placeOf, readSource } from "@/lib/storefront/source";
 import { formatPrice } from "@/lib/storefront/price";
 import type { PageLanguage } from "@/lib/storefront/types";
 import { browserClient } from "@/lib/supabase/client";
@@ -15,10 +15,12 @@ const MAX_QUANTITY = 10;
 const field = "h-12 border-muted/50";
 const step = "grid size-12 place-items-center rounded-lg transition-colors hover:bg-cream disabled:opacity-40";
 
-export function CheckoutForm({ slug, price, currency, language, token = "", preview }: {
+export function CheckoutForm({ slug, price, currency, language, token = "", shop = "", preview }: {
   slug: string; price: number; currency: string; language: PageLanguage;
   /** Signed by the database when the page was rendered; it times the submission. */
   token?: string; preview?: boolean;
+  /** The shop of this page: a buyer who goes from one of its pages to another keeps the ad they came from. */
+  shop?: string;
 }) {
   const t = labels[language];
   const hydrated = useHydrated();
@@ -29,7 +31,7 @@ export function CheckoutForm({ slug, price, currency, language, token = "", prev
   // One id per visit, so a double tap or a retry after a lost reply cannot order twice.
   const request = React.useRef("");
   // The ad this buyer came from, noted now because the address may have lost it by the time they order.
-  const place = `p-${slug}`;
+  const place = placeOf(slug, shop);
   React.useEffect(() => { if (!preview) noteSource(place); }, [place, preview]);
   // The form is much taller than the thank-you message, so bring the message to the buyer.
   const thanks = React.useRef<HTMLDivElement>(null);

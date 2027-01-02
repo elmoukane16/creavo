@@ -4,6 +4,7 @@ import { cache } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { CheckoutForm } from "@/components/storefront/checkout-form";
 import { PageView } from "@/components/storefront/page-view";
+import { arrivalScript, placeOf } from "@/lib/storefront/source";
 import type { PublicPage } from "@/lib/storefront/types";
 import { supabaseEnabled, supabaseKey, supabaseUrl } from "@/lib/supabase/env";
 
@@ -42,8 +43,9 @@ export default async function PublicProductPage({ params }: { params: Promise<{ 
   const { page, images, token } = found;
   return (
     <main data-storefront-page className="min-h-dvh bg-cream">
+      <script dangerouslySetInnerHTML={{ __html: arrivalScript(placeOf(page.slug, page.shop)) }} />
       <PageView page={page} images={images} storeName={page.storeName}>
-        <CheckoutForm slug={page.slug} price={Number(page.price)} currency={page.currency} language={page.language} token={token} />
+        <CheckoutForm slug={page.slug} price={Number(page.price)} currency={page.currency} language={page.language} token={token} shop={page.shop} />
       </PageView>
     </main>
   );

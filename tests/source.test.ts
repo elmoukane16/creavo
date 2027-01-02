@@ -1,7 +1,7 @@
 /** Where a buyer came from: read at the first visit, kept until the order, and carried by the real checkouts into the database. */
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
-import { forgetSource, noteSource, readSource, sourceOf } from "../src/lib/storefront/source.ts";
+import { arrivalScript, forgetSource, noteSource, readSource, sourceOf } from "../src/lib/storefront/source.ts";
 import { ANON_KEY, OWNER, startLocalSupabase } from "./support/local-supabase.ts";
 
 const supabase = await startLocalSupabase(), db = supabase.db;
@@ -27,6 +27,14 @@ test("the first known source wins and lasts until the order; each page has its o
   Object.assign(globalThis, { localStorage: { getItem() { throw new Error("blocked"); }, setItem() { throw new Error("blocked"); }, removeItem() { throw new Error("blocked"); } } }); noteSource("p-a"); forgetSource("p-a"); assert.equal(readSource("p-a"), null, "a browser that keeps nothing breaks nothing");
 });
 
+test("a buyer who leaves before the page's scripts arrive keeps the ad they came from", () => {
+  const html = (search: string, referrer = "") => { visit(search, referrer); Object.assign(globalThis, { location: { search, origin: "https://shop.test" } }); (0, eval)(arrivalScript("s-x")); };
+  kept.clear(); html("?utm_source=facebook&utm_campaign=test&utm_content=video1"); html("", "https://shop.test/p/a"); noteSource("s-x");
+  assert.deepEqual([readSource("s-x")?.ad, readSource("s-x")?.campaign, readSource("s-x")?.content], ["facebook", "test", "video1"]); assert.deepEqual([...kept.keys()], ["storavid-source-s-x"], "the address put aside is removed");
+  forgetSource("s-x"); html("?ref=1"); html("?ttclid=1"); html("?fbclid=1"); noteSource("s-x"); assert.equal(readSource("s-x")?.ad, "tiktok", "the first one that says something"); forgetSource("s-x");
+  html("", "https://shop.test/p/a"); html(""); assert.equal(kept.size, 0, "nothing to say, nothing kept"); noteSource("s-x"); assert.equal(readSource("s-x"), null);
+});
+
 const rpc = (name: string, args: object) => fetch(`${supabase.url}/rest/v1/rpc/${name}`, { method: "POST", headers: { apikey: ANON_KEY, "content-type": "application/json" }, body: JSON.stringify(args) }).then((r) => r.json());
 before(async () => {
   await db.exec(`insert into stores (id, owner_id, name, currency) values ('10000000-0000-4000-8000-000000000001', '${OWNER.id}', 'B', 'XOF');
@@ -40,5 +48,10 @@ test("the real checkout keeps the source, works without one, and a strange one n
   const none = { ad_source: "", utm_source: "", utm_campaign: "", utm_content: "" };
   assert.deepEqual(await buy("77 845 19 27", {}), none, "the version online today sends nothing, and the last buyer's source does not leak into this order");
   assert.deepEqual(await buy("77 845 19 28", { p_source: { ad: null } }), none); assert.deepEqual(await buy("77 845 19 29", { p_source: { ad: "a".repeat(5000) } }), none); assert.equal((await buy("77 845 19 30", { p_source: { ad: "b".repeat(300) } })).ad_source.length, 120);
+});
+test("a sales page says which shop it belongs to, so the shop's pages share the source", async () => {
+  const shop = async () => (await rpc("public_page", { p_slug: "lampe" })).shop;
+  assert.equal(await shop(), "10000000-0000-4000-8000-000000000001"); await db.exec(`insert into storefronts (owner_id, store_id, slug) values ('${OWNER.id}', '10000000-0000-4000-8000-000000000001', 'boutique-b')`); assert.doesNotMatch(await shop(), /boutique/, "a shop that is not open stays unnamed");
+  await db.exec("alter table storefronts disable trigger user; update storefronts set status = 'published'; alter table storefronts enable trigger user"); assert.equal(await shop(), "boutique-b");
 });
 test("a visitor cannot reach the inner steps", async () => { for (const [n, a] of [["note_order_source", { p_source: {} }], ["place_cod_order_checked", {}]] as const) assert.ok((await rpc(n, a)).code ?? (await rpc(n, a)).message, n); });

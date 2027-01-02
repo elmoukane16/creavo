@@ -39,5 +39,7 @@ export interface LandingPage extends PageContent {
 export interface PublicPage extends PageContent {
   productName: string;
   storeName: string;
+  /** The shop this page belongs to, so its pages share the ad a buyer came from. Missing until migration 0017. */
+  shop?: string;
   images: string[];
 }

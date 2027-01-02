@@ -29,6 +29,24 @@ end $$;
 drop trigger if exists orders_source on public.orders;
 create trigger orders_source before insert on public.orders for each row when (new.source = 'checkout') execute function public.keep_order_source();
 
+-- The public page, as in 0007, plus the shop it belongs to: every page of one shop shares the source, two shops never do.
+create or replace function public.public_page(p_slug text) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object(
+    'slug', l.slug, 'title', l.title, 'headline', l.headline, 'description', l.description,
+    'price', l.price, 'compareAtPrice', l.compare_at_price, 'currency', l.currency,
+    'benefits', l.benefits, 'faq', l.faq, 'guarantee', l.guarantee, 'deliveryNote', l.delivery_note,
+    'sections', l.sections, 'language', l.language, 'productName', p.name,
+    'storeName', coalesce(s.name, ''), 'shop', coalesce((select f.slug from public.storefronts f where f.store_id = s.id and f.status = 'published'), s.id::text, ''),
+    'images', coalesce((select jsonb_agg(i.value->>'path' order by i.ordinality)
+                        from jsonb_array_elements(p.images) with ordinality i
+                        where starts_with(i.value->>'path', l.owner_id::text || '/')), '[]'::jsonb))
+  from public.landing_pages l
+  join public.products p on p.id = l.product_id
+  left join public.stores s on s.id = l.store_id
+  where l.slug = p_slug and l.status = 'published' and p.status <> 'archived';
+$$;
+
 do $$
 begin
   if to_regprocedure('public.place_cod_order(text, text, text, text, text, integer, text, uuid, text, text)') is not null then

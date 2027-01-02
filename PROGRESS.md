@@ -4,6 +4,14 @@ Règle du lot : tout reste en local sur la branche `lot-1`. Aucun push, aucun d�
 Mise en ligne une seule fois, quand le message est « PUBLIE LE LOT ». Avant : annoncer les crédits restants et le coût.
 Exception : un bug grave en ligne. Prévenir, ne pas publier seul.
 
+## Pour reprendre dans une nouvelle conversation
+- Où : branche `lot-1`, dossier `C:\Users\elmou\Claude Code\CREAVO frontend foundation\.claude\worktrees\product-launch`. Tout est enregistré en local, rien n'est publié. En ligne : `main` à `823677f`.
+- Fait : Google Sheets est terminé, et ses écrans sont validés par le propriétaire le 2027-01-02.
+- Suite : attendre la demande du propriétaire (thèmes, e-mails ou texte de partage). Ne rien publier sans « PUBLIE LE LOT ».
+- Clé Google : `D:\storavid-secrets\google.json`. Ne jamais l'afficher, ne jamais la mettre dans Git.
+- Sheets d'essai : TEST STORAVID 1 et 2. Chaque essai crée un nouvel onglet ; le propriétaire peut les supprimer.
+- Construire pour les essais : `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54399 NEXT_PUBLIC_SUPABASE_ANON_KEY=local-anon-key next build`. Un seul essai réel à la fois (limite de Google).
+
 ## Règle permanente : captures d'écran
 - Un seul dossier à regarder : `D:\storavid-captures\A-ENVOYER`, hors du projet Git.
 - Avant chaque série, vider ce dossier, puis y mettre seulement les nouvelles captures.
@@ -15,22 +23,49 @@ Exception : un bug grave en ligne. Prévenir, ne pas publier seul.
 - Aucune capture ne montre une clé ou de vrais clients.
 
 ## Tâches
-- [x] 1. Intégrations > Google Sheets : construit et testé en local avec un faux Google (323 tests, 26 étapes dans Edge)
+- [x] 1. Intégrations > Google Sheets : construit et testé en local avec un faux Google (356 tests, 60 étapes dans Edge)
   - [x] Colonnes au choix du vendeur pour chaque Sheet, et source de la publicité enregistrée avec la commande
-  - [x] Essai avec le vrai Google, deux vrais Sheets, deux comptes : 24 sur 24 (colonnes comprises)
-  - [x] Accès retiré puis redonné, avec le vrai Google
+  - [x] Essai avec le vrai Google, deux vrais Sheets, deux comptes : 29 sur 29 (colonnes comprises)
+  - [x] Accès retiré puis redonné, avec le vrai Google : 3 sur 3
   - [x] Fenêtre : une seule à la fois ; rouverte seulement après un départ au milieu d'une étape, moins de 30 minutes, même Sheet
   - [x] Langue des statuts par Sheet, anglais par défaut, indépendante de la langue de STORAVID
   - [x] Téléphone : deux onglets, « Dans le Sheet » et « Disponibles »
-  - Essais avec le vrai Google : `tests/real/google-sheets.mjs` (envoi), `screens.mjs` (écrans), `google-access.mjs` (accès, avec une personne)
+  - [x] Ad Source : « facebook / test / video1 », gardé d'une page à l'autre de la même boutique ; fbclid et ttclid reconnus ; vide sans source : 11 sur 11 avec le vrai Google
+  - Essais avec le vrai Google : `tests/real/ad-source.mjs` (source, pause), `tests/real/google-sheets.mjs` (envoi), `screens.mjs` (écrans), `google-access.mjs` (accès, avec une personne)
   - Limite de Google : environ 60 lectures et 60 écritures par minute pour tout STORAVID. Au-delà, l'envoi attend et repart seul.
 - [ ] Thèmes (demande à venir)
 - [ ] E-mails (demande à venir)
 - [ ] Texte de partage du site : il parle encore d'IA et de vidéos, outils cachés (proposé, à confirmer)
 
+## Essais
+| Essai | Google | Résultat |
+|---|---|---|
+| 20 commandes en même temps | vrai | réussi |
+| Changement de statut après tri | vrai | réussi |
+| Ligne supprimée | vrai | réussi |
+| Colonne ajoutée | vrai | réussi |
+| Titre renommé | vrai | réussi |
+| Accès retiré puis redonné | vrai | réussi (fait avant la correction d'Ad Source) |
+| Téléphone avec + et zéros | vrai | réussi |
+| Deux comptes | vrai | réussi |
+| Ad Source : UTM, changement de page, sans UTM, fbclid, ttclid | vrai | réussi |
+| Pause et reprise | vrai | réussi |
+| Google en panne | simulation | réussi (impossible à provoquer chez Google) |
+
+Pas essayé : un vrai iPhone ; Ad Source dans le panier d'une boutique (`/s/...`) avec le vrai Google, vérifié seulement par les tests automatiques.
+
+## Décisions
+- Envoi à sens unique, de STORAVID vers le Sheet. La ligne est retrouvée par le numéro de commande, la colonne par son titre.
+- Langue des statuts : par Sheet, anglais par défaut.
+- Ad Source = source / campagne / contenu, seulement ce qui est connu. Les colonnes UTM séparées restent disponibles.
+- La première source connue gagne, pendant 30 jours, jusqu'à la commande. Elle reste dans le navigateur de l'acheteur.
+- La source est partagée entre les pages d'une même boutique, jamais entre deux vendeurs.
+- Sans SKU, la colonne Product SKU montre l'identifiant du produit.
+
 ## À faire au lancement du lot
 1. Base en ligne : lancer `supabase/migrations/0017_google_sheets.sql` (après sauvegarde, avec l'accord du propriétaire). Vérifier que `pg_cron` est actif : il relance les envois toutes les 5 minutes.
-2. Netlify : ajouter `GOOGLE_SERVICE_ACCOUNT_JSON` (la clé, saisie par le propriétaire).
+   Ce fichier ajoute : les 4 colonnes de source dans `orders`, les tables de Google Sheets, la file d'envoi, et la boutique dans `public_page`. Le lancer avant de publier le site.
+2. Netlify : ajouter `GOOGLE_SERVICE_ACCOUNT_JSON` (tout le contenu de `google.json`, saisi par le propriétaire, marqué secret).
 3. Annoncer crédits restants et coût, puis publier une seule fois.
 
 ## Journal
@@ -39,3 +74,4 @@ Exception : un bug grave en ligne. Prévenir, ne pas publier seul.
 - 2027-01-01 : vrai test Google ; lignes protégées pendant un tri, colonnes trouvées par leur titre, fenêtre rouverte après un retour sur iPhone, textes corrigés.
 - 2027-01-02 : écran « Colonnes », formats (pays ISO, téléphone international, montant à encaisser, SKU), source de la publicité.
 - 2027-01-02 : fenêtre qui se rouvrait seule corrigée, langue des statuts par Sheet, onglets sur téléphone, lignes des commandes plus jamais en gras, tous les essais refaits avec le vrai Google.
+- 2027-01-02 : Ad Source. Cause : chaque page de vente gardait la source pour elle seule, et un acheteur parti avant le chargement des scripts la perdait. Corrigé, essayé avec le vrai Google.

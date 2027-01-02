@@ -20,13 +20,29 @@ export function sourceOf(search: string, referrer: string): OrderSource | null {
   return ad || campaign || content ? { ad, source, campaign, content } : null;
 }
 
-const key = (place: string) => `storavid-source-${place}`;
-/** `place` is one sales page or one shop. The first known source wins over every later one. */
+const key = (place: string) => `storavid-source-${place}`, door = (place: string) => `storavid-arrival-${place}`;
+/** A sales page shares its shop's place, so a buyer who goes from one to another keeps the ad they came from. */
+export const placeOf = (slug: string, shop = "") => (shop ? `s-${shop}` : `p-${slug}`);
+/**
+ * Runs inside the HTML itself, before the page's scripts: on a slow line a buyer can move on before those arrive.
+ * It only puts the address aside; `noteSource` reads it on whichever page starts first, then removes it.
+ */
+export const arrivalScript = (place: string) => `(()=>{try{const k=${JSON.stringify(door(place)).replace(/</g, "\\u003c")},q=location.search,r=document.referrer;if(!q&&(!r||r.startsWith(location.origin+"/")))return;const a=JSON.parse(localStorage.getItem(k)||"[]");if(a.length<5)localStorage.setItem(k,JSON.stringify([...a,[q,r,Date.now()]]))}catch{}})()`;
+function arrivals(place: string): [string, string, number][] {
+  const kept = localStorage.getItem(door(place));
+  if (!kept) return [];
+  localStorage.removeItem(door(place));
+  try { return JSON.parse(kept); } catch { return []; }
+}
+/** `place` is one shop with all its sales pages, or one sales page without a shop: never two merchants. The first known source wins over every later one. */
 export function noteSource(place: string, now = Date.now()) {
   try {
+    const visits = [...arrivals(place), [window.location.search, document.referrer, now] as const];
     if (readSource(place, now)) return;
-    const found = sourceOf(window.location.search, document.referrer);
-    if (found) localStorage.setItem(key(place), JSON.stringify({ ...found, at: now }));
+    for (const [search, referrer, at] of visits) {
+      const found = now - at < KEPT && sourceOf(search, referrer);
+      if (found) return localStorage.setItem(key(place), JSON.stringify({ ...found, at }));
+    }
   } catch { /* the browser keeps nothing: the order simply has no source */ }
 }
 export function readSource(place: string, now = Date.now()): OrderSource | null {

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
+import { arrivalScript } from "@/lib/storefront/source";
 import { CartProvider } from "@/components/shop/cart-provider";
 import { ShopFrame } from "@/components/shop/shop-frame";
 import { mediaUrl } from "@/lib/shop/links";
@@ -23,5 +24,5 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ShopLayout({ params, children }: Props & { children: React.ReactNode }) {
   const shop = await loadShop((await params).shop);
   if (!shop) notFound();
-  return <CartProvider slug={shop.slug}><div data-storefront-page className="flex min-h-dvh flex-col [&>*]:flex-1"><ShopFrame shop={shop}>{children}</ShopFrame></div></CartProvider>;
+  return <CartProvider slug={shop.slug}><script dangerouslySetInnerHTML={{ __html: arrivalScript(`s-${shop.slug}`) }} /><div data-storefront-page className="flex min-h-dvh flex-col [&>*]:flex-1"><ShopFrame shop={shop}>{children}</ShopFrame></div></CartProvider>;
 }

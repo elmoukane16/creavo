@@ -160,7 +160,7 @@ export function cellOf(key: FieldKey, number: string, o: SheetOrder, language: S
     case "status": return statusWord(o.status, language);
     case "store": return safeText(o.store);
     case "note": return safeText(o.note);
-    case "ad_source": return safeText(o.adSource);
+    case "ad_source": return safeText([o.adSource, o.utmCampaign, o.utmContent].filter(Boolean).join(" / ")); // facebook / test / video1
     case "utm_source": return safeText(o.utmSource);
     case "utm_campaign": return safeText(o.utmCampaign);
     case "utm_content": return safeText(o.utmContent);
