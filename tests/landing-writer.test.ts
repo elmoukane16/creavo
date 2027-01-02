@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { after, before, beforeEach, describe, test } from "node:test";
 import { answersOf, filled, isEmpty, routineFrom, withAnswers } from "../src/lib/landing/blocks.ts";
 import { UNFIT } from "../src/lib/landing/stock.ts";
-import { answersFrom, readFacts, readProposal, supported, withProposal, writerPrompt, WRITER_SCHEMA, type Facts } from "../src/lib/landing/writer.ts";
+import { answersFrom, readFacts, readProposal, supported, unsaid, withProposal, writerPrompt, WRITER_SCHEMA, type Facts } from "../src/lib/landing/writer.ts";
 import type { Product } from "../src/lib/products/types.ts";
 import { DAILY_LIMITS, runAiFeature } from "../src/lib/server/entitlements.ts";
 import { writeLanding, writer, writerOpen } from "../src/lib/server/landing-writer.ts";
@@ -11,8 +11,8 @@ import { searchStock, stockFile } from "../src/lib/server/stock-photos.ts";
 import { creditStore } from "../src/lib/server/supabase.ts";
 import { ANON_KEY, MERCHANT, OWNER, SERVICE_KEY, startLocalSupabase } from "./support/local-supabase.ts";
 
-const facts = (over: Partial<Facts> = {}): Facts => ({ name: "Sérum hydratant", description: "Texture légère, flacon de 30 ml en verre.", price: "12 000 FCFA", variants: ["30 ml / Sèche"], category: "Beauty", language: "fr", tu: false, ...over });
-const version = (over = {}) => ({ hook: "Votre crème colle ?", reply: "Regardez celui-ci.", problem1: "Ça brille au bout d’une heure", change1: "Là, rien ne brille", problem2: "Cinq pots ouverts", change2: "Un seul flacon", use: "Trois gouttes, vous massez.", ...over });
+const facts = (over: Partial<Facts> = {}): Facts => ({ name: "Sérum hydratant", description: "Texture légère, flacon de 30 ml en verre avec un bouchon qui s’ouvre d’une main.", price: "12 000 FCFA", variants: ["30 ml / Sèche"], category: "Beauty", language: "fr", tu: false, ...over });
+const version = (over = {}) => ({ hook: "Votre crème colle ?", reply: "Regardez celui-ci.", problem1: "Ça brille au bout d’une heure", change1: "Là, tout est simple", problem2: "Cinq pots ouverts", change2: "Un seul flacon", use: "Trois gouttes, vous massez.", ...over });
 const answer = (over = {}) => JSON.stringify({ versions: [version(), version({ hook: "Encore un pot vide ?" })], points: [{ title: "Le bouchon", text: "Il s’ouvre d’une main", x: 50, y: 20 }], questions: [{ q: "Il contient combien ?", a: "30 ml." }], ask: [], searches: ["cluttered bathroom shelf", "alarm clock morning"], description: "", ...over });
 
 describe("what leaves", () => {
@@ -39,6 +39,13 @@ describe("what is accepted", () => {
     for (const ok of ["Un flacon de 30 ml", "Il coûte 12 000 FCFA", "Il coûte 12000 FCFA", "Trois gouttes suffisent", "Un seul verre, et l’évier est plein", "Une boisson fraîche"]) assert.ok(supported(ok, f), ok);
     for (const no of ["Tient 50 ml", "Garanti deux ans", "Soigne l’acné", "Flacon en cuir", "Sans danger pour bébé", "Livraison gratuite", "Un effet incroyable", "Batterie longue durée", "Approuvé par les dermatologues"]) assert.ok(!supported(no, f), no);
     assert.ok(supported("Flacon en verre", f)); assert.ok(!supported("Flacon en verre", facts({ description: "" })));
+  });
+  test("a part, a feel or an effect is said only when the sheet says it; otherwise it is asked", () => {
+    const bare = facts({ name: "Gel visage", description: "" }), p = readProposal(answer({ versions: [version({ reply: "Alors regardez bien : Gel visage.", change1: "Là, c’est absorbé", change2: "Un seul flacon", use: "Vous dévissez le bouchon." })], points: [{ title: "Le bouchon", text: "Il se dévisse", x: 50, y: 20 }, { title: "L’étiquette", text: "", x: 50, y: 60 }] }), bare)!;
+    assert.deepEqual([p.versions[0].reply, p.versions[0].changes, p.versions[0].use, p.points], ["Alors regardez bien ce petit gel.", ["", "Un seul flacon"], "", []]);
+    assert.ok(p.ask.some((q) => q.startsWith("Le bouchon")) && p.ask.includes("Comment s’en sert-on ?"), p.ask.join(" | "));
+    assert.equal(readProposal(answer(), facts())!.points[0].title, "Le bouchon", "the sheet speaks of the cap");
+    for (const no of ["Il hydrate la peau", "Ça pénètre vite", "Une poignée solide", "La peau est plus douce"]) assert.ok(unsaid(no, bare).length, no);
   });
   test("an invented answer becomes a question to the merchant; an invented point disappears", () => {
     const p = readProposal(answer({ questions: [{ q: "Il contient combien ?", a: "75 ml." }, { q: "Et la livraison ?", a: "" }], points: [{ title: "Garanti 2 ans", text: "", x: 1, y: 1 }, { title: "Le bouchon", text: "Il tient 48 heures", x: 200, y: 20 }], ask: ["Ça dure combien de temps ?"] }), facts())!;

@@ -15,7 +15,7 @@ export const aiTools: AiTool[] = [
   { id: "image", label: "AI Image Generator", description: "Studio shots, lifestyle scenes and ad creatives.", href: "/image-studio", icon: ImageIcon, output: "Images" },
   { id: "copy", label: "AI Copywriter", description: "Ads, emails and scripts in your target language and tone.", href: "/copywriter", icon: PenLine, output: "Copy" },
   { id: "description", label: "AI Product Description", description: "SEO-ready product descriptions from your saved profile.", href: "/product-description", icon: FileText, output: "Copy" },
-  { id: "page", label: "Landing Page Builder", description: "A high-converting page assembled from this product.", href: "/landing-pages", icon: LayoutTemplate, output: "Page" },
+  { id: "page", label: "Landing pages", description: "A high-converting page assembled from this product.", href: "/landing-pages", icon: LayoutTemplate, output: "Page" },
 ];
 
 /** Every tool receives the product via ?product=<id>. */

@@ -21,7 +21,7 @@ export function sourceOf(search: string, referrer: string): OrderSource | null {
 }
 
 const key = (place: string) => `storavid-source-${place}`, door = (place: string) => `storavid-arrival-${place}`;
-/** A sales page shares its shop's place, so a buyer who goes from one to another keeps the ad they came from. */
+/** A landing page shares its shop's place, so a buyer who goes from one to another keeps the ad they came from. */
 export const placeOf = (slug: string, shop = "") => (shop ? `s-${shop}` : `p-${slug}`);
 /**
  * Runs inside the HTML itself, before the page's scripts: on a slow line a buyer can move on before those arrive.
@@ -34,7 +34,7 @@ function arrivals(place: string): [string, string, number][] {
   localStorage.removeItem(door(place));
   try { return JSON.parse(kept); } catch { return []; }
 }
-/** `place` is one shop with all its sales pages, or one sales page without a shop: never two merchants. The first known source wins over every later one. */
+/** `place` is one shop with all its landing pages, or one landing page without a shop: never two merchants. The first known source wins over every later one. */
 export function noteSource(place: string, now = Date.now()) {
   try {
     const visits = [...arrivals(place), [window.location.search, document.referrer, now] as const];

@@ -19,7 +19,7 @@ function landing(prompt) {
   const facts = JSON.parse(prompt.split("PRODUCT DATA (JSON)\n")[1]);
   if (facts.name.includes("PANNE")) return { status: 503, body: {} };
   if (facts.name.includes("LIMITE")) return { status: 429, body: { error: { code: "quota_exceeded", message: "stand-in" } } };
-  const v = (hook, problem1, change1) => ({ hook, reply: `Alors regardez bien : ${facts.name}.`, problem1, change1, problem2: "Dix minutes perdues chaque matin", change2: "Là, un geste et c’est fait", use: "Vous l’ouvrez, vous l’utilisez, c’est tout." });
+  const v = (hook, problem1, change1) => ({ hook, reply: `Alors regardez bien : ${facts.name}.` /* unnatural on purpose: must be rewritten */, problem1, change1, problem2: "Dix minutes perdues chaque matin", change2: "Là, un geste et c’est fait", use: facts.description ? "Vous l’ouvrez, vous l’utilisez, c’est tout." : "" });
   return { status: 200, answer: { versions: [v("Encore cinq pots ouverts dans le tiroir ?", "Le tiroir déborde de pots", "Un seul, toujours au même endroit"), v("Le matin, vous courez déjà ?", "Trop de produits sur l’étagère", "Celui-ci suffit, et l’étagère respire")],
     points: [{ title: "Le bouchon", text: "Il se dévisse d’une main", x: 50, y: 20 }, { title: "L’étiquette", text: "Vous lisez tout d’un coup d’œil", x: 48, y: 60 }, { title: "Garanti 2 ans", text: "inventé, doit disparaître", x: 50, y: 80 }],
     questions: [{ q: "Il contient combien ?", a: "Il contient 75 ml." }, { q: "Je choisis comment ?", a: facts.variants.length ? "Vous choisissez sur la page, avant de commander." : "" }], ask: ["Combien de temps dure un flacon ?"], searches: ["cluttered bathroom shelf", "alarm clock morning"], description: facts.description ? "" : `${facts.name}, à découvrir en photo.` } };

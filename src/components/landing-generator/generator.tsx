@@ -119,7 +119,7 @@ export function Generator({ productId, storeId, pageId = "" }: { productId: stri
 
   if (stage === "review" && page?.proposal && state.product) {
     const fresh = routineFrom(state.product, page.language, undefined, page.voice), own = page.blocks!.some((b) => wouldLose(b, fresh.find((f) => f.type === b.type)));
-    return frame(<>{title(tr("To check"), name)}<div className="mt-5"><Review key={page.id} page={page} proposal={page.proposal} hasDescription={!!state.product.description.trim()} stock={!!status?.photos} busy={busy} own={own}
+    return frame(<>{title(tr("To check"), name)}<div className="mt-5"><Review key={page.id} page={page} proposal={page.proposal} hasDescription={!!state.product.description.trim()} photo={state.product.images[0]?.url ?? ""} stock={!!status?.photos} busy={busy} own={own}
       onLeave={() => void attempt(async () => { await save({ ...page, proposal: null }); setAsked(0); setStage("questions"); })}
       onKeep={async ({ blocks, credits, description }) => { const about = !state.product!.description.trim() && description ? blocks.map((b) => (b.type === "show" && !b.text ? { ...b, text: description.slice(0, 130) } : b)) : blocks; await save({ ...page, blocks: about, credits, proposal: null }); setStage("ready"); }} /></div></>);
   }

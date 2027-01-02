@@ -27,5 +27,5 @@ export const assetKinds: { kind: AssetKind; label: string; plural: string; toolH
   { kind: "video", label: "Video", plural: "Videos", toolHref: "/ugc-studio", toolLabel: "AI UGC Studio" },
   { kind: "image", label: "Image", plural: "Images", toolHref: "/image-studio", toolLabel: "AI Image Generator" },
   { kind: "copy", label: "Copy", plural: "Copy", toolHref: "/copywriter", toolLabel: "AI Copywriter" },
-  { kind: "landing-page", label: "Landing page", plural: "Landing pages", toolHref: "/landing-pages", toolLabel: "Landing Page Builder" },
+  { kind: "landing-page", label: "Landing page", plural: "Landing pages", toolHref: "/landing-pages", toolLabel: "Landing pages" },
 ];

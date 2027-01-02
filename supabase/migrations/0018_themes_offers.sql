@@ -755,7 +755,9 @@ grant execute on function public.keep_photo_search(text, integer, jsonb) to serv
 
 create or replace function public.check_landing() returns trigger language plpgsql set search_path = public as $$
 begin
-  if exists (select 1 from jsonb_each_text(new.cutouts) c where c.value !~ '^[0-9a-f-]{36}/[A-Za-z0-9/_.-]{1,200}$') then raise exception 'bad_picture'; end if;
+  -- {"photo id": {"path": file, "ratio": n, "box": [4 percents], "foot": [2 percents]}}: the cut-out, and where its product is and stands.
+  if exists (select 1 from jsonb_each(new.cutouts) c where jsonb_typeof(c.value) <> 'object' or coalesce(c.value->>'path', '') !~ '^[0-9a-f-]{36}/[A-Za-z0-9/_.-]{1,200}$'
+      or c.value - 'path' - 'ratio' - 'box' - 'foot' <> '{}' or concat(c.value->>'ratio', c.value->>'box', c.value->>'foot') !~ '^[0-9., \[\]]{5,80}$') then raise exception 'bad_picture'; end if;
   if new.template <> '' and new.status = 'published' then
     if not exists (select 1 from jsonb_array_elements(new.blocks) b where b->>'type' = 'form' and not coalesce((b->>'hidden')::boolean, false)) then raise exception 'form_required'; end if;
     if not exists (select 1 from public.storefronts f join public.stores s on s.id = f.store_id and s.status = 'active'

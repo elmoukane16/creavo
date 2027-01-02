@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { answersOf, clarity, filled, heaviest, isEmpty, landingProblems, pairsOf, rewritten, routineFrom, withAnswers, wouldLose } from "../src/lib/landing/blocks.ts";
-import { promises, wordsOf } from "../src/lib/landing/words.ts";
+import { openingOf, promises, wordsOf } from "../src/lib/landing/words.ts";
 import { addToCart, parseCart, putInCart } from "../src/lib/shop/cart.ts";
 import { choose, firstChoice, linesOf, optionsOf } from "../src/lib/shop/choices.ts";
 import { readEdge } from "../src/lib/shop/edge.ts";
@@ -63,7 +63,7 @@ test("a landing page starts with the merchant's own words and leaves the rest to
   const product = { name: "Sérum", description: "Texture légère. Pour tous.", benefits: ["Pénètre vite : sans film gras", "Doux"], images: [{ id: "p0" }] } as unknown as Product;
   const blocks = routineFrom({ ...product, features: [] }, "fr");
   const of = (t: string) => blocks.find((b) => b.type === t)!;
-  assert.deepEqual([of("hero").title, of("hero").text, of("hero").photo], ["Vous cherchez un objet vraiment pratique ?", "Alors regardez bien : Sérum.", "p0"]);
+  assert.deepEqual([of("hero").title, of("hero").text, of("hero").photo], ["Vous cherchez un objet vraiment pratique ?", "Alors regardez bien ce petit sérum.", "p0"]);
   assert.deepEqual(filled(of("show")).map((i) => [i.title, i.text]), [["Pénètre vite", "sans film gras"], ["Doux", ""]]);
   assert.equal(of("show").text, "Texture légère.");
   const mine = { ...of("show"), text: "Mes mots" }, again = routineFrom({ ...product, features: [] }, "fr").find((b) => b.type === "show");
@@ -86,7 +86,9 @@ test("the page promises only what was ticked, and keeps one tone", () => {
   assert.deepEqual(promises({}, w), []);
   assert.deepEqual(promises({ cod: true, damaged: true, exchange: 7 }, w), ["Vous ne payez rien maintenant", "Abîmé ? Ne le payez pas", "Vous pouvez l’échanger sous 7 jours"]);
   assert.equal(wordsOf("fr", { tu: true, we: true }).show, "Laisse-nous te le montrer");
-  const all = (v: object) => Object.values(wordsOf("fr", v)).map((x) => (typeof x === "function" ? (x as (a: number, b: number) => string)(2, 3) : x)).join(" ");
+  assert.deepEqual([w.placedCall, wordsOf("fr", { we: true }).placedCall, wordsOf("fr", { we: true }).call], ["Je vous appelle pour confirmer la livraison.", "On vous appelle pour confirmer la livraison.", "On vous appelle avant de livrer."]);
+  assert.ok(!/\bnous\b(?! )|^nous/i.test(wordsOf("fr", { we: true }).placedCall));
+  const all = (v: object) => Object.values(wordsOf("fr", v)).map((x) => (typeof x === "function" ? (x as (a: unknown, b: unknown) => string)("2", "3") : x)).join(" ");
   assert.ok(!/\b(vous|votre)\b/i.test(all({ tu: true })), "never vous in a page that says tu");
   assert.ok(!/incroyable|révolutionnaire|vite|dernière chance|garanti/i.test(all({})), "no slogan, no pressure");
   assert.deepEqual(Object.keys(wordsOf("en")).sort(), Object.keys(wordsOf("fr")).sort());
@@ -96,4 +98,12 @@ test("a page cannot go online without its form, its title or its shop", () => {
   const blocks = routineFrom({ name: "Sérum", description: "", benefits: [], features: [], images: [] } as unknown as Product, "fr");
   assert.deepEqual(landingProblems(blocks, { storeId: "s", shop: { status: "published" }, onSale: true }), []);
   assert.equal(landingProblems(blocks.filter((b) => b.type !== "form"), { storeId: "s", shop: { status: "draft" }, onSale: false }).length, 3);
+});
+
+test("sentences about a product sound like a person", () => {
+  const said = (name: string) => openingOf("fr", "gadget", name).text;
+  assert.deepEqual(["Gel visage", "Crème solaire", "Huile visage", "Écouteurs sans fil", "Appareil photo", "Canapé 3 places", "Armoire", "Zorblax 3000"].map(said), ["Alors regardez bien ce petit gel.", "Alors regardez bien cette petite crème.", "Alors regardez bien cette petite huile.", "Alors regardez bien ces petits écouteurs.", "Alors regardez bien ce petit appareil.", "Alors regardez bien ce canapé.", "Alors regardez bien cette armoire.", "Alors regardez bien ce produit."]);
+  const w = wordsOf("fr");
+  assert.deepEqual(["Crème solaire", "Gel visage", "Lunettes de soleil", "Zorblax"].map(w.sameParcel), ["Elle part dans le même colis, sans frais en plus.", "Il part dans le même colis, sans frais en plus.", "Elles partent dans le même colis, sans frais en plus.", "Ça part dans le même colis, sans frais en plus."]);
+  assert.deepEqual([w.withExtra("Crème solaire"), wordsOf("fr", { we: true }).withExtra("Huile visage"), w.withExtra("Zorblax")], ["Je vous mets aussi la crème solaire ?", "On vous mets aussi l’huile visage ?".replace("mets", "met"), "Zorblax, en plus ?"]);
 });

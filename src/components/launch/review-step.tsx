@@ -155,7 +155,7 @@ export function ReviewStep({ draft, errors, set, pending, onConfirm, onConfirmAl
       <Card>
         <CardContent className="p-5 sm:p-8">
           <h2 className="text-lg font-semibold tracking-tight">{tr("Draft landing page")}</h2>
-          <p className="mb-5 mt-1 text-sm text-muted">{tr("Built from the details above, at {x}. It stays a draft until you publish it in the Landing Page Builder.", { x: formatCurrency(toPrice(draft.price), draft.currency) })}</p>
+          <p className="mb-5 mt-1 text-sm text-muted">{tr("Built from the details above, at {x}. It stays a draft until you publish it in the Landing pages.", { x: formatCurrency(toPrice(draft.price), draft.currency) })}</p>
           <div className="space-y-5">
             <Suggested field="headline" label="headline" {...mark}>
               <FormField id="headline" label={tr("Headline")} hint={tr("Optional")}>

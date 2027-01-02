@@ -1,5 +1,6 @@
 /** What the page says when the merchant wrote nothing else: short spoken sentences, as on the phone. */
 import type { PageLanguage } from "../storefront/types";
+import { leaves, nounOf, thisOne, withArticle } from "./nouns.ts";
 
 export interface Voice { tu?: boolean; we?: boolean }
 export interface Guarantee { cod?: boolean; open?: boolean; damaged?: boolean; exchange?: number; whatsapp?: boolean }
@@ -10,15 +11,17 @@ export function wordsOf(language: PageLanguage, { tu = false, we = false }: Voic
     return {
       order: "I’ll order it", pay: "you pay on delivery", payLong: "You pay on delivery", today: "Today", withThis: "With this one", show: `Let ${me} show you`, want: "Yes, I want mine", reviews: "They received it, they tell you",
       howMany: "How many would you like?", where: `Tell ${me} where to deliver`, send: "Yes, I’m ordering it", call: `${I} call you before delivering.`, more: "Want to know more?", change: "Change", done: "OK", place: "City and address",
+      placed: "Order received", placedCall: `${I} will call you to confirm the delivery.`, sameParcel: () => "It goes in the same parcel, at no extra cost.", withExtra: (name: string) => `Shall ${I} add the ${name.toLowerCase()}?`,
       steps: "Three steps, that’s all", forYou: "It’s for you if…", imagine: "Imagine tomorrow morning", benefits: "What it changes for you", when: "When do I receive my order?", features: "Size and care", box: "What is in the parcel", delivered: "delivered order", reviewCount: (n: number) => `${n} reviews`, review: (i: number, n: number) => `Review ${i} of ${n}`,
       delivery: "Delivery", returns: "Returns", terms: "Conditions", privacy: "Privacy", privacyText: "Your name, phone and address are used only to deliver this order. They are shared with the seller and nobody else here.", panel: "Order form", close: "Close",
       cod: "You pay nothing now", open: "You look first, then you pay", damaged: "Damaged? Don’t pay for it", exchange: (d: number) => `You can exchange it within ${d} days`, whatsapp: "A question? Write on WhatsApp",
     };
   }
-  const vous = (v: string, t: string) => (tu ? t : v), moi = we ? "nous" : "moi";
+  const vous = (v: string, t: string) => (tu ? t : v), moi = we ? "nous" : "moi", je = we ? "On" : "Je";
   return {
     order: "Je commande", pay: vous("vous payez à la réception", "tu paies à la réception"), payLong: vous("Vous payez à la réception", "Tu paies à la réception"), today: "Aujourd’hui", withThis: "Avec celui-ci", show: vous(`Laissez-${moi} vous le montrer`, `Laisse-${moi} te le montrer`), want: "Oui, je veux le mien", reviews: "Ils l’ont reçu, ils en parlent",
-    howMany: vous("Vous en prenez combien ?", "Tu en prends combien ?"), where: vous(`Dites-${moi} où vous livrer`, `Dis-${moi} où te livrer`), send: "Oui, je le commande", call: vous(we ? "Nous vous appelons avant de livrer." : "Je vous appelle avant de livrer.", we ? "Nous t’appelons avant de livrer." : "Je t’appelle avant de livrer."), more: vous("Vous voulez en savoir plus ?", "Tu veux en savoir plus ?"), change: "Changer", done: "C’est bon", place: "Ville et adresse",
+    howMany: vous("Vous en prenez combien ?", "Tu en prends combien ?"), where: vous(`Dites-${moi} où vous livrer`, `Dis-${moi} où te livrer`), send: "Oui, je le commande", call: vous(`${je} vous appelle avant de livrer.`, `${je} t’appelle avant de livrer.`), more: vous("Vous voulez en savoir plus ?", "Tu veux en savoir plus ?"), change: "Changer", done: "C’est bon", place: "Ville et adresse",
+    placed: "Commande enregistrée", placedCall: vous(`${je} vous appelle pour confirmer la livraison.`, `${je} t’appelle pour confirmer la livraison.`), sameParcel: (name: string) => `${leaves(name)} dans le même colis, sans frais en plus.`, withExtra: (name: string) => (nounOf(name) ? `${je} ${vous("vous", "te")} ${we ? "met" : "mets"} aussi ${withArticle(name)} ?` : `${name}, en plus ?`),
     steps: "Trois étapes, et c’est fait", forYou: vous("C’est pour vous si…", "C’est pour toi si…"), imagine: vous("Imaginez demain matin", "Imagine demain matin"), benefits: vous("Ce que ça change pour vous", "Ce que ça change pour toi"), when: "Je reçois ma commande quand ?", features: "Taille et entretien", box: "Ce qu’il y a dans le colis", delivered: "commande livrée", reviewCount: (n: number) => `${n} avis`, review: (i: number, n: number) => `Avis ${i} sur ${n}`,
     delivery: "Livraison", returns: "Retours", terms: "Conditions", privacy: "Confidentialité", privacyText: vous("Votre nom, votre téléphone et votre adresse servent seulement à livrer cette commande. Ils sont transmis au vendeur, à personne d’autre ici.", "Ton nom, ton téléphone et ton adresse servent seulement à livrer cette commande. Ils sont transmis au vendeur, à personne d’autre ici."), panel: "Formulaire de commande", close: "Fermer",
     cod: vous("Vous ne payez rien maintenant", "Tu ne paies rien maintenant"), open: vous("Vous regardez, puis vous payez", "Tu regardes, puis tu paies"), damaged: vous("Abîmé ? Ne le payez pas", "Abîmé ? Ne le paie pas"), exchange: (d: number) => vous(`Vous pouvez l’échanger sous ${d} jours`, `Tu peux l’échanger sous ${d} jours`), whatsapp: vous("Une question ? Écrivez sur WhatsApp", "Une question ? Écris sur WhatsApp"),
@@ -34,7 +37,7 @@ const OPENINGS: Record<PageLanguage, Record<Kind, [string, string]>> = {
   en: { gadget: ["Looking for something really handy?", ""], beauty: ["Looking for simple care?", ""], home: ["Is something missing at home?", ""], clothes: ["Looking for something to wear every day?", ""], child: ["Looking for something for your child?", ""] },
 };
 export const openingOf = (language: PageLanguage, kind: Kind, name: string, { tu = false }: Voice = {}) => ({
-  title: OPENINGS[language][kind][language === "fr" && tu ? 1 : 0], text: language === "en" ? `Then take a look: ${name}.` : tu ? `Alors regarde bien : ${name}.` : `Alors regardez bien : ${name}.` });
+  title: OPENINGS[language][kind][language === "fr" && tu ? 1 : 0], text: language === "en" ? "Then take a good look at this one." : `Alors ${tu ? "regarde" : "regardez"} bien ${thisOne(name)}.` });
 const KIND_OF: Record<string, Kind> = { "Beauty & Personal Care": "beauty", "Health & Wellness": "beauty", "Home & Kitchen": "home", "Pets": "home", "Fashion & Accessories": "clothes", "Baby & Kids": "child" };
 export const kindOf = (category: string): Kind => KIND_OF[category] ?? "gadget";
 

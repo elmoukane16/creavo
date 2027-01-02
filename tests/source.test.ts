@@ -49,7 +49,7 @@ test("the real checkout keeps the source, works without one, and a strange one n
   assert.deepEqual(await buy("77 845 19 27", {}), none, "the version online today sends nothing, and the last buyer's source does not leak into this order");
   assert.deepEqual(await buy("77 845 19 28", { p_source: { ad: null } }), none); assert.deepEqual(await buy("77 845 19 29", { p_source: { ad: "a".repeat(5000) } }), none); assert.equal((await buy("77 845 19 30", { p_source: { ad: "b".repeat(300) } })).ad_source.length, 120);
 });
-test("a sales page says which shop it belongs to, so the shop's pages share the source", async () => {
+test("a landing page says which shop it belongs to, so the shop's pages share the source", async () => {
   const shop = async () => (await rpc("public_page", { p_slug: "lampe" })).shop;
   assert.equal(await shop(), "10000000-0000-4000-8000-000000000001"); await db.exec(`insert into storefronts (owner_id, store_id, slug) values ('${OWNER.id}', '10000000-0000-4000-8000-000000000001', 'boutique-b')`); assert.doesNotMatch(await shop(), /boutique/, "a shop that is not open stays unnamed");
   await db.exec("alter table storefronts disable trigger user; update storefronts set status = 'published'; alter table storefronts enable trigger user"); assert.equal(await shop(), "boutique-b");

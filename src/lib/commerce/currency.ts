@@ -5,7 +5,7 @@ export interface CurrencySources {
   /** Newest first, as listOrders returns them. */
   orders: UsedInStore[];
   stores: (Used & { id: string })[];
-  /** Sales pages: what buyers of a store's products actually pay in. */
+  /** Landing pages: what buyers of a store's products actually pay in. */
   pages: UsedInStore[];
   products: Used[];
 }
@@ -30,7 +30,7 @@ export function suggestCurrency({ orders, stores, pages, products }: CurrencySou
   const found = (currency: string | undefined, reason: string) => (currency ? { currency, reason } : null);
   return (storeId
     ? found(orders.find((o) => o.storeId === storeId)?.currency, "Same as this store's latest order.")
-      ?? found(mostUsed(pages.filter((p) => p.storeId === storeId)), "Used on this store's sales pages.")
+      ?? found(mostUsed(pages.filter((p) => p.storeId === storeId)), "Used on this store's landing pages.")
       ?? found(stores.find((s) => s.id === storeId)?.currency, "From this store's settings.")
     : found(orders[0]?.currency, "Same as your latest order.")
       ?? found(mostUsed(products), "Same as your products.")

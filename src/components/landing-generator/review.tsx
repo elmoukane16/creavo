@@ -1,8 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { ImagePlus, Loader2 } from "lucide-react";
+import { ChevronDown, ImagePlus, Loader2 } from "lucide-react";
 import { useT } from "@/lib/i18n/use-t";
+import { PlacePoints } from "@/components/landing-editor/place-points";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input, Label, Textarea } from "@/components/ui/input";
@@ -55,8 +56,8 @@ function ProblemPhoto({ problem, query, pageId, stock, value, onChange }: { prob
 }
 
 /** What the AI wrote, before any of it enters the page. Every sentence can be changed, and nothing is kept without the last button. */
-export function Review({ page, proposal, hasDescription, stock, busy, own, onKeep, onLeave }: {
-  page: LandingPage; proposal: Proposal; hasDescription: boolean; stock: boolean; busy: boolean; /** The page already holds words the merchant typed. */ own: boolean;
+export function Review({ page, proposal, hasDescription, photo, stock, busy, own, onKeep, onLeave }: {
+  page: LandingPage; proposal: Proposal; hasDescription: boolean; /** The product's first photo, to check each point on. */ photo: string; stock: boolean; busy: boolean; /** The page already holds words the merchant typed. */ own: boolean;
   onKeep: (next: { blocks: Block[]; credits: Record<string, Credit>; description: string }) => Promise<void>; onLeave: () => void;
 }) {
   const tr = useT(), w = wordsOf(page.language, page.voice);
@@ -96,8 +97,9 @@ export function Review({ page, proposal, hasDescription, stock, busy, own, onKee
           : <div className="mt-3 space-y-3 rounded-field bg-field p-4"><p><strong className="block text-lg font-semibold">{text.hook}</strong>{text.reply}</p>{[0, 1].map((i) => text.problems[i] && text.changes[i] ? <p key={i}><span className="text-muted">{w.today}{page.language === "fr" ? "\u00a0" : ""}: </span>{text.problems[i]}<br /><span className="text-muted">{w.withThis}{page.language === "fr" ? "\u00a0" : ""}: </span>{text.changes[i]}</p> : null)}{text.use && <p>{text.use}</p>}{points.length > 0 && <ul className="list-disc pl-5">{points.map((p, i) => <li key={i}>{[p.title, p.text].filter(Boolean).join(" : ")} <button type="button" onClick={() => setPoints(points.filter((_, n) => n !== i))} className="ml-1 min-h-8 text-sm text-muted underline underline-offset-2">{tr("Remove")}</button></li>)}</ul>}</div>}
         <div className="mt-4 grid grid-cols-2 gap-3"><Button type="button" variant="outline" size="lg" onClick={() => setEditing(!editing)}>{editing ? tr("Done") : tr("Edit")}</Button><Button type="button" variant="outline" size="lg" disabled={proposal.versions.length < 2} onClick={() => { const n = (at + 1) % proposal.versions.length; setAt(n); setText(proposal.versions[n]); }}>{tr("Another text")}</Button></div>
       </Card>
+      {points.length > 0 && photo && <Card className="p-5"><h2 className="text-lg font-semibold">{tr("The points on the photo")}</h2><div className="mt-3"><PlacePoints items={points} src={photo} onChange={(next) => setPoints(next as typeof points)} /></div></Card>}
       {!hasDescription && proposal.description && <Card className="border-accent p-5"><h2 className="flex flex-wrap items-center gap-2 text-lg font-semibold">{tr("Description")} <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-sm font-medium text-accent-ink">{tr("To check")}</span></h2><p className="mt-1 text-sm text-muted">{tr("Your product has none. Read this one, correct it, or empty it.")}</p><Textarea aria-label={tr("Description")} value={description} maxLength={300} onChange={(e) => setDescription(e.target.value)} className="mt-3 text-base sm:text-base" /></Card>}
-      {proposal.ask.length > 0 && <Card className="p-5"><h2 className="text-lg font-semibold">{tr("The AI does not know. And you?")}</h2><p className="mt-1 text-sm text-muted">{tr("Leave it empty: that question is not shown.")}</p><div className="mt-3 space-y-3">{proposal.ask.map((q, i) => <div key={q}><Label htmlFor={`ask-${i}`}>{q}</Label><Input id={`ask-${i}`} value={answers[i]} maxLength={300} onChange={(e) => setAnswers(answers.map((a, n) => (n === i ? e.target.value : a)))} className="text-base sm:text-base" /></div>)}</div></Card>}
+      {proposal.ask.length > 0 && <Card className="px-5"><details><summary className="flex min-h-15 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden"><h2 className="min-w-0 truncate text-lg font-semibold">{proposal.ask.length === 1 ? tr("1 question, optional") : tr("{n} questions, optional", { n: proposal.ask.length })}</h2><ChevronDown aria-hidden className="size-5 shrink-0" /></summary><p className="text-sm text-muted">{tr("The AI does not know. And you?")} {tr("Leave it empty: that question is not shown.")}</p><div className="mt-3 space-y-3">{proposal.ask.map((q, i) => <div key={q}><Label htmlFor={`ask-${i}`}>{q}</Label><Input id={`ask-${i}`} value={answers[i]} maxLength={300} onChange={(e) => setAnswers(answers.map((a, n) => (n === i ? e.target.value : a)))} className="text-base sm:text-base" /></div>)}</div><div className="h-5" /></details></Card>}
       {([0, 1] as const).map((i) => text.problems[i] ? <ProblemPhoto key={i} problem={text.problems[i]} query={proposal.searches[i]} pageId={page.id} stock={stock} value={photos[i]} onChange={(c) => setPhotos((now) => (i ? [now[0], c] : [c, now[1]]))} /> : null)}
       {error && <p role="alert" className="rounded-field bg-danger-soft p-3 text-sm text-danger">{tr(error)}</p>}
       <Button type="button" size="lg" className="h-14 w-full text-base" disabled={busy || working} onClick={() => void keep()}>{working && <Loader2 className="animate-spin" />}{tr("Keep and continue")}</Button>

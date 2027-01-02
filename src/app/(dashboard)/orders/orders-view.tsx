@@ -166,8 +166,8 @@ export function OrdersView() {
       ) : <div role="status" aria-label={tr("Loading orders")} className="space-y-5"><Skeleton className="hidden h-24 sm:block" /><Skeleton className="h-80" /></div>
       ) : orders.length === 0 ? (
         <section className={card}>
-          <Message title={tr("No orders yet")} text={tr("Publish a sales page and share its link. Each order will arrive here, ready for you to call the buyer.")}>
-            <Button asChild variant="outline"><Link href="/landing-pages">{tr("Open Landing Pages")}</Link></Button>
+          <Message title={tr("No orders yet")} text={tr("Publish a landing page and share its link. Each order will arrive here, ready for you to call the buyer.")}>
+            <Button asChild variant="outline"><Link href="/landing-pages">{tr("Open landing pages")}</Link></Button>
           </Message>
         </section>
       ) : (

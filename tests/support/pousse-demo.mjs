@@ -68,16 +68,17 @@ const cutouts = {};
 for (const [id, file] of [["p4", "serum-5"]]) {
   const { data, info } = await sharp(`${art}/${file}.webp`).resize(1000, 1000).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const px = new Uint8ClampedArray(data);
-  if (!cutOut(px, info.width, info.height)) continue;
-  cutouts[id] = `${user.id}/landing/${PAGE}/cut-${id}.webp`;
-  must(await db.storage.from("store-media").upload(cutouts[id], await sharp(Buffer.from(px), { raw: { width: info.width, height: info.height, channels: 4 } }).webp({ quality: 86 }).toBuffer(), { contentType: "image/webp", upsert: true }));
+  const shape = cutOut(px, info.width, info.height);
+  if (!shape) continue;
+  cutouts[id] = { ...shape, path: `${user.id}/landing/${PAGE}/cut-${id}.webp` };
+  must(await db.storage.from("store-media").upload(cutouts[id].path, await sharp(Buffer.from(px), { raw: { width: info.width, height: info.height, channels: 4 } }).webp({ quality: 86 }).toBuffer(), { contentType: "image/webp", upsert: true }));
 }
 console.log("colour found:", JSON.stringify(found), "cut out:", Object.keys(cutouts).join());
 must(await db.from("landing_pages").upsert({ id: PAGE, product_id: SERUM, store_id: STORE, slug: "serum-routine", title: "Sérum hydratant", price: 12000, currency: "XOF", status: "published", template: "routine", style: "pousse",
   palette: { source: "auto", color: found.color, mood: "soft", tokens: paletteOf(found.color, "soft") }, cutouts, blocks: [
   { id: "h", type: "hero", title: "Votre crème colle dès qu’il fait chaud ?", text: "Alors regardez bien ce petit flacon.", photo: "p4" },
   { id: "c", type: "compare", title: "Votre crème, elle est où en ce moment ?", text: "Au fond du tiroir, je parie.", items: [item("", "Cinq pots ouverts, aucun fini", { photo: "lib:shelf" }), item("", "Là, un seul flacon, matin et soir", { photo: "p0" }), item("", "Dix minutes chaque matin", { photo: "lib:clock" }), item("", "Trois gouttes, et c’est absorbé", { photo: "p1" })] },
-  { id: "s", type: "show", text: "Trois gouttes, vous massez, c’est tout.", photo: "p4", items: [item("Pressez là", "Trois gouttes suffisent", { x: 51, y: 21 }), item("30 ml", "Tient dans la main", { x: 46, y: 50 }), item("Verre teinté", "Il protège le sérum", { x: 54, y: 76 })] },
+  { id: "s", type: "show", text: "Trois gouttes, vous massez, c’est tout.", photo: "p4", items: [item("Pressez là", "Trois gouttes suffisent", { x: 50, y: 12 }), item("30 ml", "Tient dans la main", { x: 63, y: 73 }), item("Verre teinté", "Il protège le sérum", { x: 42, y: 46 })] },
   { id: "r", type: "reviews" }, { id: "o", type: "offers" }, { id: "f", type: "form" },
   { id: "m", type: "more", items: [item("Taille et entretien", "Flacon de 30 ml ou 50 ml. À garder à l’abri du soleil."), item("Ce qu’il y a dans le colis", "Le flacon avec son compte-gouttes, et la notice."), item("Ça va aux peaux sensibles ?", "Il existe une version pour peau sensible : choisissez-la dans « Type de peau ».")] }] }));
 must(await db.from("storefronts").update({ guarantee: { cod: true, open: true, damaged: true } }).eq("store_id", STORE));

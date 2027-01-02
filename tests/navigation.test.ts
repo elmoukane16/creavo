@@ -28,7 +28,7 @@ test("the phone tabs are real menu pages with short names", () => {
   assert.deepEqual(phoneTabs.map((t) => t.href), ["/", "/orders", "/customers", "/products", "/landing-pages", "/stores"]);
   for (const t of phoneTabs) {
     assert.ok(allNavItems.some((i) => i.href === t.href && i.icon === t.icon));
-    for (const name of Object.values(t.tab)) assert.ok(name.length <= 10, name);
+    for (const name of Object.values(t.tab)) { const words = name.split(" "); assert.ok(words.length <= 2 && words.every((w) => w.length <= 10), name); } // two short lines at most
   }
 });
 

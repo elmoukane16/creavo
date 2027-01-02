@@ -12,7 +12,7 @@ const actions = [
   { label: "Add product", href: "/products/new", icon: Plus },
   { label: "Launch a product", href: "/launch", icon: Rocket },
   { label: "View orders", href: "/orders", icon: ShoppingBag },
-  { label: "Landing Pages", href: "/landing-pages", icon: FileText },
+  { label: "Landing pages", href: "/landing-pages", icon: FileText },
   { label: "My stores", href: "/stores", icon: Store },
   { label: "Create UGC video", href: "/ugc-studio", icon: Clapperboard },
   { label: "Create image ad", href: "/image-studio", icon: ImageIcon },

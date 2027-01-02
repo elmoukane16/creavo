@@ -1,5 +1,5 @@
 /**
- * Countries and currencies for all of STORAVID: forms, sales pages, checkout, orders and reports read from here.
+ * Countries and currencies for all of STORAVID: forms, landing pages, checkout, orders and reports read from here.
  * Codes and countries are checked against ISO 4217 (list of 2026-09-17). Nothing falls back to USD.
  */
 interface Currency { name: string; /** As shoppers there read it. */ symbol: string }

@@ -6,6 +6,6 @@ type Source = Pick<PublicLanding, "photos" | "cutouts">;
 export function pictureOf(ref: string | undefined, { photos, cutouts }: Source, size: "s" | "l" = "l", cut = false): string {
   if (!ref) return "";
   if (ref.startsWith("lib:")) return `/themes/library/${ref.slice(4)}.webp`;
-  if (cut && cutouts[ref]) return mediaUrl(cutouts[ref]);
+  if (cut && cutouts[ref]) return mediaUrl(cutouts[ref].path);
   return photos[ref] ? mediaUrl(photos[ref][size]) : ref.includes("/") ? mediaUrl(ref) : "";
 }

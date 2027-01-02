@@ -3,11 +3,14 @@ import { categoryName, categorySlug, shopLabels } from "@/lib/shop/labels";
 import { themeLabels } from "@/lib/shop/labels-theme";
 import { mediaUrl } from "@/lib/shop/links";
 import type { PublicShop, ShopCard, ShopSection } from "@/lib/shop/types";
+import { cn } from "@/lib/utils";
 import type { Theme } from "@/lib/themes/registry";
 import { Cards } from "../shared/cards";
 import { Trust } from "../shared/pieces";
 import { Slideshow } from "../shared/slideshow";
 
+/** One or two products: the title stays above its centred cards. */
+const few = (n: number) => (n <= 2 ? "@2xl:max-w-[52rem]" : "");
 const wrap = "mx-auto w-full max-w-6xl px-4 pt-7 @3xl:px-8 @3xl:pt-12";
 
 export function PousseHome({ shop, theme, featured, newest }: { shop: PublicShop; theme: Theme; featured: ShopCard[]; newest: ShopCard[] }) {
@@ -30,8 +33,8 @@ export function PousseHome({ shop, theme, featured, newest }: { shop: PublicShop
         </ul>
       </section>
     ),
-    newest: () => newest.length > 0 && <section className={wrap}>{title(t.newest, `${base}/products`)}<Cards shop={shop} products={newest} /></section>,
-    featured: () => featured.length > 0 && <section className={wrap}>{title(t.featured)}<Cards shop={shop} products={featured} /></section>,
+    newest: () => newest.length > 0 && <section className={cn(wrap, few(newest.length))}>{title(t.newest, `${base}/products`)}<Cards shop={shop} products={newest} /></section>,
+    featured: () => featured.length > 0 && <section className={cn(wrap, few(featured.length))}>{title(t.featured)}<Cards shop={shop} products={featured} /></section>,
     steps: () => <section className={wrap}><div className="mx-auto max-w-xl"><Trust language={shop.language} /></div></section>,
     about: () => shop.about && <section className={wrap}>{title(s.about)}<p className="max-w-prose whitespace-pre-line">{shop.about}</p></section>,
   };

@@ -157,8 +157,8 @@ function Performance({ orders, mixed, published }: { orders: Order[]; mixed: boo
           <h3 className="px-5 pt-5 text-sm font-semibold">{tr("Orders")}</h3>
           {current.length === 0 ? (
             orders.length > 0 ? <Empty title={tr("No orders in this period")} text={tr("Choose a longer range to see earlier orders.")} />
-              : published ? <Empty title={tr("No orders yet")} text={tr("Your sales page is live. Share its link, and each order will show here on the day it arrives.")}><Button asChild variant="outline"><Link href="/landing-pages">{tr("Open Landing Pages")}</Link></Button></Empty>
-                : <Empty title={tr("No orders yet")} text={tr("Publish a sales page and share its link. Each order will show here on the day it arrives.")}><Button asChild variant="outline"><Link href="/landing-pages">{tr("Open Landing Pages")}</Link></Button></Empty>
+              : published ? <Empty title={tr("No orders yet")} text={tr("Your landing page is live. Share its link, and each order will show here on the day it arrives.")}><Button asChild variant="outline"><Link href="/landing-pages">{tr("Open landing pages")}</Link></Button></Empty>
+                : <Empty title={tr("No orders yet")} text={tr("Publish a landing page and share its link. Each order will show here on the day it arrives.")}><Button asChild variant="outline"><Link href="/landing-pages">{tr("Open landing pages")}</Link></Button></Empty>
           ) : (
             <div className="px-5 pb-4">
               <p className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">{formatNumber(current.length)}</p>

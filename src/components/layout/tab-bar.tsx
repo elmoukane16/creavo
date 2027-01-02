@@ -37,7 +37,7 @@ export function TabBar() {
                     <span aria-hidden className="absolute -top-1.5 left-3 min-w-4 rounded-full bg-ink px-1 text-center text-[10px] font-semibold leading-4 text-on-accent tabular-nums">{count > 99 ? "99+" : count}</span>
                   )}
                 </span>
-                {names[language]}
+                <span className="grid h-[2.1em] place-items-center text-center leading-[1.05]">{names[language].split(" ").map((w) => <span key={w} className="block">{w} </span>)}</span>
                 {count > 0 && <span className="sr-only">{`, ${count} ${language === "fr" ? "nouvelles" : "new"}`}</span>}
               </Link>
             </li>

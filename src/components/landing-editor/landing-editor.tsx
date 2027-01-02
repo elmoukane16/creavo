@@ -14,7 +14,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input, Label, Select, Textarea } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SegmentedFilter } from "@/components/ui/tabs";
-import { answersOf, BLOCKS, clarity, heaviest, isEmpty, landingProblems, LIBRARY, newBlock, rewritten, routineFrom, SPOTS, withAnswers, wouldLose, type Block, type BlockItem, type BlockType, type PublicLanding } from "@/lib/landing/blocks";
+import { answersOf, BLOCKS, clarity, heaviest, isEmpty, landingProblems, LIBRARY, newBlock, rewritten, routineFrom, withAnswers, wouldLose, type Block, type BlockItem, type BlockType, type PublicLanding } from "@/lib/landing/blocks";
 import { pageEvents, type OwnReview, type PageEvent } from "@/lib/landing/repository";
 import { promises, wordsOf, type Guarantee } from "@/lib/landing/words";
 import { validateFile } from "@/lib/products/images";
@@ -25,6 +25,7 @@ import { readyThemes, type ThemeId } from "@/lib/themes/registry";
 import { cn } from "@/lib/utils";
 import { ColorsCard, GuaranteeCard, ReviewsCard } from "./cards";
 import { Guide } from "./guide";
+import { PlacePoints } from "./place-points";
 import { pageAsSeen, type ShopProductState } from "./use-shop-product";
 
 export const problemsOf = (page: LandingPage, s: ShopProductState) => landingProblems(page.blocks ?? [], { storeId: page.storeId, shop: s.shop, onSale: s.onSale });
@@ -56,22 +57,6 @@ function Photos({ product, look, value, onChange, label, library, pageId }: { pr
   );
 }
 
-/** Places each point with a tap on the photo. */
-function Points({ b, look, product, set }: { b: Block; look: Look; product: Product; set: (patch: Partial<Block>) => void }) {
-  const tr = useT();
-  const [at, setAt] = React.useState(0);
-  const items = b.items ?? [], src = pictureOf(b.photo || product.images[0]?.id, look, "l", true);
-  if (!src || !items.length) return null;
-  return (
-    <div><p className="mb-2 text-sm">{tr("Choose a point, then tap the photo where it goes.")}</p>
-      <div className="mb-2 flex gap-2">{items.map((_, n) => <button key={n} type="button" aria-pressed={at === n} onClick={() => setAt(n)} className={cn("size-11 rounded-full border font-semibold", at === n ? "border-accent bg-accent text-on-accent" : "border-line")}>{n + 1}</button>)}</div>
-      <button type="button" aria-label={tr("Place point {n}", { n: at + 1 })} onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); const pct = (v: number) => Math.round(Math.min(96, Math.max(4, v * 100))); if (e.detail) set({ items: items.map((x, n) => (n === at ? { ...x, x: pct((e.clientX - r.left) / r.width), y: pct((e.clientY - r.top) / r.height) } : x)) }); }} className="relative block aspect-[13/12] w-full max-w-72 overflow-hidden rounded-field bg-cream">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={src} alt="" className="size-full object-contain" />{items.map((x, n) => <span key={n} aria-hidden className={cn("absolute grid size-7 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full text-xs font-bold", at === n ? "bg-accent text-on-accent" : "bg-ink text-paper")} style={{ left: `${x.x ?? SPOTS[n % 3][0]}%`, top: `${x.y ?? SPOTS[n % 3][1]}%` }}>{n + 1}</span>)}
-      </button></div>
-  );
-}
-
 const WORDS: Record<BlockType, { title?: string; text?: string; button?: string; photo?: boolean; item?: [string, string | null]; photos?: boolean }> = {
   hero: { title: "The question", text: "Your answer, in one line", button: "Button", photo: true }, compare: { title: "Title", text: "One sentence under the title", button: "Button", item: ["", "Spoken sentence"], photos: true }, show: { title: "Title", text: "One sentence", button: "Button", photo: true, item: ["Point", "In a few words"] },
   reviews: { title: "Title" }, offers: { title: "Title" }, form: { title: "Title of the form" }, more: { title: "Title", item: ["Question", "Answer"] }, steps: { title: "Title", item: ["Step", "In a few words"], photos: true },
@@ -95,7 +80,7 @@ function BlockCard({ b, page, product, look, known, fresh, first, last, set, mov
           {words.text && <div><Label htmlFor={`${b.id}-x`}>{tr(words.text)}</Label><Input id={`${b.id}-x`} maxLength={130} value={b.text ?? ""} onChange={(e) => set({ text: e.target.value })} /></div>}
           {words.button && <div><Label htmlFor={`${b.id}-b`}>{tr(words.button)}</Label><Input id={`${b.id}-b`} maxLength={30} value={b.button ?? ""} placeholder={b.type === "hero" ? own.order : own.want} onChange={(e) => set({ button: e.target.value })} /></div>}
           {words.photo && <Photos product={product} look={look} pageId={page.id} value={b.photo} label={tr("Photo")} onChange={(photo) => set({ photo })} />}
-          {b.type === "show" && <Points b={b} look={look} product={product} set={set} />}
+          {b.type === "show" && <PlacePoints items={items} src={pictureOf(b.photo || product.images[0]?.id, look)} onChange={(next) => set({ items: next })} />}
           {b.type === "offers" && page.storeId && <Link href={`/stores/${page.storeId}/offers/${product.id}`} className="inline-flex min-h-11 items-center text-sm underline underline-offset-4">{tr("Price, variants and offers come from the shop: change them there")}</Link>}
           {b.type === "more" && <p className="text-sm text-muted">{tr("The delivery answer comes from the shop’s settings by itself.")}</p>}
           {words.item && items.map((x, i) => (

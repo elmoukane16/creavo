@@ -39,7 +39,7 @@ export function PagesView() {
 
   return (
     <>
-      <PageHeader title={tr("Landing Page Builder")} description={tr("Publish a product page with a cash-on-delivery order form.")} />
+      <PageHeader title={tr("Landing pages")} description={tr("Publish a product page with a cash-on-delivery order form.")} />
 
       <nav aria-label={tr("Pages")} className="mb-6 flex gap-6 border-b border-line text-sm font-medium"><span aria-current="page" className="-mb-px flex min-h-11 items-center border-b-2 border-accent">{tr("Landing pages")}</span><Link href="/stores" className="flex min-h-11 items-center text-muted hover:text-ink">{tr("Shop")}</Link></nav>
       <GenerateList stores={stores} products={products} />

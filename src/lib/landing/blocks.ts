@@ -6,6 +6,7 @@ import type { Storefront } from "../shop/builder";
 import type { PublicShop, QuantityOffer, ShopProduct } from "../shop/types";
 import type { Faq, PageLanguage } from "../storefront/types";
 import type { ThemeId } from "../themes/registry";
+import type { CutShape } from "./cutout.ts";
 import type { Palette } from "./palette.ts";
 import { kindOf, openingOf, wordsOf, type Voice } from "./words.ts";
 
@@ -30,12 +31,14 @@ export const BLOCKS: { type: BlockType; label: string; hint: string; /** Needed,
 ];
 export const LIBRARY = ["dishes", "cables", "shelf", "clock", "bag", "stain"] as const;
 
+/** A photo without its background: the file, and where the product is and stands on it. */
+export interface Cut extends CutShape { path: string }
 export interface Review { id: string; rating: number; body: string; name: string; city: string; delivered: boolean }
 export interface Reviews { rating: { average: number; count: number } | null; list: Review[] }
 
 export interface PublicLanding {
   slug: string; template: LandingTemplate; style: ThemeId; language: PageLanguage; title: string; shareTitle: string; sharePhoto: string;
-  voice: Voice; palette: Palette; cutouts: Record<string, string>; reviews: Reviews; blocks: Block[]; photos: Record<string, { s: string; l: string; edge?: string; fade?: "all" | "band" | "" }>; product: ShopProduct; shop: PublicShop;
+  voice: Voice; palette: Palette; cutouts: Record<string, Cut>; reviews: Reviews; blocks: Block[]; photos: Record<string, { s: string; l: string; edge?: string; fade?: "all" | "band" | "" }>; product: ShopProduct; shop: PublicShop;
 }
 
 /** Complete pairs only: a problem without its answer is not shown. */
@@ -56,8 +59,6 @@ export function isEmpty(b: Block, more: { reviews?: number; delivery?: boolean }
 const item = (title = "", text = "", photo?: string): BlockItem => ({ title, text, ...(photo && { photo }) });
 const block = (type: BlockType, more: Partial<Block> = {}): Block => ({ id: `${type}-${crypto.randomUUID().slice(0, 6)}`, type, ...more });
 export const newBlock = (type: BlockType): Block => block(type, { items: type === "compare" ? [0, 1, 2, 3].map(() => item()) : ["steps", "benefits", "show", "foryou"].includes(type) ? [0, 1, 2].map(() => item()) : type === "more" ? [item()] : undefined });
-/** Where three points start on a photo, before the merchant moves them. */
-export const SPOTS = [[58, 22], [42, 48], [56, 74]] as const;
 
 const split = (text: string): BlockItem => { const [title, ...rest] = text.split(/\s*[:–—]\s+/); return rest.length && title.length <= 30 ? { title, text: rest.join(" : ").slice(0, 70) } : { title: text.slice(0, 60), text: "" }; };
 
@@ -68,7 +69,7 @@ export function routineFrom(product: Product, language: PageLanguage, earlier?: 
   return [
     block("hero", { title: (earlier?.title || start.title).slice(0, 120), text: (earlier ? earlier.headline || first : start.text).slice(0, 110), photo: photos[0] }),
     block("compare", { items: [0, 1].flatMap((n) => [item(), item("", "", photos[n + 1] ?? photos[0])]) }),
-    block("show", { text: first.slice(0, 130), photo: photos[0], items: facts.map((f, i) => ({ ...f, x: SPOTS[i][0], y: SPOTS[i][1] })) }),
+    block("show", { text: first.slice(0, 130), photo: photos[0], items: facts }),
     block("reviews"), block("offers"), block("form"),
     block("more", { items: [item(w.features, product.features.join("\n").slice(0, 600)), item(w.box, ""), ...(earlier?.faq ?? []).slice(0, 4).map((f) => item(f.q.slice(0, 120), f.a.slice(0, 600)))] }),
   ];

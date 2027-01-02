@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { Check, Star } from "lucide-react";
-import { isEmpty, filled, pairsOf, SPOTS, type Block, type PublicLanding } from "@/lib/landing/blocks";
+import { isEmpty, filled, pairsOf, type Block, type PublicLanding } from "@/lib/landing/blocks";
 import { paletteStyle } from "@/lib/landing/palette";
 import { promises, wordsOf } from "@/lib/landing/words";
 import { whatsappLink } from "@/lib/crm/summary";
@@ -17,6 +17,8 @@ import { Dots, useStrip } from "../shared/strip";
 import { useOrder } from "../shared/use-order";
 import { Panel } from "./panel";
 import { pictureOf } from "./picture";
+import { NumberList, Numbers, SidePoints, sideBySide } from "./points";
+import { Standing } from "./standing";
 
 const wrap = "mx-auto w-full max-w-xl px-4 pt-9";
 const heading = "text-balance text-[1.6rem] font-semibold leading-[1.15] tracking-tight";
@@ -70,10 +72,17 @@ export function Landing({ page, token = "", preview }: { page: PublicLanding; to
   const first = photos[main], theme = themeOf(page.style);
   // With the theme's colours, the top of the page takes the colour around the photo instead, so the photo has no visible border.
   const tint = !coloured && first?.fade && theme && !page.cutouts[main] ? safeTint(first.edge, theme) : undefined;
-  const Big = ({ from, text }: { from: string; text?: string }) => p.soldOut ? null : (
+  /** Drawn as part of the page, not as a component of its own: it must not be rebuilt each time something changes. */
+  const big = (from: string, text?: string) => p.soldOut ? null : (
     <div data-order-target className="pt-6 text-center"><a href="#order" role="button" onClick={(e) => openFrom(from, e)} className="t-btn min-h-15 w-full text-lg">{text || w.want}</a><p className="mt-2.5">{money(p.price)}, {w.pay}</p></div>
   );
-  const photoClass = (ref: string) => (page.cutouts[ref] ? "object-contain" : photos[ref]?.fade && !coloured ? "object-cover t-melt-band" : "mx-auto max-w-[calc(100%-2rem)] rounded-3xl object-cover");
+  /** Cut out and standing on its own shadow, or the whole photo in a soft frame. Never half of each. */
+  const shown = (id: string, eager = false) => {
+    if (page.cutouts[id]) return <Standing cut={page.cutouts[id]} alt={product.name} eager={eager} />;
+    const melt = photos[id]?.fade && !coloured;
+    /* eslint-disable-next-line @next/next/no-img-element */
+    return <div className={cn("relative h-full", !melt && "px-4")}><img src={pic(id)} alt={product.name} width={1080} height={1080} {...(eager ? { fetchPriority: "high" as const } : { loading: "lazy" as const })} className={cn("size-full object-cover", melt ? "t-melt-band" : "rounded-3xl")} /></div>;
+  };
   const offer = <><VariantPicker p={p} /><QuantityPicker p={p} /></>;
   const quote = order.quote;
   /** In the panel the button stays at the bottom, above the keyboard, whatever field is being filled. */
@@ -93,8 +102,7 @@ export function Landing({ page, token = "", preview }: { page: PublicLanding; to
       <header className="mx-auto max-w-6xl @3xl:grid @3xl:grid-cols-2 @3xl:items-center @3xl:gap-x-12 @3xl:px-8 @3xl:py-8">
         <div className="flex h-[min(calc(var(--screen,100svh)-1rem),47rem)] flex-col pb-3 @max-3xl:min-h-[34rem] @3xl:contents">
           <div className="px-5 pt-7 text-center @3xl:col-start-1 @3xl:self-end @3xl:px-0 @3xl:text-left"><h1 className="text-balance text-[2.1rem] font-semibold leading-[1.12] tracking-tight @3xl:text-6xl">{b.title}</h1>{b.text && <p className="mt-2.5 text-pretty text-lg">{b.text}</p>}</div>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <div className="min-h-0 flex-1 py-3 @3xl:col-start-2 @3xl:row-span-2 @3xl:row-start-1">{main && <img src={pic(main, "l", true)} alt={product.name} width={1080} height={1080} fetchPriority="high" className={cn("h-full w-full @3xl:aspect-square @3xl:h-auto", photoClass(main))} />}</div>
+          <div className="min-h-0 flex-1 py-3 @3xl:col-start-2 @3xl:row-span-2 @3xl:row-start-1 @3xl:aspect-square">{main && shown(main, true)}</div>
           <div data-order-target className="flex items-center justify-between gap-2 px-4 @3xl:col-start-1 @3xl:justify-start @3xl:gap-8 @3xl:self-start @3xl:px-0 @3xl:pt-8">
             <p className="leading-tight"><span className="block whitespace-nowrap text-[1.7rem] font-semibold tracking-tight">{money(p.price)}</span><span className="tracking-tight">{w.payLong}</span></p>
             {p.soldOut ? <p className="font-semibold">{p.t.soldOut}</p> : <a href="#order" role="button" onClick={(e) => openFrom("hero", e)} className="t-btn min-h-14 shrink-0 !px-5 text-lg">{b.button || w.order}</a>}
@@ -115,24 +123,20 @@ export function Landing({ page, token = "", preview }: { page: PublicLanding; to
               <figcaption className="px-3 py-2.5 font-medium leading-snug">{i.text}</figcaption>
             </figure>); }))}
         </div>
-        <Big from="compare" text={b.button} />
+        {big("compare", b.button)}
       </section>
     ),
     show: (b) => {
-      const ref = b.photo && (photos[b.photo] || b.photo.includes("/")) ? b.photo : main, points = filled(b).slice(0, 3).map((i, n) => ({ ...i, x: i.x ?? SPOTS[n][0], y: i.y ?? SPOTS[n][1] }));
-      // Each label lies on the free side of its point, and two on one side never touch.
-      const last = { left: -30, right: -30 };
-      const placed = [...points].sort((a, c) => a.y - c.y).map((i) => { const side = i.x >= 50 ? "right" as const : "left" as const; const top = Math.min(84, Math.max(last[side] + 28, 14, i.y)); last[side] = top; return { ...i, side, top }; });
+      const ref = b.photo && (photos[b.photo] || b.photo.includes("/")) ? b.photo : main, points = filled(b).slice(0, 3), cut = page.cutouts[ref];
       return (
         <section className={wrap}>
           <h2 className={heading}>{b.title || w.show}</h2>{b.text && <p className="mt-2 text-pretty">{b.text}</p>}
-          <div className="relative -mx-4 mt-3">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {ref && <img src={pic(ref, "l", true)} alt={product.name} width={1080} height={1000} loading="lazy" className={cn("aspect-[13/12] w-full", photoClass(ref))} />}
-            <svg aria-hidden viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full">{placed.map((i, n) => <line key={n} x1={i.x} y1={i.y} x2={i.side === "right" ? 63 : 37} y2={i.top} stroke="var(--ink)" strokeWidth="2" vectorEffect="non-scaling-stroke" />)}</svg>
-            {placed.map((i, n) => <React.Fragment key={n}><span aria-hidden className="absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--ink)]" style={{ left: `${i.x}%`, top: `${i.y}%` }} /><p className={cn("absolute w-[35%] -translate-y-1/2 rounded-2xl bg-white/95 px-3 py-2 leading-tight", i.side === "right" ? "right-[2%]" : "left-[2%]")} style={{ top: `${i.top}%` }}><strong className="block font-semibold">{i.title}</strong>{i.text}</p></React.Fragment>)}
-          </div>
-          <Big from="show" text={b.button} />
+          {sideBySide(cut, points) ? <SidePoints cut={cut} points={points} alt={product.name} /> : ref && <>
+            {/* The whole photo at its own shape, so each number stays on its spot. */}
+            <div className="relative mx-auto mt-4 w-full max-w-72">{cut ? <div style={{ aspectRatio: cut.ratio }}><Standing cut={cut} alt={product.name}><Numbers points={points} /></Standing></div>
+              /* eslint-disable-next-line @next/next/no-img-element */
+              : <><img src={pic(ref)} alt={product.name} loading="lazy" className="block w-full rounded-3xl" /><Numbers points={points} /></>}</div><NumberList points={points} /></>}
+          {big("show", b.button)}
         </section>
       );
     },
@@ -161,7 +165,7 @@ export function Landing({ page, token = "", preview }: { page: PublicLanding; to
   };
 
   const style = (tint ? { ...own, "--t-tint": tint } : own) as React.CSSProperties;
-  if (order.placed && !preview) return <div className="t-landing t-page t-page-strong min-h-dvh" style={own as React.CSSProperties}><ThankYou shop={basics} place={place} placed={order.placed}><p className="mt-7 text-center"><button type="button" onClick={order.again} className="t-link min-h-11 font-medium">{p.t.seeAgain}</button></p></ThankYou></div>;
+  if (order.placed && !preview) return <div className="t-landing t-page t-page-strong min-h-dvh" style={own as React.CSSProperties}><ThankYou shop={basics} place={place} placed={order.placed} voice={page.voice}><p className="mt-7 text-center"><button type="button" onClick={order.again} className="t-link min-h-11 font-medium">{p.t.seeAgain}</button></p></ThankYou></div>;
   const wa = shop.whatsapp ? whatsappLink(shop.whatsapp) : null;
   const papers = [[w.delivery, shop.deliveryNote], [w.returns, shop.returnsNote], [w.terms, promises(shop.guarantee, w).join("\n")], [w.privacy, w.privacyText]].filter(([, text]) => text);
   return (

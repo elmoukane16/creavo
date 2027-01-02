@@ -5,6 +5,7 @@ import { Check } from "lucide-react";
 import { callingCode } from "@/lib/crm/phone";
 import { themeLabels } from "@/lib/shop/labels-theme";
 import { mediaUrl } from "@/lib/shop/links";
+import { wordsOf, type Voice } from "@/lib/landing/words";
 import { formatPrice } from "@/lib/storefront/price";
 import { labels } from "@/lib/storefront/labels";
 import { browserClient } from "@/lib/supabase/client";
@@ -99,8 +100,8 @@ export function OrderMessages({ order }: { order: Order }) {
 }
 
 /** The order is safe first; then, once, the one offer set for it. "No" is as easy to reach as "yes". */
-export function ThankYou({ shop, place, placed, children }: { shop: ShopBasics; place: Place; placed: Placed; children?: React.ReactNode }) {
-  const t = themeLabels[shop.language], f = labels[shop.language];
+export function ThankYou({ shop, place, placed, voice = { we: true }, children }: { shop: ShopBasics; place: Place; placed: Placed; /** The landing page's own voice. A shop says "on". */ voice?: Voice; children?: React.ReactNode }) {
+  const t = themeLabels[shop.language], f = labels[shop.language], w = wordsOf(shop.language, voice);
   const [offer, setOffer] = React.useState<(Extra & { orderTotal: number }) | null>(null);
   const [pick, setPick] = React.useState("");
   const [total, setTotal] = React.useState(placed.total);
@@ -136,8 +137,8 @@ export function ThankYou({ shop, place, placed, children }: { shop: ShopBasics; 
     <div className="mx-auto w-full max-w-lg px-4 pb-10 pt-8">
       <div ref={top} tabIndex={-1} role="status" className="text-center outline-none">
         <span className="mx-auto grid size-16 place-items-center rounded-full bg-[var(--ink)] text-white"><Check className="size-8" strokeWidth={3} aria-hidden /></span>
-        <h1 className="mt-5 text-3xl font-semibold tracking-tight">{t.placed}</h1>
-        <p className="mt-2">{t.placedText}</p>
+        <h1 className="mt-5 text-3xl font-semibold tracking-tight">{w.placed}</h1>
+        <p className="mt-2">{w.placedCall}</p>
         <p className="mt-3 text-sm">{t.reference}{shop.language === "fr" ? "\u00a0" : ""}: <strong>{placed.reference}</strong></p>
         {added && <p className="mt-3 font-semibold">{t.inParcel}</p>}
         {!offer && <p className="mt-1">{t.atDoor}{shop.language === "fr" ? "\u00a0" : ""}: <strong>{price(total)}</strong></p>}
@@ -145,8 +146,8 @@ export function ThankYou({ shop, place, placed, children }: { shop: ShopBasics; 
       {message && <p role="alert" className="mt-5 rounded-2xl bg-white px-4 py-3 text-sm font-medium">{message}</p>}
       {offer && choice && (
         <section aria-labelledby="after-title" className="mt-8 rounded-3xl bg-white/90 p-5">
-          <h2 id="after-title" className="text-2xl font-semibold tracking-tight">{t.with(offer.name)}</h2>
-          <p className="mt-1 text-sm">{t.sameParcel}</p>
+          <h2 id="after-title" className="text-2xl font-semibold tracking-tight">{w.withExtra(offer.name)}</h2>
+          <p className="mt-1 text-sm">{w.sameParcel(offer.name)}</p>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={mediaUrl((choice.image || offer.image).replace(/-s\.(\w+)$/, "-l.$1"))} alt={offer.name} width={640} height={480} className="mt-4 aspect-[4/3] w-full rounded-2xl object-cover" />
           <div className="mt-4 flex items-end justify-between gap-4">

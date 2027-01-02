@@ -1,5 +1,5 @@
 /**
- * Follows a price through the real migrations (PGlite): product, sales page, checkout and order, for each market.
+ * Follows a price through the real migrations (PGlite): product, landing page, checkout and order, for each market.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { before, test } from "node:test";

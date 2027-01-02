@@ -35,9 +35,10 @@ export function Cards({ shop, products, eager = 0 }: { shop: Basics; products: S
   React.useEffect(() => { if (!done) return; const timer = setTimeout(() => setDone(""), 5000); return () => clearTimeout(timer); }, [done]);
   return (
     <>
-      <ul className="grid grid-cols-2 gap-3 @2xl:grid-cols-3 @4xl:grid-cols-4 @4xl:gap-5">
+      {/* On a computer a short row is centred with larger cards, and a last row that is not full is centred too. */}
+      <ul data-count={products.length} className={cn("grid grid-cols-2 gap-3 @2xl:flex @2xl:flex-wrap @2xl:justify-center @4xl:gap-5", products.length <= 2 ? "@2xl:[--n:2] @2xl:mx-auto @2xl:max-w-3xl" : products.length === 3 ? "@2xl:[--n:3]" : "@2xl:[--n:3] @4xl:[--n:4]")}>
         {products.map((p, i) => (
-          <li key={p.id} className="t-card relative flex flex-col overflow-hidden">
+          <li key={p.id} className="t-card relative flex flex-col overflow-hidden @2xl:w-[calc((100%-(var(--n)-1)*0.75rem)/var(--n)-0.5px)] @4xl:w-[calc((100%-(var(--n)-1)*1.25rem)/var(--n)-0.5px)]">
             <Link href={`/s/${shop.slug}/products/${p.slug}`} prefetch={false} className="flex flex-1 flex-col after:absolute after:inset-0">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {p.image ? <img src={mediaUrl(p.image)} alt="" width={480} height={480} loading={i < eager ? "eager" : "lazy"} className={cn("aspect-square w-full object-cover", p.fade && "[mask-image:linear-gradient(#000_92%,transparent)]", p.soldOut && "opacity-50")} /> : <span className="block aspect-square" />}

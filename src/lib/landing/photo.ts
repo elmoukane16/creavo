@@ -1,4 +1,5 @@
 import { currentUserId, uploadPublic } from "@/lib/shop/media";
+import type { Cut } from "./blocks";
 import { cutOut } from "./cutout";
 import { detectColor, type Detected } from "./palette";
 
@@ -17,12 +18,14 @@ async function pixels(url: string, side: number) {
 export async function colorOfPhoto(url: string): Promise<Detected> { const { image } = await pixels(url, 110); return detectColor(image.data, image.width, image.height); }
 
 /** The photo without its plain background, saved beside the shop's photos. Null when the background is too busy: it then keeps a frame. */
-export async function cutPhoto(url: string, pageId: string, photoId: string): Promise<string | null> {
+export async function cutPhoto(url: string, pageId: string, photoId: string): Promise<Cut | null> {
   const { canvas, ctx, image } = await pixels(url, 1000);
-  if (!cutOut(image.data, image.width, image.height)) return null;
+  const shape = cutOut(image.data, image.width, image.height);
+  if (!shape) return null;
   ctx.putImageData(image, 0, 0);
   const write = (type: string) => new Promise<Blob | null>((r) => canvas.toBlob(r, type, 0.86));
   const webp = await write("image/webp"), blob = webp?.type === "image/webp" ? webp : await write("image/png");
   if (!blob || blob.size > 1_000_000) return null;
-  return uploadPublic(`${await currentUserId()}/landing/${pageId}/cut-${photoId.slice(0, 40).replace(/[^A-Za-z0-9_-]/g, "")}-${crypto.randomUUID().slice(0, 6)}`, blob);
+  const path = await uploadPublic(`${await currentUserId()}/landing/${pageId}/cut-${photoId.slice(0, 40).replace(/[^A-Za-z0-9_-]/g, "")}-${crypto.randomUUID().slice(0, 6)}`, blob);
+  return { ...shape, path };
 }

@@ -25,7 +25,7 @@ const everyGroup: NavGroup[] = [
       { label: "Video Editor", href: "/video-studio", icon: Film, description: "Turn products into cinematic videos" },
       { label: "Products", href: "/products", icon: Package, description: "Manage your catalog and AI assets" },
       { label: "Orders", href: "/orders", icon: ShoppingBag, description: "Track and fulfil customer orders" },
-      { label: "Landing Pages", href: "/landing-pages", icon: Store, description: "One-product pages your buyers order from" },
+      { label: "Landing pages", href: "/landing-pages", icon: Store, description: "One-product pages your buyers order from" },
       { label: "Settings", href: "/settings", icon: Settings, description: "Profile, brand kit and integrations" },
     ],
   },
@@ -62,7 +62,7 @@ export const allNavItems = navGroups.flatMap((g) => g.items);
 /** The tab bar on phones, in order, with names short enough for the smallest screen. */
 export const phoneTabs = ([
   ["/", "Home", "Accueil"], ["/orders", "Orders", "Commandes"], ["/customers", "Customers", "Clients"],
-  ["/products", "Products", "Produits"], ["/landing-pages", "Pages", "Pages"], ["/stores", "Shops", "Boutiques"],
+  ["/products", "Products", "Produits"], ["/landing-pages", "Landing pages", "Landing pages"], ["/stores", "Shops", "Boutiques"],
 ] as const).map(([href, en, fr]) => ({ ...allNavItems.find((i) => i.href === href)!, tab: { en, fr } }));
 
 export function findNavItem(pathname: string) {
