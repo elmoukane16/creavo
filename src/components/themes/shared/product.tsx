@@ -28,7 +28,8 @@ export function ProductPage({ shop, product, tint, look }: { shop: PublicShop; p
   }
   return (
     <article data-plain className="t-tinted" style={{ "--t-tint": tint } as React.CSSProperties}>
-      <div className="mx-auto w-full max-w-6xl @3xl:grid @3xl:grid-cols-2 @3xl:gap-12 @3xl:px-8 @3xl:pt-24">
+      {/* The photo starts under the header: nothing of a tall product can hide the shop's name. */}
+      <div className="mx-auto w-full max-w-6xl pt-15 @3xl:grid @3xl:grid-cols-2 @3xl:gap-12 @3xl:px-8 @3xl:pt-24">
         <Gallery thumbs={look.thumbs} photos={photos} name={product.name} language={shop.language} show={p.variant?.photo} className="@3xl:sticky @3xl:top-6 @3xl:self-start" />
         <div className="px-4 pt-4 @3xl:px-0">
           <div className="flex items-start justify-between gap-4"><h1 className="text-balance text-[1.75rem] font-semibold leading-tight tracking-tight @3xl:text-5xl">{product.name}</h1><SaveButton shop={shop.slug} id={product.id} language={shop.language} /></div>

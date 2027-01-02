@@ -25,6 +25,9 @@ const WHOLE = ["XOF", "XAF", "GNF", "CDF", "TZS"];
 const unitCents = (currency: string) => (WHOLE.includes(currency) ? 100 : 1);
 const cents = (n: number) => Math.round(n * 100);
 
+/** Dirhams have centimes, and a price typed with some keeps them, but a percentage gives whole dirhams. Same rule as percent_price(). */
+const percentUnit = (currency: string) => (currency === "MAD" ? 100 : unitCents(currency));
+
 /** 0 means no rounding. */
 export const roundings = (currency: string) => (WHOLE.includes(currency) || currency === "NGN" ? [0, 100, 500, 1000] : [0, 1, 5, 10]);
 
@@ -32,8 +35,8 @@ export const roundings = (currency: string) => (WHOLE.includes(currency) || curr
 export function percentPrice(normal: number, percent: number, rounding: number, currency: string): number {
   if (percent === 0) return normal;
   if (percent === -100) return 0;
-  const n = cents(normal), unit = unitCents(currency);
-  const exact = Math.round((n * (100 + percent)) / (100 * unit)) * unit;
+  const n = cents(normal), whole = (unit: number) => Math.round((n * (100 + percent)) / (100 * unit)) * unit;
+  const exact = whole(percentUnit(currency)) || whole(unitCents(currency));
   const step = cents(rounding);
   const rounded = step ? Math.round((n * (100 + percent)) / (100 * step)) * step : exact;
   return (rounded === 0 ? exact : percent < 0 ? Math.min(rounded, n) : Math.max(rounded, n)) / 100;

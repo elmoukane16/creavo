@@ -55,7 +55,7 @@ export function Gallery({ photos, name, language, show, thumbs, className }: { p
     <section aria-roledescription="carousel" aria-label={t.photos} className={cn("relative", className)}>
       <ul ref={ref} onScroll={onScroll} className="t-strip">
         {photos.map((p, i) => (
-          <li key={p.l} className={cn(!p.fade && "px-4 pt-20 @3xl:p-0")}>
+          <li key={p.l} className={cn(!p.fade && "px-4 pt-3 @3xl:p-0")}>
             <button type="button" aria-label={`${t.zoom} ${i + 1}`} onClick={() => { setLarge(false); box.current?.showModal(); }} className="block w-full cursor-zoom-in">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={mediaUrl(p.l)} alt={i === 0 ? name : `${name}, ${t.photo(i + 1, photos.length)}`} width={1080} height={1080} fetchPriority={i === 0 ? "high" : undefined} loading={i === 0 ? "eager" : "lazy"}

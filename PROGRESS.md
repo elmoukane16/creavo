@@ -9,7 +9,7 @@ Exception : un bug grave en ligne. Prévenir, ne pas publier seul.
 - Fait : Google Sheets est terminé, et ses écrans sont validés par le propriétaire le 2027-01-02.
 - Thèmes, étape 1 (Pousse, landing Routine, bouton Générer) : **validée par le propriétaire le 2027-01-02**, puis 8 corrections faites (détourage et ombre, points à côté du produit, phrases parlées, questions repliées, « Landing pages » partout, même voix après la commande, accueil ordinateur).
 - Étape 2 (Pêche, Bazar, landings Choix et Démonstration) : **validée par le propriétaire le 2027-01-02**, puis 4 corrections et ses 3 vraies photos.
-- Étape 3 (test de 3 boutiques et préparation du lancement) : faite en local, **en attente de la validation du propriétaire**. Suite, après son OK : rien avant « PUBLIE LE LOT », puis la liste « À faire au lancement du lot » ci-dessous. Le lot 2 du brief attend aussi son accord.
+- Étape 3 : **validée par le propriétaire le 2027-01-02**. Lancement commencé : arrêt obligatoire avant la base en ligne et la mise en ligne, jusqu'à « OUI, PUBLIE ». Suite, après son OK : rien avant « PUBLIE LE LOT », puis la liste « À faire au lancement du lot » ci-dessous. Le lot 2 du brief attend aussi son accord.
 - Les vraies photos du propriétaire (`D:\storavid-captures\photos-test`) servent au test local seulement : jamais dans Git, ni dans la bibliothèque, ni en ligne.
 - Clé Google : `D:\storavid-secrets\google.json`. Ne jamais l'afficher, ne jamais la mettre dans Git.
 - Sheets d'essai : TEST STORAVID 1 et 2. Chaque essai crée un nouvel onglet ; le propriétaire peut les supprimer.
@@ -112,3 +112,4 @@ Retour en arrière : remettre la version d'avant dans Netlify (Deploys > Publish
 - 2027-01-02 : Ad Source. Cause : chaque page de vente gardait la source pour elle seule, et un acheteur parti avant le chargement des scripts la perdait. Corrigé, essayé avec le vrai Google.
 - 2027-01-02 : thèmes, étape 1. Trouvé et corrigé pendant les essais : images du thème et lien d'avis bloqués par la page de connexion, compteurs d'offres et de visites jamais envoyés, total sans l'ajout après un rechargement, échec de l'IA compté comme une page.
 - 2027-01-02 : étape 3. Trouvé et corrigé : les montants tapés (offres, coûts, livraison) gardaient leur chiffre quand la boutique changeait de devise ; les photos de plus de 8 Mo étaient refusées ; la description du site pour Google parlait encore de vidéos IA.
+- 2027-01-02 : avant le lancement. Une réduction en pourcentage en DH donne un prix rond ; la photo du produit commence sous le nom de la boutique. Clé Google ajoutée dans Netlify. Relevé : 69 crédits Netlify restants jusqu'au 29 janvier ; SMTP éteint et confirmation par email obligatoire dans Supabase, donc un nouveau vendeur ne reçoit pas son email.

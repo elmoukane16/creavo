@@ -100,8 +100,10 @@ create or replace function public.money_unit(p_currency text) returns numeric la
   select case when p_currency in ('XOF', 'XAF', 'GNF', 'CDF', 'TZS') then 1 else 0.01 end;
 $$;
 -- An amount changed by a percentage (-10 takes 10 % off), then rounded. A rounding never makes something free or dearer.
+-- Dirhams have centimes, and a price typed with some keeps them, but a percentage gives whole dirhams: nobody pays 103.20 at the door.
 create or replace function public.percent_price(p_normal numeric, p_percent integer, p_rounding numeric, p_currency text) returns numeric language sql immutable set search_path = public as $$
-  with exact as (select round(p_normal * (100 + p_percent) / 100 / public.money_unit(p_currency)) * public.money_unit(p_currency) as v),
+  with whole as (select case when p_currency = 'MAD' then 1 else public.money_unit(p_currency) end as unit),
+  exact as (select coalesce(nullif(round(p_normal * (100 + p_percent) / 100 / unit) * unit, 0), round(p_normal * (100 + p_percent) / 100 / public.money_unit(p_currency)) * public.money_unit(p_currency)) as v from whole),
   rounded as (select v, case when p_rounding > 0 then round(p_normal * (100 + p_percent) / 100 / p_rounding) * p_rounding else v end as r from exact)
   select case when p_percent = 0 then p_normal when p_percent = -100 then 0 when r = 0 then v
               when p_percent < 0 then least(r, p_normal) else greatest(r, p_normal) end from rounded;

@@ -50,6 +50,8 @@ describe("price arithmetic", () => {
     assert.equal(offerPrice({ mode: "percent", percent: 10 }, 24000, 24000, 0, "XOF"), 21600);
     assert.equal(reductionOf(21000, 24000), 12.5);
     assert.equal(percentPrice(12000, 40, 0, "XOF"), 16800);
+    // A percentage in dirhams gives a whole price; one typed with centimes keeps them, and a small price never becomes free.
+    assert.deepEqual([percentPrice(129, -20, 0, "MAD"), percentPrice(99, -15, 0, "MAD"), percentPrice(149.5, 0, 0, "MAD"), offerPrice({ mode: "manual", price: 149.5 }, 199, 199, 0, "MAD"), percentPrice(0.4, -10, 0, "MAD"), percentPrice(129, -20, 0, "EUR")], [103, 84, 149.5, 149.5, 0.36, 103.2]);
     assert.equal(variantPrice({}, "x", null, 12000, "XOF"), 12000);
     assert.deepEqual(switchMode({ mode: "percent", percent: 10 }, "manual", 21600, 24000), { mode: "manual", price: 21600 });
     assert.deepEqual(switchMode({ mode: "manual", price: 21000 }, "percent", 21000, 24000), { mode: "percent", percent: 10 });

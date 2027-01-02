@@ -30,7 +30,7 @@ const shops = [
     full: { path: "mixeur-portable", product: T(22), pick: ["color", "Bleu nuit"], offer: 25000, addon: 10000, addonName: "Lampe de chevet", after: 13500, afterName: "Enceinte sans fil", cost: 4500, other: 4000 } },
   { slug: "peche", name: "Pêche", country: "Morocco", code: "MA", currency: "MAD", store: T(1), typed: "06 12 34 56 78", phone: "+212612345678", city: "Casablanca", place: "Casablanca, Maarif, rue 8", prefix: "+212", fee: 0, unit: "DH",
     simple: { path: "parfum-rose", product: T(12), total: 299 }, landing: { slug: "rouge-choix", product: T(11), total: 179, two: ["Rose", "Terre"] },
-    full: { path: "rouge-a-levres", product: T(11), pick: ["color", "Rouge"], offer: 179, addon: 119, addonName: "Huile visage", after: 103.2, afterName: "Crème de nuit", cost: 28, other: 35 } },
+    full: { path: "rouge-a-levres", product: T(11), pick: ["color", "Rouge"], offer: 179, addon: 119, addonName: "Huile visage", after: 103, afterName: "Crème de nuit", cost: 28, other: 35 } },
 ];
 const fill = (values, where = "main") => run(`const d=document.querySelector(${JSON.stringify(where)});for(const [k,v] of Object.entries(${JSON.stringify(values)})){const i=d.querySelector('input[name="'+k+'"]');if(!i)continue;Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(i,v);i.dispatchEvent(new Event("input",{bubbles:true}))}`);
 const who = (s, n) => ({ name: `Cliente Essai ${s.code}${n} ${mark}`, phone: s.typed, city: s.city, address: s.place.replace(/^[^,]*, /, ""), place: s.place });
