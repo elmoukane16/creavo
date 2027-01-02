@@ -55,6 +55,7 @@ if (samples) {
   await save(`${samples}/serum-1.webp`, scene("#f1ece0", plants + at(540, 900, 1.85, bottle("#4ea33c"))));
   await save(`${samples}/serum-2.webp`, scene("#eef3dd", plants + at(540, 905, 2.05, bottle("#4ea33c", "sérum", "#2a2d24", "50 ml"))));
   await save(`${samples}/serum-3.webp`, scene("#e9f2cf", at(300, 860, 1.25, bottle("#2f7d2b")) + at(780, 860, 1.25, bottle("#2f7d2b")) + at(540, 900, 1.4, bottle("#4ea33c"))));
+  await save(`${samples}/serum-4.webp`, svg(1080, 1080, glow(1080, 1080), podium(540, 860, 430, "#e2f2a6") + at(130, 900, 1.6, sprig(330)) + at(965, 900, 1.5, sprig(300)) + group(545, 862, 1.15)));
   await save(`${samples}/gel.webp`, scene("#efeee6", plants + at(540, 900, 2, tube("#f8f6ee", "#a9cf3a"))));
   await save(`${samples}/solaire.webp`, scene("#e7edd8", at(540, 905, 2.1, tube("#f5efdc", "#8a5f21", "soleil")) + at(860, 920, 1, stone(90))));
   await save(`${samples}/creme.webp`, scene("#f3e6d0", at(540, 840, 2.2, jar("#faf7ee", "#b5803c"))));

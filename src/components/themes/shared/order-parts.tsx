@@ -11,7 +11,7 @@ import { browserClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import type { ShopBasics } from "./pieces";
 import type { Extra, ExtraChoice, Place } from "./use-quote";
-import type { Order, Placed } from "./use-order";
+import { keepPlaced, type Order, type Placed } from "./use-order";
 
 export function OrderFields({ shop }: { shop: ShopBasics }) {
   const f = labels[shop.language];
@@ -71,6 +71,7 @@ export function Totals({ order, one, many }: { order: Order; one?: string; many?
       {q.lines.map((l) => <div key={l.id} className={row}><dt className="min-w-0 text-sm">{one && l.offer !== "addon" ? `${l.quantity} ${l.quantity > 1 ? many : one}` : `${l.quantity > 1 ? `${l.quantity} × ` : ""}${l.name}`}{l.label && <span className="text-muted">, {l.label}</span>}</dt><dd className="whitespace-nowrap font-semibold">{l.total === 0 ? t.free : price(l.total)}</dd></div>)}
       {q.saved > 0 && <div className={cn(row, "text-sm")}><dt>{t.youSave}</dt><dd className="whitespace-nowrap font-medium">{price(q.saved)}</dd></div>}
       <div className={row}><dt className="text-sm">{t.delivery}</dt><dd className="font-semibold">{q.delivery === null ? t.deliveryAsk : q.delivery === 0 ? t.deliveryFree : price(q.delivery)}</dd></div>
+      {one && <div className={cn(row, "border-t border-[var(--line)] pt-2 font-semibold")}><dt>{q.delivery === null ? t.beforeDelivery : t.atDoor}</dt><dd className="whitespace-nowrap text-xl tracking-tight">{price(q.total)}</dd></div>}
     </dl>
   );
 }
@@ -127,7 +128,7 @@ export function ThankYou({ shop, place, placed, children }: { shop: ShopBasics; 
       if (error || !r) setMessage(f.errors.other);
       else if (r.error === "price_changed") { await load(); setMessage(t.changed); }
       else if (r.error) { setOffer(null); setMessage(t.offerGone); }
-      else { setOffer(null); setAdded(!!r.added); setTotal(Number(r.total)); }
+      else { setOffer(null); setAdded(!!r.added); setTotal(Number(r.total)); keepPlaced(place, { ...placed, total: Number(r.total) }); }
     } catch { setMessage(f.errors.other); } finally { lock.current = false; setBusy(false); }
   }
   return (

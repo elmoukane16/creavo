@@ -22,6 +22,8 @@
   font-family: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
 }
 
+/* In a layer, so a class on one element can still hide it or change its size. */
+@layer components {
 /* One page of colour: two wide lights over the paper, no edge anywhere. */
 .t-page {
   background:
@@ -37,7 +39,9 @@
     linear-gradient(var(--t-strong) 0, var(--t-strong) 24rem, var(--t-paper) 58rem);
 }
 /* Behind a product's photo the page takes the photo's own edge colour, up under the header. */
-.t-tinted { margin-top: -3.75rem; background: linear-gradient(var(--t-tint), var(--t-tint) 18rem, var(--t-clear) 48rem); }
+.t-tinted { margin-top: -3.75rem; background: linear-gradient(var(--t-tint), var(--t-tint) 26rem, var(--t-clear) 58rem); }
+.t-tinted-top { margin-top: 0; }
+@container (width >= 48rem) { .t-tinted { background: linear-gradient(var(--t-tint), var(--t-tint) 38rem, var(--t-clear) 68rem); } }
 .t-card { background: var(--t-card); border: 1px solid rgb(255 255 255 / 0.8); border-radius: var(--t-radius); }
 .t-round { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; flex-shrink: 0; border-radius: 9999px; background: rgb(255 255 255 / 0.74); }
 .t-round:hover { background: #fff; }
@@ -59,6 +63,7 @@
 .t-melt-band { mask-image: linear-gradient(transparent, #000 7%, #000 93%, transparent); }
 .t-melt-all { mask-image: linear-gradient(transparent, #000 7%, #000 93%, transparent), linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); mask-composite: intersect; }
 .t-hero { mask-image: linear-gradient(transparent, #000 12%, #000 84%, transparent); }
+@container (width >= 48rem) { .t-hero { mask-image: linear-gradient(transparent, #000 10%, #000 88%, transparent), linear-gradient(90deg, transparent, #000 8%); mask-composite: intersect; } .t-page-strong:not(:has([data-plain])) { background: radial-gradient(75% 46rem at 108% 66%, var(--t-glow-a), transparent 78%), radial-gradient(95% 44rem at 0% 100%, var(--t-glow-b), transparent 78%), linear-gradient(var(--t-strong) 0, var(--t-strong) 34rem, var(--t-paper) 72rem); } }
 
 /* The name of a field sits inside it, and moves up once there is something to read. */
 .t-field { position: relative; }
@@ -79,3 +84,4 @@ html:has(.t-bar) { scroll-padding-bottom: 7.5rem; }
 .t-dots i { width: 0.5rem; height: 0.5rem; border-radius: 9999px; background: #6b745c; transition: width 0.2s; }
 .t-dots i[data-on] { width: 1.5rem; background: #1b2012; }
 @media (prefers-reduced-motion: reduce) { [data-shop-theme] * { transition: none !important; scroll-behavior: auto !important; } }
+}

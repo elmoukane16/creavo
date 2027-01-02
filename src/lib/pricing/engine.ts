@@ -58,7 +58,9 @@ export const reductionOf = (price: number, normal: number) => (normal > 0 ? Math
 export function switchMode(rule: Rule, mode: Rule["mode"], amount: number, normal: number, signed = false, most = 100): Rule {
   if (rule.mode === mode) return rule;
   if (mode === "manual") return { mode, price: amount };
-  const near = Math.round((signed ? -1 : 1) * reductionOf(amount, normal) / 5) * 5;
+  // Halfway between two steps, the smaller reduction: switching never gives away more than was typed.
+  const reduction = reductionOf(amount, normal);
+  const near = signed ? Math.round(-reduction / 5) * 5 : Math.ceil(reduction / 5 - 0.5) * 5;
   return { mode, percent: signed ? Math.min(100, Math.max(-95, near)) : Math.min(most, Math.max(5, near)) };
 }
 

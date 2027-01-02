@@ -45,6 +45,7 @@ export function useOfferView(shop: string, product: string | undefined, kind: "q
     if (!shown || !product) return;
     const key = `storavid-seen:${shop}:${product}:${kind}`;
     try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, "1"); } catch { /* counted again next time */ }
-    void browserClient().rpc("note_offer_view", { p_slug: shop, p_product: product, p_kind: kind });
+    // Nothing is sent until someone waits for the answer.
+    browserClient().rpc("note_offer_view", { p_slug: shop, p_product: product, p_kind: kind }).then(() => undefined, () => undefined);
   }, [shop, product, kind, shown]);
 }

@@ -7,6 +7,7 @@ import { filled, isEmpty, type Block, type PublicLanding } from "@/lib/landing/b
 import { mediaUrl } from "@/lib/shop/links";
 import { noteSource } from "@/lib/storefront/source";
 import { formatPrice } from "@/lib/storefront/price";
+import { safeTint, themeOf } from "@/lib/themes/registry";
 import { cn } from "@/lib/utils";
 import { AddOn, OrderFields, OrderMessages, ThankYou, Totals } from "../shared/order-parts";
 import { BarText, QuantityPicker, usePieces, VariantPicker } from "../shared/pieces";
@@ -45,13 +46,13 @@ export function Landing({ page, token = "", preview }: { page: PublicLanding; to
     hero: (b) => {
       const pic = photo(b.photo) ?? Object.values(photos)[0];
       return (
-        <header className="mx-auto flex h-[min(100svh,46rem)] max-w-6xl flex-col pb-4 @3xl:grid @3xl:h-auto @3xl:grid-cols-2 @3xl:grid-rows-[1fr_auto_1fr] @3xl:items-center @3xl:gap-x-12 @3xl:px-8 @3xl:py-10">
+        <header className="relative mx-auto flex h-[min(calc(100svh-5.5rem),44rem)] max-w-6xl flex-col pb-4 @3xl:grid @3xl:h-auto @3xl:grid-cols-2 @3xl:grid-rows-[1fr_auto_1fr] @3xl:items-center @3xl:gap-x-12 @3xl:px-8 @3xl:py-10">
           <div className="px-5 pt-7 text-center @3xl:row-start-1 @3xl:self-end @3xl:px-0 @3xl:text-left">
             <h1 className="text-balance text-[2rem] font-semibold leading-[1.12] tracking-tight @3xl:text-6xl">{b.title}</h1>
             {b.text && <p className="mt-2 text-pretty @3xl:mt-4 @3xl:text-lg">{b.text}</p>}
           </div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <div className="min-h-0 flex-1 py-3 @3xl:col-start-2 @3xl:row-span-3 @3xl:row-start-1 @3xl:py-0">{pic && <img src={mediaUrl(pic.l)} alt={product.name} fetchPriority="high" className={cn("mx-auto h-full w-full @3xl:aspect-square @3xl:h-auto", pic.fade ? "object-cover" : "max-w-[calc(100%-2rem)] rounded-3xl object-contain", meltClass(pic.fade), pic.fade === "band" && "@3xl:rounded-3xl")} />}</div>
+          <div className="min-h-0 flex-1 py-3 @3xl:col-start-2 @3xl:row-span-3 @3xl:row-start-1 @3xl:py-0">{pic && <img src={mediaUrl(pic.l)} alt={product.name} fetchPriority="high" className={cn("mx-auto h-full w-full @3xl:aspect-square @3xl:h-auto", pic.fade ? "object-cover" : "max-w-[calc(100%-2rem)] rounded-3xl object-contain", pic.fade && "t-melt-band", pic.fade === "all" && "@3xl:[mask-image:none]", pic.fade === "band" && "@3xl:rounded-3xl")} />}</div>
           <div className="flex items-center justify-between gap-4 px-4 @3xl:row-start-2 @3xl:justify-start @3xl:gap-8 @3xl:px-0 @3xl:pt-8">
             <p className="leading-tight"><span className="block whitespace-nowrap text-2xl font-semibold tracking-tight @3xl:text-3xl">{price}</span><span className="text-sm">{t.payLater}</span></p>
             {p.soldOut ? <p className="font-semibold">{t.soldOut}</p> : <a href="#order" onClick={toForm} className="t-btn-dark shrink-0">{b.button || t.iOrder}</a>}
@@ -82,7 +83,7 @@ export function Landing({ page, token = "", preview }: { page: PublicLanding; to
               <AddOn order={order} />
               <Totals order={order} one={p.names.one} many={p.names.many} />
               <OrderMessages order={order} />
-              <button type="submit" disabled={preview || order.sending || !order.quote || !order.current} className="t-btn w-full">{order.sending ? "…" : b.button || t.orderNow}{order.quote && ` · ${formatPrice(order.quote.total, shop.currency, page.language)}`}</button>
+              <button type="submit" disabled={preview || order.sending || !order.quote || !order.current} className="t-btn w-full">{order.sending ? "…" : b.button || t.orderNow}</button>
               <p className="pb-1 text-center text-sm">{t.weCall} {t.payLater}.</p>
             </form>
           )}
@@ -93,11 +94,16 @@ export function Landing({ page, token = "", preview }: { page: PublicLanding; to
   };
 
   if (order.placed && !preview) return <ThankYou shop={basics} place={place} placed={order.placed} />;
+  // The top of the page takes the colour around the first photo, so the photo has no visible border. Without an even edge, the theme's own.
+  const opening = page.blocks.find((b) => b.type === "hero");
+  const first = photo(opening?.photo) ?? Object.values(photos)[0];
+  const theme = themeOf(page.style);
+  const tint = first?.fade && theme ? safeTint(first.edge, theme) : undefined;
   return (
-    <>
+    <div className={tint && "t-tinted t-tinted-top"} data-plain={tint ? "" : undefined} style={tint ? { "--t-tint": tint } as React.CSSProperties : undefined}>
       {page.blocks.filter((b) => !b.hidden && !isEmpty(b)).map((b) => <React.Fragment key={b.id}>{draw[b.type]?.(b)}</React.Fragment>)}
       <footer className="mx-auto max-w-xl px-5 pb-6 pt-10 text-sm"><p className="font-semibold">{shop.name}</p><ContactLinks shop={shop} /></footer>
       {!p.soldOut && <div className={cn("t-bar", atForm && "invisible")} inert={atForm}><div><BarText p={p} /><a href="#order" onClick={toForm} className="t-btn">{t.order}</a></div></div>}
-    </>
+    </div>
   );
 }

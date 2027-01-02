@@ -13,7 +13,7 @@ import { Dots, PlayButton, useAutoplay, useStrip } from "./strip";
 export function Slideshow({ shop, slides, language, fallback, heading }: { shop: string; slides: Slide[]; language: PageLanguage; /** The theme's own pictures, for a slide without one. */ fallback: { phone: string; desktop: string }; /** The shop's name, read as the page's title. */ heading: string }) {
   const t = themeLabels[language];
   const { ref, at, onScroll, go } = useStrip(slides.length);
-  const { playing, setPlaying, hold } = useAutoplay(slides.length, at, go);
+  const { playing, setPlaying, hold } = useAutoplay(ref, slides.length, at, go);
   // The first picture has the line to itself; the others follow once the page is there.
   const [rest, setRest] = React.useState(false);
   React.useEffect(() => { const on = () => setRest(true); if (document.readyState === "complete") on(); else { window.addEventListener("load", on); return () => window.removeEventListener("load", on); } }, []);
@@ -43,7 +43,7 @@ export function Slideshow({ shop, slides, language, fallback, heading }: { shop:
           );
         })}
       </ul>
-      {slides.length > 1 && <div className="-mt-10 flex items-center justify-center gap-2 pb-2"><Dots count={slides.length} at={at} onGo={(i) => { setPlaying(false); go(i); }} label={t.slide} /><PlayButton playing={playing} onChange={setPlaying} language={language} /></div>}
+      {slides.length > 1 && <div className="relative z-10 -mt-10 flex items-center justify-center gap-2 pb-2"><Dots count={slides.length} at={at} onGo={(i) => { setPlaying(false); go(i); }} label={t.slide} /><PlayButton playing={playing} onChange={setPlaying} language={language} /></div>}
     </section>
   );
 }

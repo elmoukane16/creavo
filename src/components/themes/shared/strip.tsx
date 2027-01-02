@@ -24,10 +24,11 @@ export function Dots({ count, at, onGo, label }: { count: number; at: number; on
 }
 
 /** Changes every 5 seconds until someone touches it, and not at all for people who asked for less movement. */
-export function useAutoplay(count: number, at: number, go: (i: number) => void) {
+export function useAutoplay(strip: React.RefObject<HTMLElement | null>, count: number, at: number, go: (i: number) => void) {
   const [playing, setPlaying] = React.useState(false);
   const [held, setHeld] = React.useState(false);
-  React.useEffect(() => { if (count > 1 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) setPlaying(true); }, [count]);
+  React.useEffect(() => { // Nor in the merchant's preview, which nobody can pause.
+    if (count > 1 && !strip.current?.closest("[inert]") && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) setPlaying(true); }, [count, strip]);
   React.useEffect(() => {
     if (!playing || held) return;
     const timer = setTimeout(() => { if (!document.hidden) go((at + 1) % count); }, 5000);

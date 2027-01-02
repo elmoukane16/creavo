@@ -52,5 +52,5 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   // API routes check the session themselves and answer with a status code instead of a redirect.
-  matcher: ["/((?!_next/static|_next/image|api/|sw.js|manifest.webmanifest|icon|apple-icon|apple-splash|opengraph-image|favicon.ico).*)"],
+  matcher: ["/((?!_next/static|_next/image|api/|sw.js|manifest.webmanifest|icon|apple-icon|apple-splash|opengraph-image|favicon.ico|themes/).*)"],
 };

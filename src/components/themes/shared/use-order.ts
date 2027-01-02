@@ -17,7 +17,7 @@ const placedKey = (p: Place) => `storavid-placed:${p.shop}:${p.page ?? ""}`;
 function readPlaced(place: Place): Placed | null {
   try { const { at, ...placed } = JSON.parse(sessionStorage.getItem(placedKey(place)) ?? "null") ?? {}; return at && Date.now() - at < KEPT ? placed as Placed : null; } catch { return null; }
 }
-const keepPlaced = (place: Place, placed: Placed) => { try { sessionStorage.setItem(placedKey(place), JSON.stringify({ ...placed, at: Date.now() })); } catch { /* shown until the page closes */ } };
+export const keepPlaced = (place: Place, placed: Placed) => { try { sessionStorage.setItem(placedKey(place), JSON.stringify({ ...placed, at: Date.now() })); } catch { /* shown until the page closes */ } };
 export const forgetPlaced = (place: Place) => { try { sessionStorage.removeItem(placedKey(place)); } catch { /* nothing kept */ } };
 
 /** The one order form of every theme and landing page. Prices, stock and the total are the database's; this only sends and shows. */

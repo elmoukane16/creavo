@@ -43,7 +43,7 @@ export function TopBar({ shop }: { shop: PublicShop }) {
         <span className="truncate">{shop.name}</span>
       </Link>
       <nav aria-label={t.menu} className="hidden min-w-0 flex-1 @3xl:block"><ul className="flex flex-wrap justify-center">{links}</ul></nav>
-      <Link href={`${base}/saved`} prefetch={false} aria-label={t.saved} className="t-round max-@3xl:hidden"><Heart className="size-5" /></Link>
+      <Link href={`${base}/saved`} prefetch={false} aria-label={t.saved} className="t-round @max-3xl:hidden"><Heart className="size-5" /></Link>
       <Link href={`${base}/cart`} prefetch={false} aria-label={`${t.cart} (${count})`} className="t-round relative"><ShoppingBag className="size-5" />{count > 0 && <span aria-hidden className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-[var(--ink)] px-1 text-[11px] font-semibold text-white tabular-nums">{count}</span>}</Link>
     </header>
   );

@@ -52,6 +52,8 @@ describe("price arithmetic", () => {
     assert.equal(percentPrice(12000, 40, 0, "XOF"), 16800);
     assert.equal(variantPrice({}, "x", null, 12000, "XOF"), 12000);
     assert.deepEqual(switchMode({ mode: "percent", percent: 10 }, "manual", 21600, 24000), { mode: "manual", price: 21600 });
+    assert.deepEqual(switchMode({ mode: "manual", price: 21000 }, "percent", 21000, 24000), { mode: "percent", percent: 10 });
+    assert.deepEqual(switchMode({ mode: "manual", price: 17000 }, "percent", 17000, 12000, true), { mode: "percent", percent: 40 });
     assert.deepEqual(marginOf(21000, 2, { cost: 3500, other: 6500 }), { goods: 7000, other: 6500, left: 7500 });
     assert.ok(marginOf(9000, 2, { cost: 3500, other: 6500 })!.left < 0);
   });

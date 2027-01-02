@@ -32,6 +32,6 @@ const mix = (a: string, b: string, share: number) => `#${parts(a).map((v, i) => 
 /** The page's colour behind a photo: close to the photo's edge, and always light enough to read on. */
 export function safeTint(edge: string | undefined, theme: Theme): string {
   if (!edge || !/^#[0-9a-f]{6}$/.test(edge)) return theme.paper;
-  for (const share of [1, 0.8, 0.6, 0.4, 0.25, 0.1]) { const tint = mix(edge, theme.paper, share); if (luminance(tint) >= 0.72) return tint; }
+  for (const share of [1, 0.8, 0.6, 0.4, 0.25, 0.1]) { const tint = mix(edge, theme.paper, share); if (luminance(tint) >= 0.62) return tint; }
   return theme.paper;
 }

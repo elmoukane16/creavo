@@ -10,7 +10,8 @@ export function Visit({ page, place }: { page: string; place: string }) {
     const key = `storavid-visit:${page}`;
     try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, "1"); } catch { /* counted again next time */ }
     noteSource(place);
-    void browserClient().rpc("note_page_visit", { p_page: page, p_ad: readSource(place)?.ad ?? "" });
+    // Nothing is sent until someone waits for the answer.
+    browserClient().rpc("note_page_visit", { p_page: page, p_ad: readSource(place)?.ad ?? "" }).then(() => undefined, () => undefined);
   }, [page, place]);
   return null;
 }

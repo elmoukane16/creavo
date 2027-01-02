@@ -34,7 +34,7 @@ async function product(pid, name, slug, category, price, files, more) {
   must(await db.from("products").upsert({ id: pid, name, slug, category, price, images, currency: "XOF", status: "active", target_country: "Côte d'Ivoire", target_language: "French", target_audience: "", marketing_tone: "Friendly", ...more }));
   media.set(pid, copies);
 }
-await product(SERUM, "Sérum hydratant", "serum-hydratant", "Beauty & Personal Care", 12000, ["serum-1", "serum-2", "serum-3"], { description: "Texture légère, pour le visage et le cou.", benefits: ["Pénètre vite : aucun film gras sur la peau", "Pour tous les jours : visage et cou, matin et soir", "Flacon compte-gouttes : vous dosez sans gaspiller"], features: [], option_labels: { size: "Contenance", model: "Type de peau", one: "flacon", many: "flacons" } });
+await product(SERUM, "Sérum hydratant", "serum-hydratant", "Beauty & Personal Care", 12000, ["serum-1", "serum-2", "serum-3", "serum-4"], { description: "Texture légère, pour le visage et le cou.", benefits: ["Pénètre vite : aucun film gras sur la peau", "Pour tous les jours : visage et cou, matin et soir", "Flacon compte-gouttes : vous dosez sans gaspiller"], features: [], option_labels: { size: "Contenance", model: "Type de peau", one: "flacon", many: "flacons" } });
 await product(GEL, "Gel visage", "gel-visage", "Beauty & Personal Care", 8500, ["gel"], { description: "Nettoie en douceur." });
 await product(SUN, "Crème solaire", "creme-solaire", "Health & Wellness", 8000, ["solaire"], { description: "À remettre toutes les deux heures au soleil." });
 await product(CREAM, "Crème riche", "creme-riche", "Health & Wellness", 9500, ["creme"], { description: "Pour les peaux sèches." });
@@ -57,7 +57,7 @@ for (const [n, pid] of [SERUM, GEL, CREAM, SUN, MILK].entries()) must(await db.f
 must(await db.from("storefronts").upsert({ ...front, status: "published" }, { onConflict: "store_id" }));
 const item = (title, text, photo) => ({ title, text, photo });
 must(await db.from("landing_pages").upsert({ id: PAGE, product_id: SERUM, store_id: STORE, slug: "serum-routine", title: "Sérum hydratant", price: 12000, currency: "XOF", status: "published", template: "routine", style: "pousse", blocks: [
-  { id: "h", type: "hero", title: "Une peau douce dès le matin", text: "Un sérum léger qui hydrate sans coller.", photo: "p0" },
+  { id: "h", type: "hero", title: "Une peau douce dès le matin", text: "Un sérum léger qui hydrate sans coller.", photo: "p3" },
   { id: "b", type: "benefits", items: [item("Pénètre vite", "Aucun film gras sur la peau"), item("Pour tous les jours", "Visage et cou, matin et soir"), item("Flacon compte-gouttes", "Vous dosez sans gaspiller")] },
   { id: "s", type: "steps", items: [item("Nettoyez", "Peau propre et sèche", "p0"), item("Posez", "Trois gouttes", "p1"), item("Massez", "Jusqu’à absorption", "p2")] },
   { id: "v", type: "variants" }, { id: "o", type: "offers" }, { id: "f", type: "form", title: "Recevoir mon sérum" },

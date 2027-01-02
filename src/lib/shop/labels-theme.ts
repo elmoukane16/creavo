@@ -11,7 +11,7 @@ const fr = {
   order: "Commander", confirm: "Confirmer", yourOrder: "Votre commande", where: "Où livrer ?", fewer: "Retirer une pièce", more: "Ajouter une pièce", remove: "Retirer",
   addThis: (n: string) => `Ajouter : ${n}`, insteadOf: (p: string, n: string) => `${p} au lieu de ${n}`, free: "Gratuit", also: "Vous aimerez aussi",
   delivery: "Livraison", deliveryFree: "Gratuite", deliveryAsk: "Prix donné à l’appel", atDoor: "Total à la réception", beforeDelivery: "Total, sans la livraison", youSave: "Vous économisez",
-  placed: "Commande enregistrée", placedText: "On vous appelle pour confirmer la livraison.", reference: "Numéro de commande", sameParcel: "Il part dans le même colis, sans frais en plus.", with: (n: string) => `${n} avec ?`,
+  placed: "Commande enregistrée", placedText: "On vous appelle pour confirmer la livraison.", reference: "Numéro de commande", sameParcel: "Il part dans le même colis, sans frais en plus.", with: (n: string) => `${n}, en plus ?`,
   newTotal: "Nouveau total", yes: "Oui, ajouter à mon colis", no: "Non merci, garder ma commande", inParcel: "C’est ajouté à votre colis.", offerGone: "Cette offre n’est plus disponible. Votre commande est bien enregistrée.", keepShopping: "Continuer mes achats",
   notEnough: "Il n’en reste pas assez en stock. Réduisez la quantité.", zero: "Cette commande ne peut pas être envoyée à 0.", changed: "Un prix a changé. Vérifiez le nouveau total, puis confirmez à nouveau.", gone: "Un produit n’est plus disponible. Nous l’avons retiré.",
   tried: "Impossible de calculer le total. Vérifiez votre connexion.", retry: "Réessayer", missingPage: "Cette page n’est plus disponible.", description: "Description", benefits: "Les avantages", features: "Caractéristiques",
