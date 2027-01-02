@@ -36,7 +36,8 @@ Exception : un bug grave en ligne. Prévenir, ne pas publier seul.
   - Limite de Google : environ 60 lectures et 60 écritures par minute pour tout STORAVID. Au-delà, l'envoi attend et repart seul.
 - [ ] Thèmes
   - [x] Étape 1 : pays, prix par boutique, pourcentage ou manuel, stock, offres ; Pousse ; landing Routine ; couleurs du produit ; avis ; garantie ; bouton Générer (IA ou moi-même)
-  - [ ] Validation du propriétaire
+  - Longueur de la landing à 390 px : 4,6 écrans sans avis, 4,9 avec un avis. Edge : 58 sur 58. Tests : 413, tous réussis.
+  - [ ] Validation du propriétaire (captures du 2027-01-02 dans A-ENVOYER)
   - [ ] Étape 2 : Pêche + Choix, Bazar + Démonstration
   - [ ] Étape 3 : trois boutiques (Côte d'Ivoire, Cameroun, Maroc), avec Google Sheet
   - Essais : `tests/offers.test.ts`, `themes.test.ts`, `palette.test.ts`, `landing-writer.test.ts`, et le parcours dans Edge : `node tests/support/dev.mjs --built` puis `node tests/edge/pousse.mjs <dossier>` (images d'essai : `node scripts/theme-art.mjs <dossier>`)
