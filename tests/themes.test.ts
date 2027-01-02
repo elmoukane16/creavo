@@ -2,10 +2,12 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { answersOf, clarity, filled, heaviest, isEmpty, landingProblems, pairsOf, rewritten, routineFrom, withAnswers, wouldLose } from "../src/lib/landing/blocks.ts";
+import { answersOf, blocksFor, changeModel, choiceOf, clarity, filled, heaviest, isEmpty, landingProblems, modelFor, pairsOf, rewritten, routineFrom, withAnswers, wouldLose } from "../src/lib/landing/blocks.ts";
 import { openingOf, promises, wordsOf } from "../src/lib/landing/words.ts";
+import { clock, videoProblem } from "../src/lib/landing/video.ts";
 import { addToCart, parseCart, putInCart } from "../src/lib/shop/cart.ts";
 import { choose, firstChoice, linesOf, optionsOf } from "../src/lib/shop/choices.ts";
+import { themeLabels } from "../src/lib/shop/labels-theme.ts";
 import { readEdge } from "../src/lib/shop/edge.ts";
 import type { ShopVariant } from "../src/lib/shop/types.ts";
 import type { Product } from "../src/lib/products/types.ts";
@@ -23,6 +25,8 @@ test("every theme is readable at the lightest and the darkest point of its colou
     for (const back of colours(t["--t-button"])) assert.ok(contrast(t["--t-on-button"], back) >= 4.5, `button ${back}`);
     for (const back of colours(t["--t-dark"])) assert.ok(contrast("#ffffff", back) >= 4.5 && contrast(t["--t-on-dark"], back) >= 4.5, `dark ${back}`);
     assert.ok(contrast(t["--danger"], t["--t-paper"]) >= 4.5 && contrast(t["--field-line"], "#ffffff") >= 3, "errors and field borders");
+    const value = (name: string): string => { const v = t[name], other = /^var\((--[\w-]+)\)$/.exec(v ?? ""); return other ? value(other[1]) : v; };
+    for (const [back, text] of [["--t-plus", "--t-on-plus"], ["--t-pill", "--t-on-pill"], ...(t["--t-hero-button"] ? [["--t-hero-button", "--t-on-hero-button"]] : [])]) for (const c of colours(value(back))) assert.ok(contrast(value(text), c) >= 4.5, `${theme.id}: ${text} on ${c}`);
     // Whatever photo a merchant uploads, the page behind the text stays light.
     for (const edge of ["#000000", "#123456", "#ff0000", "#7f7f7f", "#bfe63b", "#f2ece1", "", "nonsense"]) { const tint = safeTint(edge, theme); assert.ok(contrast(t["--muted"], tint) >= 4.5, `${edge} became ${tint}`); }
   }
@@ -103,7 +107,31 @@ test("a page cannot go online without its form, its title or its shop", () => {
 test("sentences about a product sound like a person", () => {
   const said = (name: string) => openingOf("fr", "gadget", name).text;
   assert.deepEqual(["Gel visage", "Crème solaire", "Huile visage", "Écouteurs sans fil", "Appareil photo", "Canapé 3 places", "Armoire", "Zorblax 3000"].map(said), ["Alors regardez bien ce petit gel.", "Alors regardez bien cette petite crème.", "Alors regardez bien cette petite huile.", "Alors regardez bien ces petits écouteurs.", "Alors regardez bien ce petit appareil.", "Alors regardez bien ce canapé.", "Alors regardez bien cette armoire.", "Alors regardez bien ce produit."]);
+  const agrees = (name: string) => { const x = wordsOf("fr", {}, name); return [x.withThis, x.want, x.send]; };
+  assert.deepEqual(agrees("Lampe de chevet"), ["Avec celle-ci", "Oui, je veux la mienne", "Oui, je la commande"]); assert.deepEqual(agrees("Écouteurs sans fil"), ["Avec ceux-ci", "Oui, je veux les miens", "Oui, je les commande"]); assert.deepEqual(agrees("Zorblax"), ["Avec celui-ci", "Oui, je veux le mien", "Oui, je le commande"]);
+  assert.deepEqual(["enceintes", "flacons"].map(themeLabels.fr.howMany), ["Combien d’enceintes ?", "Combien de flacons ?"]);
   const w = wordsOf("fr");
   assert.deepEqual(["Crème solaire", "Gel visage", "Lunettes de soleil", "Zorblax"].map(w.sameParcel), ["Elle part dans le même colis, sans frais en plus.", "Il part dans le même colis, sans frais en plus.", "Elles partent dans le même colis, sans frais en plus.", "Ça part dans le même colis, sans frais en plus."]);
   assert.deepEqual([w.withExtra("Crème solaire"), wordsOf("fr", { we: true }).withExtra("Huile visage"), w.withExtra("Zorblax")], ["Je vous mets aussi la crème solaire ?", "On vous mets aussi l’huile visage ?".replace("mets", "met"), "Zorblax, en plus ?"]);
+});
+
+test("the three models: what each one shows, and changing model never loses a word", () => {
+  const product = { name: "Mixeur", description: "380 ml.", benefits: [], features: [], category: "", images: [{ id: "p0" }, { id: "p1" }] } as unknown as Product, types = (m: "routine" | "choix" | "demonstration") => blocksFor(m, product, "fr", {}, ["Jaune", "Bleu"]).map((b) => b.type).join();
+  assert.deepEqual([types("routine"), types("choix"), types("demonstration")], ["hero,compare,show,reviews,offers,form,more", "hero,choice,compare,reviews,offers,form,more", "hero,show,compare,box,reviews,offers,form,more"]);
+  const routine = withAnswers(blocksFor("routine", product, "fr"), { hook: "Mon accroche ?", reply: "", problems: ["a", ""], changes: ["b", ""], use: "Vous appuyez.", questions: [], box: "Le mixeur, le câble" }, "fr");
+  const choix = changeModel(routine, blocksFor("choix", product, "fr", {}, ["Jaune", "Bleu"]));
+  assert.equal(choix[0].title, "Mon accroche ?"); assert.deepEqual(choix.filter((b) => b.hidden).map((b) => [b.type, b.text]), [["show", "Vous appuyez."]]);
+  const back = changeModel(choix, blocksFor("routine", product, "fr"));
+  assert.deepEqual(back.map((b) => [b.type, !!b.hidden]), routine.map((b) => [b.type, false])); assert.equal(back[2].text, "Vous appuyez.");
+  // In the Demonstration model the parcel has its own section, one line for each thing.
+  const demo = withAnswers(blocksFor("demonstration", product, "fr"), { ...answersOf(routine, "fr"), box: "Le mixeur, le câble, la notice" }, "fr"), box = demo.find((b) => b.type === "box")!;
+  assert.deepEqual(filled(box).map((i) => i.title), ["Le mixeur", "Le câble", "La notice"]); assert.equal(answersOf(demo, "fr").box, "Le mixeur, Le câble, La notice"); assert.ok(!demo.find((b) => b.type === "more")!.items!.some((i) => /colis/.test(i.title)));
+  const v = (color: string, imageId: string | null) => ({ color, size: "", model: "", imageId });
+  assert.deepEqual([modelFor([]), modelFor([v("Jaune", "a"), v("Bleu", "b")]), modelFor([v("Jaune", "a"), v("Bleu", "a")]), modelFor([v("Jaune", null), v("Bleu", null)])], ["routine", "choix", "routine", "routine"]);
+  assert.deepEqual(choiceOf([v("Jaune", "a"), v("Jaune", "b")]), null);
+  assert.equal(isEmpty({ id: "s", type: "show", video: "x" }), false);
+});
+
+test("a video that is too heavy or of another kind is refused before it is sent", () => {
+  assert.equal(videoProblem({ type: "video/mp4", size: 1e6 }), ""); assert.ok(videoProblem({ type: "video/quicktime", size: 1e6 })); assert.ok(videoProblem({ type: "video/mp4", size: 11e6 })); assert.deepEqual([clock(32), clock(75)], ["0:32", "1:15"]);
 });

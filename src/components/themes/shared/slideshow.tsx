@@ -26,9 +26,9 @@ export function Slideshow({ shop, slides, language, fallback, heading }: { shop:
           return (
             <li key={s.id} aria-label={t.slide(i + 1, slides.length)} inert={i !== at} className="@3xl:grid @3xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] @3xl:items-center">
               <div className="flex h-52 flex-col items-center justify-center px-6 text-center @3xl:h-auto @3xl:items-start @3xl:py-10 @3xl:pl-[max(2rem,calc((100cqw-72rem)/2+2rem))] @3xl:text-left">
-                <p className="line-clamp-2 text-balance text-[2rem] font-semibold leading-[1.12] tracking-tight @3xl:line-clamp-3 @3xl:text-6xl">{s.title}</p>
+                <p className="t-title line-clamp-2 text-balance text-[2rem] font-semibold leading-[1.12] tracking-tight @3xl:line-clamp-3 @3xl:text-6xl">{s.title}</p>
                 {s.text && <p className="mt-2 line-clamp-2 text-pretty @3xl:mt-4 @3xl:text-lg">{s.text}</p>}
-                {s.button && <Link href={`/s/${shop}/${s.link || "products"}`} prefetch={false} className="t-btn-dark mt-4 @3xl:mt-7">{s.button}</Link>}
+                {s.button && <Link href={`/s/${shop}/${s.link || "products"}`} prefetch={false} className="t-btn-dark t-hero-btn mt-4 @3xl:mt-7">{s.button}</Link>}
               </div>
               <div className="aspect-[39/30] w-full @3xl:aspect-[16/11]">
                 {(i === 0 || rest) && (

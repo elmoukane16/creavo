@@ -8,7 +8,7 @@ Exception : un bug grave en ligne. Prévenir, ne pas publier seul.
 - Où : branche `lot-1`, dossier `C:\Users\elmou\Claude Code\CREAVO frontend foundation\.claude\worktrees\product-launch`. Tout est enregistré en local, rien n'est publié. En ligne : `main` à `823677f`.
 - Fait : Google Sheets est terminé, et ses écrans sont validés par le propriétaire le 2027-01-02.
 - Thèmes, étape 1 (Pousse, landing Routine, bouton Générer) : **validée par le propriétaire le 2027-01-02**, puis 8 corrections faites (détourage et ombre, points à côté du produit, phrases parlées, questions repliées, « Landing pages » partout, même voix après la commande, accueil ordinateur).
-- En cours : étape 2, Pêche avec la landing Choix, et Bazar avec la landing Démonstration. Brief : `D:\storavid-captures\storavid-lot-1\storavid-prompt-themes.md` (le relire, il change). Ne rien publier sans « PUBLIE LE LOT ».
+- Étape 2 (Pêche avec la landing Choix, Bazar avec la landing Démonstration) : construite et testée en local, **en attente de la validation du propriétaire**. Suite, après son OK seulement : étape 3 du brief. Brief : `D:\storavid-captures\storavid-lot-1\storavid-prompt-themes.md` (le relire, il change). Ne rien publier sans « PUBLIE LE LOT ».
 - Clé Google : `D:\storavid-secrets\google.json`. Ne jamais l'afficher, ne jamais la mettre dans Git.
 - Sheets d'essai : TEST STORAVID 1 et 2. Chaque essai crée un nouvel onglet ; le propriétaire peut les supprimer.
 - Construire pour les essais : `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54399 NEXT_PUBLIC_SUPABASE_ANON_KEY=local-anon-key next build`. Un seul essai réel à la fois (limite de Google).
@@ -37,8 +37,13 @@ Exception : un bug grave en ligne. Prévenir, ne pas publier seul.
 - [ ] Thèmes
   - [x] Étape 1 : pays, prix par boutique, pourcentage ou manuel, stock, offres ; Pousse ; landing Routine ; couleurs du produit ; avis ; garantie ; bouton Générer (IA ou moi-même)
   - Longueur de la landing à 390 px : 4,6 écrans sans avis, 4,9 avec un avis. Edge : 58 sur 58. Tests : 413, tous réussis.
-  - [x] Validation du propriétaire le 2027-01-02, et 8 corrections. Edge : 59 sur 59. Tests : 416, tous réussis.
+  - [x] Validation du propriétaire le 2027-01-02, et 8 corrections. Edge : 59 sur 59 pour Pousse, 29 sur 29 pour Pêche et Bazar. Tests : 418, tous réussis.
   - Détourage essayé avec une photo imitant un téléphone (grain, lumière de côté, JPEG). Aucune vraie photo de téléphone sur cet ordinateur : à essayer avec une photo du propriétaire.
+  - [x] Étape 2 : Pêche et Bazar (mêmes pages que Pousse, un style par thème), landing Choix (la page prend la couleur choisie), landing Démonstration (courte vidéo ou GIF, contenu du colis visible), choix du modèle dans Générer et dans l'éditeur
+  - Longueur à 390 px, sans avis : Routine 4,6 écrans, Choix 4,2, Démonstration 4,5. Produits orange et blanc testés.
+  - Vidéos : 10 Mo et 90 secondes au plus, dossier public `store-videos` créé par la migration 0018 (pas encore en ligne). La vidéo se charge seulement quand le client appuie.
+  - Essais : `tests/edge/pousse.mjs` d'abord, puis `tests/edge/themes.mjs`, sur `tests/support/dev.mjs --built --no-owner`, avec le dossier d'images de `scripts/theme-art.mjs`.
+  - [ ] Validation du propriétaire (captures de l'étape 2 dans A-ENVOYER)
   - [ ] Étape 2 : Pêche + Choix, Bazar + Démonstration
   - [ ] Étape 3 : trois boutiques (Côte d'Ivoire, Cameroun, Maroc), avec Google Sheet
   - Essais : `tests/offers.test.ts`, `themes.test.ts`, `palette.test.ts`, `landing-writer.test.ts`, et le parcours dans Edge : `node tests/support/dev.mjs --built` puis `node tests/edge/pousse.mjs <dossier>` (images d'essai : `node scripts/theme-art.mjs <dossier>`)

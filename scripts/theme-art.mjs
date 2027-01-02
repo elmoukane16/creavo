@@ -46,6 +46,34 @@ const glow = (w, h) => `<rect width="${w}" height="${h}" fill="${LIME}"/><defs><
 await save(path("hero-phone.webp"), svg(1170, 900, glow(1170, 900), at(250, 740, 1.5, sprig(360, "#6f9f2c"), "b9") + podium(585, 715, 530, "#e2f2a6") + at(110, 760, 1.55, sprig(370)) + at(1085, 770, 1.45, sprig(340)) + group(590, 715, 1.33)));
 await save(path("hero-desktop.webp"), svg(1600, 1100, glow(1600, 1100), at(420, 900, 1.9, sprig(380, "#6f9f2c"), "b9") + podium(800, 870, 640, "#e2f2a6") + at(190, 950, 2, sprig(380)) + at(1430, 950, 1.9, sprig(360)) + group(800, 880, 1.7)));
 
+
+// Make-up, for Pêche.
+const GOLD = "#b98a3e", PLUM = "#4a1a14";
+const tubeOf = (r, top, h, c, soft) => solid(`M${-r} ${top} h${2 * r} v${h} q${-r} ${r * 0.22} ${-2 * r} 0z`, c, soft);
+const lipstick = (c) => floor(52) + solid("M-31 -270 q0 -78 30 -94 q32 6 32 94 v40 h-62z", c, 0.9) + gloss(-19, -330, 90, 8, 0.4) + tubeOf(36, -236, 76, GOLD) + tubeOf(44, -166, 166, PLUM, 0.8) + gloss(-30, -150, 120, 7, 0.28);
+const cap = () => floor(50) + tubeOf(44, -196, 196, PLUM, 0.8) + `<ellipse cy="-196" rx="44" ry="8" fill="${shade(PLUM, 26)}"/>` + gloss(-30, -180, 150, 7, 0.28);
+const perfume = (c, label = "rose") => floor(100) + solid("M-36 -318 h72 v70 h-72z", GOLD) + solid("M-20 -250 h40 v26 h-40z", shade(GOLD, -30)) + solid("M-104 -196 q0 -32 32 -32 h144 q32 0 32 32 v164 q0 32 -32 32 h-144 q-32 0 -32 -32z", c, 0.55) + `<rect x="-56" y="-150" width="112" height="78" fill="#fdf6f0"/>` + text(label, 0, -104, 24, "#6b2a20") + gloss(-84, -190, 120, 10, 0.45);
+const oil = (c, label = "huile") => bottle(c, label, "#33221c") + tubeOf(33, -310, 50, GOLD);
+// Everyday objects, for Bazar.
+const NAVY = "#173a68";
+const suitcase = (c) => floor(140) + `<path d="M-52 -372 v-104 h104 v104" fill="none" stroke="#9aa3ad" stroke-width="11"/><rect x="-62" y="-488" width="124" height="18" rx="9" fill="#22262c"/>` + [-92, 92].map((x) => `<rect x="${x - 13}" y="-22" width="26" height="24" rx="9" fill="#22262c"/>`).join("") + solid("M-132 -344 q0 -34 34 -34 h196 q34 0 34 34 v296 q0 34 -34 34 h-196 q-34 0 -34 -34z", c, 0.7) + [-88, -44, 0, 44, 88].map((x) => `<rect x="${x - 3}" y="-350" width="6" height="308" rx="3" fill="#000" opacity=".13"/>`).join("") + gloss(-112, -330, 240, 9, 0.35);
+const blender = (c, juice = "#f2857a") => floor(84) + `<path d="M-34 -372 a34 40 0 0 1 68 0" fill="none" stroke="${shade(c, -12)}" stroke-width="17"/>` + solid("M-76 -262 h152 v-16 h-152z", c) + `<path d="M-68 -330 h136 v206 h-136z" fill="#eef6fa" opacity=".82"/>` + solid("M-62 -268 h124 v140 h-124z", juice, 0.5) + `<path d="M-68 -330 h136 v206 h-136z" fill="none" stroke="#b9cfdb" stroke-width="3"/>` + tubeOf(78, -374, 48, c) + solid("M-74 -132 h148 l8 20 v88 q0 22 -22 24 q-60 7 -120 0 q-22 -2 -22 -24 v-88z", c) + `<circle cy="-62" r="17" fill="#fff"/>` + gloss(-52, -312, 170, 9, 0.7) + gloss(-62, -106, 70, 8, 0.4);
+const headphones = (c, trim = GOLD) => floor(150) + `<path d="M-138 -170 C-150 -430 150 -430 138 -170" fill="none" stroke="${trim}" stroke-width="15"/><path d="M-112 -290 C-62 -392 62 -392 112 -290" fill="none" stroke="${c}" stroke-width="36" stroke-linecap="round"/>` + [-1, 1].map((d) => at(d * 138, -104, 1, `<g transform="rotate(${d * 7})">${solid("M-40 -76 q40 -34 80 0 q16 76 0 152 q-40 34 -80 0 q-16 -76 0 -152z", c)}<rect x="${d < 0 ? -50 : 22}" y="-66" width="28" height="132" rx="14" fill="${shade(c, -22)}"/><rect x="${d < 0 ? 24 : -46}" y="-82" width="24" height="164" rx="12" fill="${shade(c, 16)}"/></g>`)).join("");
+const speaker = (c) => floor(140) + solid("M-140 -150 q0 -42 42 -42 h196 q42 0 42 42 v108 q0 42 -42 42 h-196 q-42 0 -42 -42z", c, 0.6) + `<circle cx="-28" cy="-96" r="72" fill="#c8ced4"/><circle cx="-28" cy="-96" r="63" fill="#1f2328"/><circle cx="-28" cy="-96" r="26" fill="#3a4149"/><circle cx="92" cy="-142" r="13" fill="#fff"/><path d="M66 -192 q12 -44 60 -30" fill="none" stroke="#2a2f35" stroke-width="10" stroke-linecap="round"/>` + gloss(-122, -150, 90, 9, 0.35);
+const lamp = (top, foot) => floor(92) + solid("M-15 -190 h30 l8 150 q44 8 52 40 q-75 12 -150 0 q8 -32 52 -40z", foot) + solid("M-136 -196 q0 -128 136 -134 q136 6 136 134 q-136 26 -272 0z", top, 0.4) + gloss(-96, -284, 80, 11, 0.5);
+const plant = () => floor(70) + [[-52, -150, -38], [52, -150, 38], [-26, -230, -16], [30, -226, 18], [0, -262, 0]].map(([x, h, a], i) => `<path transform="translate(${x * 0.5} -96) rotate(${a})" d="M-15 0 q-16 ${h * 0.5} 15 ${h} q31 ${-h * 0.5} 15 ${-h}z" fill="${shade("#2f7a4b", i * 9 - 18)}"/>`).join("") + solid("M-66 -104 h132 l-14 92 q-52 14 -104 0z", "#f1ece2", 0.5);
+
+const wash = (w, h, c, light) => `<defs><radialGradient id="sun" cx=".5" cy=".42" r=".65"><stop offset="0" stop-color="${light}"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient></defs><rect width="${w}" height="${h}" fill="${c}"/><rect width="${w}" height="${h}" fill="url(#sun)"/>`;
+const rays = (w, h, c) => [0.05, 0.3, 0.52, 0.8].map((x, i) => `<path d="M${w * x} 0 h${w * (i % 2 ? 0.06 : 0.11)} l${-w * 0.34} ${h} h${-w * (i % 2 ? 0.06 : 0.11)}z" fill="${c}" opacity=".3" filter="url(#b9)"/>`).join("");
+const inTheme = (theme, f) => { const d = path(`../${theme}/`); mkdirSync(d, { recursive: true }); return `${d}${f}`; };
+const PEACH = "#f9cdb7", SKY = "#cfe4f5";
+const makeUp = (x, y, s) => at(x + 40 * s, y - 42 * s, s * 1.18, tube("#f3b3a0", "#8f4a3a", "crème")) + at(x - 210 * s, y - 14 * s, s * 1.06, oil("#ee9f98", "sérum")) + at(x + 235 * s, y - 12 * s, s * 1.05, perfume("#f2b184")) + at(x + 40 * s, y + 26 * s, s * 0.95, jar("#fdf3ec", "#8f4a3a", "jour")) + at(x + 415 * s, y + 18 * s, s * 0.95, lipstick("#cf3f6d"));
+const mix = (x, y, s) => at(x - 215 * s, y - 20 * s, s * 1.15, suitcase("#f2b632")) + at(x + 165 * s, y - 10 * s, s * 1.08, blender(NAVY)) + at(x + 415 * s, y - 22 * s, s * 1.15, plant()) + at(x - 15 * s, y + 42 * s, s * 0.82, speaker("#4b6f9e"));
+await save(inTheme("peche", "hero-phone.webp"), svg(1170, 900, wash(1170, 900, PEACH, "#fde6da") + rays(1170, 900, "#f3b096"), podium(585, 735, 540, "#fbe3d8") + makeUp(530, 740, 1.16)));
+await save(inTheme("peche", "hero-desktop.webp"), svg(1600, 1100, wash(1600, 1100, PEACH, "#fde6da") + rays(1600, 1100, "#f3b096"), podium(800, 890, 660, "#fbe3d8") + makeUp(730, 895, 1.5)));
+await save(inTheme("bazar", "hero-phone.webp"), svg(1170, 900, wash(1170, 900, SKY, "#eaf4fb"), podium(585, 745, 540, "#e8eff4") + mix(530, 750, 1.16)));
+await save(inTheme("bazar", "hero-desktop.webp"), svg(1600, 1100, wash(1600, 1100, SKY, "#eaf4fb"), podium(800, 900, 660, "#e8eff4") + mix(735, 905, 1.45)));
+
 // Everyday annoyances, for the "problem" side of a landing page. The page greys them by itself.
 const lib = (f) => decodeURIComponent(new URL(`../public/themes/library/${f}.webp`, import.meta.url).pathname).replace(/^\/([A-Z]:)/, "$1");
 mkdirSync(lib("x").replace(/x\.webp$/, ""), { recursive: true });
@@ -74,4 +102,26 @@ if (samples) {
   await save(`${samples}/solaire.webp`, scene("#e7edd8", at(540, 905, 2.1, tube("#f5efdc", "#8a5f21", "soleil")) + at(860, 920, 1, stone(90))));
   await save(`${samples}/creme.webp`, scene("#f3e6d0", at(540, 840, 2.2, jar("#faf7ee", "#b5803c"))));
   await save(`${samples}/lait.webp`, scene("#eee7d8", plants + at(540, 900, 1.75, pump("#2c5a2b"))));
+
+  const stage = (c, light, body, ray) => svg(1080, 1080, wash(1080, 1080, c, light) + (ray ? rays(1080, 1080, ray) : ""), body);
+  for (const [f, c, back, ray] of [["rouge", "#b3123b", "#f6d5ca", "#efb9a8"], ["rose", "#d6587f", "#f4d3dc", "#eab6c6"], ["terre", "#8f3a24", "#f3dcc6", "#e6c3a2"]]) {
+    await save(`${samples}/levres-${f}.webp`, stage(back, shade(back, 10), podium(540, 850, 410, shade(back, 14)) + at(400, 865, 1.35, cap()) + at(640, 875, 1.85, lipstick(c)), ray));
+    await save(`${samples}/levres-${f}-seul.webp`, scene(shade(back, -6), at(540, 950, 2.3, lipstick(c))));
+  }
+  await save(`${samples}/levres-trois.webp`, stage("#f6cdbb", "#fbe2d6", podium(540, 880, 440, "#fbe3d8") + at(270, 880, 1.7, lipstick("#b3123b")) + at(540, 915, 1.8, lipstick("#d6587f")) + at(810, 880, 1.7, lipstick("#8f3a24")), "#f0b39b"));
+  await save(`${samples}/parfum.webp`, stage("#f6dbc6", "#fcece0", at(540, 870, 1.95, perfume("#f2b184")), "#ecc2a2"));
+  await save(`${samples}/huile.webp`, stage("#f5e3cc", "#fbf0e0", at(540, 880, 1.75, oil("#e8a93a")), "#ead0a8"));
+  await save(`${samples}/nuit.webp`, stage("#e7dbf1", "#f3ecf8", at(540, 800, 2.1, jar("#c9a9e6", "#8a5233", "nuit")), "#d2bfe4"));
+  for (const [f, c, back] of [["bleu", NAVY, "#dfe9f0"], ["jaune", "#f2b632", "#f6e8c8"], ["corail", "#f0705c", "#f8dcd4"]]) {
+    await save(`${samples}/casque-${f}.webp`, stage(back, shade(back, 9), podium(540, 850, 430, shade(back, 12)) + at(540, 860, 1.75, headphones(c, f === "bleu" ? GOLD : "#aab2ba"))));
+    await save(`${samples}/mixeur-${f}.webp`, stage(back, shade(back, 9), podium(540, 900, 380, shade(back, 12)) + at(540, 905, 1.9, blender(c))));
+    await save(`${samples}/mixeur-${f}-seul.webp`, scene(shade(back, -12), at(540, 950, 2.1, blender(c))));
+  }
+  await save(`${samples}/mixeur-trois.webp`, stage("#cfe4f0", "#e6f1f7", [["#f2b632", 220], [NAVY, 540], ["#f0705c", 860]].map(([c, x]) => at(x, 820, 1.35, blender(c))).join("")));
+  await save(`${samples}/valise.webp`, stage("#dcebd7", "#edf5ea", at(540, 930, 1.55, suitcase("#2f8a55"))));
+  await save(`${samples}/enceinte-orange.webp`, scene("#dbe6ea", at(540, 800, 2.4, speaker("#ee7b30"))));
+  await save(`${samples}/enceinte-orange-2.webp`, stage("#f8dcc4", "#fdeee0", podium(540, 820, 430, "#fdeadb") + at(540, 830, 1.9, speaker("#ee7b30")) + at(910, 830, 1.1, plant())));
+  await save(`${samples}/lampe-blanche.webp`, scene("#b9a793", at(540, 890, 2.1, lamp("#fbfaf7", "#f1efea"))));
+  await save(`${samples}/lampe-blanche-2.webp`, stage("#dcd3c7", "#efe9e0", podium(540, 860, 420, "#efe8dd") + at(500, 870, 1.8, lamp("#fbfaf7", "#f1efea")) + at(890, 870, 1.15, plant())));
+  await save(`${samples}/lampe-terre.webp`, stage("#f7e1c9", "#fdf0df", at(540, 880, 1.9, lamp("#fbe3b4", "#c05a35"))));
 }

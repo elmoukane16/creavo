@@ -10,11 +10,11 @@ import { Landing } from "@/components/themes/landing/landing";
 import { LandingFrame } from "@/components/themes/landing/landing-frame";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Textarea } from "@/components/ui/input";
+import { Label, Select, Textarea } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { allVariants } from "@/lib/products/variants-repository";
 import { askWriter, writerStatus, type WriterStatus } from "@/lib/landing/ask";
-import { answersOf, clarity, landingProblems, routineFrom, withAnswers, wouldLose } from "@/lib/landing/blocks";
+import { answersOf, clarity, landingProblems, blocksFor, modelFor, MODELS, withAnswers, wouldLose, type Model } from "@/lib/landing/blocks";
 import { generateLanding, STEPS, type Step } from "@/lib/landing/generate";
 import { EXAMPLES, kindOf, promises, wordsOf } from "@/lib/landing/words";
 import { CONSENT_LABEL, CONSENT_VERSION } from "@/lib/launch/consent";
@@ -22,6 +22,7 @@ import { productRepository } from "@/lib/products";
 import { formatPrice } from "@/lib/storefront/price";
 import { getPage, listPages, savePage } from "@/lib/storefront/repository";
 import type { LandingPage } from "@/lib/storefront/types";
+import { readyThemes, themeOf, type ThemeId } from "@/lib/themes/registry";
 import { cn } from "@/lib/utils";
 import { Review } from "./review";
 
@@ -49,6 +50,9 @@ export function Generator({ productId, storeId, pageId = "" }: { productId: stri
   const product = page?.productId ?? productId;
   const state = useShopProduct(product, page?.storeId ?? (storeId || null));
   const lock = React.useRef(false);
+  /** Empty until the merchant chooses: the product and its shop then decide. */
+  const [chosen, setChosen] = React.useState<{ model?: Model; style?: ThemeId }>({});
+  const model = chosen.model ?? modelFor((state.view?.product.variants ?? []).map((v) => ({ ...v, imageId: v.photo === null ? null : String(v.photo) }))), style = chosen.style ?? themeOf(state.shop?.theme)?.id ?? "pousse";
   const country = state.store?.country ?? "";
 
   React.useEffect(() => { try { setAgreed(localStorage.getItem(AGREED) === CONSENT_VERSION); } catch { /* asked again */ } }, []);
@@ -70,7 +74,7 @@ export function Generator({ productId, storeId, pageId = "" }: { productId: stri
     lock.current = true;
     setWithAi(ai); setStage("making"); setError(""); setFallback("");
     try {
-      const made = page ?? await generateLanding(productId, storeId, (step, detail = "") => setSteps((s) => ({ ...s, [step]: detail })));
+      const made = page ?? await generateLanding(productId, storeId, { model, style }, (step, detail = "") => setSteps((s) => ({ ...s, [step]: detail })));
       setPage(made);
       if (!ai) { setAsked(0); return setStage("questions"); }
       try { localStorage.setItem(AGREED, CONSENT_VERSION); } catch { /* asked again next time */ }
@@ -107,7 +111,8 @@ export function Generator({ productId, storeId, pageId = "" }: { productId: stri
   if (stage === "choose") {
     const open = !!status?.open && status.left !== 0;
     return frame(<>{title(name, tr("How would you like to make the page?"))}{wrong}
-      <Card className={cn("mt-6 p-5", open && "border-accent")}><h2 className="text-lg font-semibold">{tr("With the AI")}</h2><p className="mt-1 text-muted">{tr("It writes the texts and looks for photos of the problem. You approve before anything is used.")}</p>
+      {!page && !state.loading && <div className="mt-5 grid grid-cols-2 gap-3"><div><Label htmlFor="g-model">{tr("Page model")}</Label><Select id="g-model" value={model} onChange={(e) => setChosen({ ...chosen, model: e.target.value as Model })}>{MODELS.map((m) => <option key={m.id} value={m.id}>{tr(m.label)}</option>)}</Select></div><div><Label htmlFor="g-style">{tr("Style")}</Label><Select id="g-style" value={style} onChange={(e) => setChosen({ ...chosen, style: e.target.value as ThemeId })}>{readyThemes.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select></div><p className="col-span-2 text-sm text-muted">{tr(MODELS.find((m) => m.id === model)!.hint)}</p></div>}
+      <Card className={cn("mt-5 p-5", open && "border-accent")}><h2 className="text-lg font-semibold">{tr("With the AI")}</h2><p className="mt-1 text-muted">{tr("It writes the texts and looks for photos of the problem. You approve before anything is used.")}</p>
         {status && !status.open && <p className="mt-3 text-sm text-accent-ink">{tr("The AI is not available for this shop. You can write the page yourself.")}</p>}
         {status?.open && status.left === 0 && <p className="mt-3 text-sm text-accent-ink">{tr("You have used your AI pages for today. Come back tomorrow, or write it yourself.")}</p>}
         {open && <><p className="mt-3 text-sm text-muted">{tr("The name, the description, the price, the variants and one photo of the product go to {x}, which may reuse them. Never a customer or an order.", { x: status!.service })}</p>{!agreed && <label className="mt-3 flex items-start gap-3 text-sm"><input type="checkbox" onChange={(e) => setAgreed(e.target.checked)} checked={agreed} className="mt-0.5 size-4 shrink-0 accent-[var(--color-accent)]" />{tr(CONSENT_LABEL)}</label>}</>}
@@ -118,7 +123,7 @@ export function Generator({ productId, storeId, pageId = "" }: { productId: stri
   }
 
   if (stage === "review" && page?.proposal && state.product) {
-    const fresh = routineFrom(state.product, page.language, undefined, page.voice), own = page.blocks!.some((b) => wouldLose(b, fresh.find((f) => f.type === b.type)));
+    const fresh = blocksFor(page.template || "routine", state.product, page.language, page.voice), own = page.blocks!.some((b) => wouldLose(b, fresh.find((f) => f.type === b.type)));
     return frame(<>{title(tr("To check"), name)}<div className="mt-5"><Review key={page.id} page={page} proposal={page.proposal} hasDescription={!!state.product.description.trim()} photo={state.product.images[0]?.url ?? ""} stock={!!status?.photos} busy={busy} own={own}
       onLeave={() => void attempt(async () => { await save({ ...page, proposal: null }); setAsked(0); setStage("questions"); })}
       onKeep={async ({ blocks, credits, description }) => { const about = !state.product!.description.trim() && description ? blocks.map((b) => (b.type === "show" && !b.text ? { ...b, text: description.slice(0, 130) } : b)) : blocks; await save({ ...page, blocks: about, credits, proposal: null }); setStage("ready"); }} /></div></>);

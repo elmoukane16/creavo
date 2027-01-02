@@ -23,7 +23,7 @@ export function SaveButton({ shop, id, language, className }: { shop: string; id
 /** A product without options goes straight into the cart; one with options opens its page, where the buyer chooses. */
 function PlusButton({ shop, product: p, onDone }: { shop: Basics; product: ShopCard; onDone: (text: string) => void }) {
   const cart = useCart(), t = themeLabels[shop.language];
-  const look = "grid size-11 shrink-0 place-items-center rounded-full bg-(image:--t-button) text-[var(--t-on-button)]";
+  const look = "grid size-11 shrink-0 place-items-center rounded-full bg-(image:--t-plus) text-[var(--t-on-plus)]";
   if (p.soldOut) return null;
   return p.options ? <Link href={`/s/${shop.slug}/products/${p.slug}`} prefetch={false} aria-label={t.choose(p.name)} className={look}><Plus className="size-5" /></Link>
     : <button type="button" aria-label={t.add(p.name)} onClick={() => onDone(cart.add(p.id, 1) ? t.added : t.full)} className={look}><Plus className="size-5" /></button>;

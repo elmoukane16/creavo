@@ -48,7 +48,7 @@ export function cutOut(data: Uint8ClampedArray, width: number, height: number): 
   if (!outline || unsure / outline > 0.1) return null;
   // The product is clearly something else, so all of its shadow can go, however uneven.
   for (let p = 0; p < size; p++) if (out[p]) line.push(p);
-  for (let head = 0; head < line.length; head++) { const p = line[head], x = p % width; for (const q of [x + 1 < width ? p + 1 : -1, x > 0 ? p - 1 : -1, p + width < size ? p + width : -1, p - width]) if (q >= 0 && !out[q] && shade[q]) { out[q] = 1; line.push(q); } }
+  for (let head = 0; head < line.length; head++) { const p = line[head], x = p % width; for (const q of [x + 1 < width ? p + 1 : -1, x > 0 ? p - 1 : -1, p + width < size ? p + width : -1, p - width]) if (q >= 0 && !out[q] && (shade[q] || (like(q) && ratios(q)[0] < 0.93))) { out[q] = 1; line.push(q); } }
 
   // Right under the product the shadow is darkest and its tint less sure: a few pixels more, only from a shadow.
   const loose = (p: number) => { const [k, spread] = ratios(p); return k > 0.3 && k < 0.97 && spread < 0.14; };
@@ -61,7 +61,13 @@ export function cutOut(data: Uint8ClampedArray, width: number, height: number): 
     if (out[s] || seen[s] || !(shade[s] > 0.8)) continue;
     const queue = [s]; seen[s] = 1;
     for (let head = 0; head < queue.length; head++) { const p = queue[head], x = p % width; for (const q of [x + 1 < width ? p + 1 : -1, x > 0 ? p - 1 : -1, p + width < size ? p + width : -1, p - width]) if (q >= 0 && !out[q] && !seen[q] && shade[q] > 0.8) { seen[q] = 1; queue.push(q); } }
-    if (queue.length > size * 0.002) return null;
+    if (queue.length > size * 0.002) {
+      // A grey part of the product is darker than the wall beside it. Anything as light as the wall, or lighter, is in doubt.
+      let own = 0, wall = 0, near = 0, low = height, high = 0;
+      for (const p of queue) { own += shade[p]; const y = Math.floor(p / width); if (y < low) low = y; if (y > high) high = y; }
+      for (let y = low; y <= high; y++) for (let x = 0; x < width; x += 3) { const p = y * width + x; if (out[p] && shade[p] > 0.8) { wall += shade[p]; near++; } }
+      if (!near || own / queue.length > wall / near - 0.07) return null;
+    }
   }
 
   // Rounds the outline off: a point stays when most of what is around it stays. Specks go, notches fill.
@@ -98,14 +104,15 @@ export function cutOut(data: Uint8ClampedArray, width: number, height: number): 
   // Not a clean cut: nearly everything or nothing taken, a product full of holes, a ragged outline, many crumbs, or one that leaves the photo.
   if (gone / size < 0.15 || gone / size > 0.97 || holes / span > 0.3 || changed / outline > 0.9 || crumbs / largest > 0.03 || left < 3 || top < 3 || right > width - 4 || bottom > height - 4) return null;
 
-  // A soft edge of about two pixels, just inside the outline, in the product's own colour: nothing of the old background is left in it.
-  const soft = around(around(keep, 1), 1), source = data.slice();
+  // A smooth outline with a soft edge of about two pixels. Every point that touched the old background takes the colour of the nearest one well
+  // inside the product, so nothing of that background is left.
+  const wide = Math.max(1, Math.round(r * 0.6)), soft = around(around(keep, wide), wide), sure = around(before, Math.max(2, r)), source = data.slice();
+  const ways = Array.from({ length: 16 }, (_, i) => [Math.cos((i * Math.PI) / 8), Math.sin((i * Math.PI) / 8)]);
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-    const p = y * width + x, i = p * 4, alpha = Math.max(0, Math.min(1, (soft[p] - 0.5) * 2));
-    if (soft[p] > 0.45 && soft[p] < 0.999) {
-      // The nearest point well inside gives its colour.
+    const p = y * width + x, i = p * 4, alpha = Math.max(0, Math.min(1, (soft[p] - 0.6) * 4));
+    if (alpha && sure[p] < 0.999) {
       let found = -1;
-      for (let d = 1; d <= 5 && found < 0; d++) for (const [dx, dy] of [[d, 0], [-d, 0], [0, d], [0, -d], [d, d], [-d, -d], [d, -d], [-d, d]]) { const u = x + dx, v = y + dy; if (u >= 0 && v >= 0 && u < width && v < height && soft[v * width + u] >= 0.999) { found = v * width + u; break; } }
+      for (let d = 1; d <= 14 && found < 0; d++) for (const [dx, dy] of ways) { const u = Math.round(x + dx * d), v = Math.round(y + dy * d); if (u >= 0 && v >= 0 && u < width && v < height && sure[v * width + u] >= 0.999) { found = v * width + u; break; } }
       if (found >= 0) for (let k = 0; k < 3; k++) data[i + k] = source[found * 4 + k];
     }
     data[i + 3] = Math.round(alpha * 255);

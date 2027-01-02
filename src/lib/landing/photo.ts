@@ -1,7 +1,8 @@
 import { currentUserId, uploadPublic } from "@/lib/shop/media";
 import type { Cut } from "./blocks";
 import { cutOut } from "./cutout";
-import { detectColor, type Detected } from "./palette";
+import { dotOf } from "@/lib/shop/choices";
+import { detectColor, paletteOf, type Detected, type Mood, type Palette } from "./palette";
 
 async function pixels(url: string, side: number) {
   const source = await fetch(url);
@@ -16,6 +17,18 @@ async function pixels(url: string, side: number) {
 }
 /** The product's colour, read on this device. */
 export async function colorOfPhoto(url: string): Promise<Detected> { const { image } = await pixels(url, 110); return detectColor(image.data, image.width, image.height); }
+
+/** The page's colours for each colour of the product, from that colour's own photo, or from its name. */
+export async function colorsByChoice(variants: { color: string; url?: string }[], mood: Mood): Promise<NonNullable<Palette["byColor"]>> {
+  const sets: NonNullable<Palette["byColor"]> = {};
+  for (const name of new Set(variants.map((v) => v.color).filter(Boolean))) {
+    const url = variants.find((v) => v.color === name)?.url, seen = url ? await colorOfPhoto(url).catch(() => null) : null;
+    // Its name is surer than a photo full of other colours.
+    const color = dotOf(name) ?? (seen && seen.kind !== "neutral" ? seen.color : seen?.color);
+    if (color) sets[name] = paletteOf(color, mood);
+  }
+  return sets;
+}
 
 /** The photo without its plain background, saved beside the shop's photos. Null when the background is too busy: it then keeps a frame. */
 export async function cutPhoto(url: string, pageId: string, photoId: string): Promise<Cut | null> {

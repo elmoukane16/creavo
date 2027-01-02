@@ -40,7 +40,7 @@ export function TopBar({ shop }: { shop: PublicShop }) {
       <Link href={base} prefetch={false} className="flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 text-xl font-semibold tracking-tight @3xl:flex-none @3xl:text-2xl">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {shop.logoPath && <img src={mediaUrl(shop.logoPath)} alt="" className="h-9 w-auto max-w-28 object-contain" />}
-        <span className="truncate">{shop.name}</span>
+        <span className="t-title truncate">{shop.name}</span>
       </Link>
       <nav aria-label={t.menu} className="hidden min-w-0 flex-1 @3xl:block"><ul className="flex flex-wrap justify-center">{links}</ul></nav>
       <Link href={`${base}/saved`} prefetch={false} aria-label={t.saved} className="t-round @max-3xl:hidden"><Heart className="size-5" /></Link>

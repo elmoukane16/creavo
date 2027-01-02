@@ -64,7 +64,7 @@ export function paletteOf(color: string, mood: Mood = "soft"): Tokens {
 export function paletteStyle(t: Partial<Tokens> | undefined): Record<string, string> {
   if (!t?.top || !t.ink) return {};
   return { "--ink": t.ink, "--muted": t.muted!, "--line": `${t.ink}2b`, "--field-line": t.muted!, "--t-paper": t.paper!, "--t-strong": t.top, "--t-middle": t.middle!, "--t-glow-a": t.glowA!, "--t-glow-b": t.glowB!, "--t-clear": `${t.paper}00`, "--t-card": "#ffffffa8",
-    "--t-button": `linear-gradient(100deg, ${t.buttonA}, ${t.buttonB})`, "--t-on-button": t.onButton!, "--t-dark": `linear-gradient(160deg, ${t.darkA}, ${t.darkB})`, "--t-on-dark": "#ffffff", "--t-chosen": `linear-gradient(135deg, ${t.chosen}, ${t.paper})`, "--t-chosen-line": t.ink };
+    "--t-button": `linear-gradient(100deg, ${t.buttonA}, ${t.buttonB})`, "--t-on-button": t.onButton!, "--t-dark": `linear-gradient(160deg, ${t.darkA}, ${t.darkB})`, "--t-on-dark": "#ffffff", "--t-chosen": `linear-gradient(135deg, ${t.chosen}, ${t.paper})`, "--t-chosen-line": t.ink, "--t-pill": `linear-gradient(135deg, ${t.chosen}, ${t.paper})`, "--t-on-pill": t.ink };
 }
 
 const NAMES: [number, string][] = [[18, "pink"], [45, "red"], [75, "orange"], [115, "yellow"], [165, "green"], [225, "turquoise"], [285, "blue"], [325, "purple"], [361, "pink"]];

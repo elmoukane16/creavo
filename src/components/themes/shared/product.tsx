@@ -5,12 +5,14 @@ import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
 import { useCart } from "@/components/shop/cart-provider";
 import type { PublicShop, ShopProduct } from "@/lib/shop/types";
-import { BarText, QuantityPicker, Trust, usePieces, VariantPicker } from "../shared/pieces";
-import { SaveButton } from "../shared/cards";
-import { Gallery } from "../shared/strip";
-import { forgetPlaced } from "../shared/use-order";
+import { formatPrice } from "@/lib/storefront/price";
+import type { Theme } from "@/lib/themes/registry";
+import { BarText, QuantityPicker, Trust, usePieces, VariantPicker } from "./pieces";
+import { SaveButton } from "./cards";
+import { Gallery } from "./strip";
+import { forgetPlaced } from "./use-order";
 
-export function PousseProduct({ shop, product, tint }: { shop: PublicShop; product: ShopProduct; tint: string }) {
+export function ProductPage({ shop, product, tint, look }: { shop: PublicShop; product: ShopProduct; tint: string; look: Theme["look"] }) {
   const place = { shop: shop.slug };
   const p = usePieces(shop, product, place);
   const { t } = p;
@@ -27,11 +29,12 @@ export function PousseProduct({ shop, product, tint }: { shop: PublicShop; produ
   return (
     <article data-plain className="t-tinted" style={{ "--t-tint": tint } as React.CSSProperties}>
       <div className="mx-auto w-full max-w-6xl @3xl:grid @3xl:grid-cols-2 @3xl:gap-12 @3xl:px-8 @3xl:pt-24">
-        <Gallery photos={photos} name={product.name} language={shop.language} show={p.variant?.photo} className="@3xl:sticky @3xl:top-6 @3xl:self-start" />
+        <Gallery thumbs={look.thumbs} photos={photos} name={product.name} language={shop.language} show={p.variant?.photo} className="@3xl:sticky @3xl:top-6 @3xl:self-start" />
         <div className="px-4 pt-4 @3xl:px-0">
           <div className="flex items-start justify-between gap-4"><h1 className="text-balance text-[1.75rem] font-semibold leading-tight tracking-tight @3xl:text-5xl">{product.name}</h1><SaveButton shop={shop.slug} id={product.id} language={shop.language} /></div>
+          {look.thumbs && <p className="mt-1 text-2xl font-semibold tracking-tight">{formatPrice(p.price, shop.currency, shop.language)}</p>}
           {product.description && <p className="mt-1.5 line-clamp-2 whitespace-pre-line">{product.description.split("\n")[0]}</p>}
-          {product.soldOut ? <p className="t-card mt-6 px-5 py-4 font-semibold">{t.soldOut}</p> : <><VariantPicker p={p} /><QuantityPicker p={p} /></>}
+          {product.soldOut ? <p className="t-card mt-6 px-5 py-4 font-semibold">{t.soldOut}</p> : <><VariantPicker p={p} dots={look.dots} /><QuantityPicker p={p} /></>}
           <Trust language={shop.language} />
           {shop.deliveryNote && <p className="mt-5 whitespace-pre-line text-sm">{shop.deliveryNote}</p>}
           {list(t.benefits, product.benefits)}

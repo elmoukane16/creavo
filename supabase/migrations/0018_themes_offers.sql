@@ -699,15 +699,26 @@ $$;
 -- '' is a page from before: it keeps its address, its text, its price and its design. The new kinds sell at the shop's price.
 alter table public.landing_pages add column if not exists template text not null default '' check (template in ('', 'routine', 'choix', 'demonstration'));
 alter table public.landing_pages add column if not exists style text not null default 'pousse' check (style in ('seve', 'velours', 'bazar', 'nid', 'pousse', 'peche', 'affiche'));
+-- Short videos of landing pages: public like the photos, small enough for a phone on a slow line.
+insert into storage.buckets (id, name, public) values ('store-videos', 'store-videos', true) on conflict (id) do nothing;
+update storage.buckets set file_size_limit = 10485760, allowed_mime_types = array['video/mp4', 'video/webm', 'image/gif'] where id = 'store-videos';
+drop policy if exists "store_videos_select_own" on storage.objects;
+create policy "store_videos_select_own" on storage.objects for select to authenticated using (bucket_id = 'store-videos' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists "store_videos_insert_own" on storage.objects;
+create policy "store_videos_insert_own" on storage.objects for insert to authenticated with check (bucket_id = 'store-videos' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists "store_videos_delete_own" on storage.objects;
+create policy "store_videos_delete_own" on storage.objects for delete to authenticated using (bucket_id = 'store-videos' and (storage.foldername(name))[1] = auth.uid()::text);
 create or replace function public.valid_picture(p text) returns boolean language sql immutable as $$
   select coalesce(p, '') ~ '^([A-Za-z0-9_-]{1,80}|lib:[a-z-]{1,40}|[0-9a-f-]{36}/[A-Za-z0-9/_.-]{1,200})?$';
 $$;
 create or replace function public.valid_blocks(p jsonb) returns boolean language sql immutable as $$
   select jsonb_typeof(p) = 'array' and jsonb_array_length(p) <= 20 and length(p::text) <= 40000 and not exists (
     select 1 from jsonb_array_elements(p) b where jsonb_typeof(b) <> 'object'
-      or coalesce(b->>'type', '') not in ('hero', 'compare', 'show', 'reviews', 'offers', 'form', 'more', 'steps', 'foryou', 'imagine', 'benefits')
+      or coalesce(b->>'type', '') not in ('hero', 'compare', 'show', 'reviews', 'offers', 'form', 'more', 'steps', 'foryou', 'imagine', 'benefits', 'choice', 'box')
       or coalesce(b->>'id', '') !~ '^[A-Za-z0-9-]{1,40}$' or char_length(coalesce(b->>'title', '')) > 120 or char_length(coalesce(b->>'text', '')) > 1000
       or char_length(coalesce(b->>'button', '')) > 30 or jsonb_typeof(coalesce(b->'items', '[]')) <> 'array' or jsonb_array_length(coalesce(b->'items', '[]')) > 12
+      -- A video is a file of the public video folder, with how long it lasts.
+      or coalesce(b->>'video', '') !~ '^([0-9a-f-]{36}/[A-Za-z0-9/_.-]{1,200}[.](mp4|webm|gif))?$' or coalesce(b->>'seconds', '0') !~ '^[0-9]{1,3}$'
       -- A picture is one of the product's photos, one from STORAVID's library, or a file of the public folder: never another address.
       or not public.valid_picture(b->>'photo') or exists (select 1 from jsonb_array_elements(coalesce(b->'items', '[]')) i where not public.valid_picture(i->>'photo')));
 $$;
@@ -941,7 +952,7 @@ create table if not exists public.page_events (
   page_id uuid not null,
   owner_id uuid not null,
   kind text not null check (kind in ('left', 'opened')),
-  key text not null check (key in ('hero', 'compare', 'show', 'reviews', 'offers', 'form', 'more', 'steps', 'foryou', 'imagine', 'benefits', 'end', 'bar')),
+  key text not null check (key in ('hero', 'compare', 'show', 'reviews', 'offers', 'form', 'more', 'steps', 'foryou', 'imagine', 'benefits', 'choice', 'box', 'end', 'bar')),
   n integer not null default 0,
   primary key (page_id, kind, key),
   foreign key (page_id, owner_id) references public.landing_pages (id, owner_id) on delete cascade

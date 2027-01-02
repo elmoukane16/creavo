@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input, Label, Select, Textarea } from "@/components/ui/input";
 import { dotOf } from "@/lib/shop/choices";
-import { colorOfPhoto, cutPhoto } from "@/lib/landing/photo";
+import { colorOfPhoto, colorsByChoice, cutPhoto } from "@/lib/landing/photo";
 import { paletteOf, type Detected, type Mood, type Palette } from "@/lib/landing/palette";
 import { addReview, hideReview, listReviews, saveGuarantee, type OwnReview } from "@/lib/landing/repository";
 import type { Guarantee } from "@/lib/landing/words";
@@ -51,13 +51,7 @@ export function ColorsCard({ page, state, change }: { page: LandingPage; state: 
   async function followChoice(on: boolean) {
     if (!on) { const { byColor: _, ...rest } = palette; return change({ palette: rest }); }
     setBusy(true);
-    const sets: NonNullable<Palette["byColor"]> = {};
-    for (const name of colours) {
-      const v = state.view!.product.variants!.find((x) => x.color === name), own = v?.photo != null ? product.images[v.photo] : undefined;
-      const seen = own?.url ? await colorOfPhoto(own.url).catch(() => null) : null;
-      const color = seen && seen.kind !== "neutral" ? seen.color : dotOf(name) ?? seen?.color;
-      if (color) sets[name] = paletteOf(color, mood);
-    }
+    const sets = await colorsByChoice((state.view?.product.variants ?? []).map((v) => ({ color: v.color, url: v.photo != null ? product.images[v.photo]?.url : undefined })), mood);
     setBusy(false);
     change({ palette: { ...palette, byColor: sets } });
   }

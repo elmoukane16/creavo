@@ -236,8 +236,11 @@ describe("landing page Routine", () => {
   test("only plain colours and known pictures can be stored with a page", async () => {
     const set = async (patch: object) => (await owner.from("landing_pages").update(patch).eq("id", PAGE)).error;
     for (const bad of [{ palette: { tokens: { top: "red;}body{display:none" } } }, { palette: { tokens: { top: "url(x)" } } }, { palette: { x: 1 } }, { blocks: [...blocks, { id: "z", type: "show", photo: "https://evil.example/x.png" }] },
-      { blocks: [...blocks, { id: "z", type: "compare", items: [{ title: "", text: "", photo: "//evil" }] }] }, { cutouts: { a: { path: "https://evil.example/x.png", ratio: 1, box: [1, 2, 3, 4], foot: [1, 2] } } }, { cutouts: { a: { path: `${OWNER.id}/x/c.webp`, ratio: "1;}", box: [], foot: [] } } }, { voice: { shout: true } }]) assert.ok(await set(bad), JSON.stringify(bad));
+      { blocks: [...blocks, { id: "z", type: "compare", items: [{ title: "", text: "", photo: "//evil" }] }] }, { cutouts: { a: { path: "https://evil.example/x.png", ratio: 1, box: [1, 2, 3, 4], foot: [1, 2] } } }, { cutouts: { a: { path: `${OWNER.id}/x/c.webp`, ratio: "1;}", box: [], foot: [] } } }, { blocks: [...blocks, { id: "z", type: "show", video: "https://evil.example/x.mp4" }] }, { blocks: [...blocks, { id: "z", type: "show", video: `${OWNER.id}/x/page.html` }] }, { blocks: [...blocks, { id: "z", type: "show", seconds: "1;" }] },
+      { voice: { shout: true } }]) assert.ok(await set(bad), JSON.stringify(bad));
     assert.equal(await set({ palette: { source: "auto", color: "#2f9e44", mood: "soft", tokens: { top: "#aee9b2" }, byColor: { Vert: { top: "#aee9b2" } } }, voice: { tu: true }, cutouts: { a: { path: `${OWNER.id}/x/cut-a.webp`, ratio: 1, box: [32.7, 3, 67.4, 90.7], foot: [50, 34.3] } } }), null);
+    assert.equal(await set({ template: "demonstration", blocks: [...blocks, { id: "z", type: "show", video: `${OWNER.id}/landing/x/a.mp4`, seconds: 32, photo: "p0" }, { id: "y", type: "box", items: [{ title: "Le câble", text: "" }] }, { id: "w", type: "choice" }] }), null);
+    assert.equal(await set({ template: "routine", blocks }), null);
     assert.ok((await owner.from("storefronts").update({ guarantee: { refund: true } }).eq("store_id", CI)).error);
   });
   test("the button that served is kept, and how far people read is counted", async () => {

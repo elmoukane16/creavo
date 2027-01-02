@@ -12,10 +12,14 @@ export interface Theme {
   /** For the browser's bar. */
   bar: string;
   hero: { phone: string; desktop: string };
+  /** What the pages do differently. Everything else is shared, and the colours are in theme.css. */
+  look: { /** Categories as round photos with their name below. */ round?: boolean; /** A thin line above the header: pay on delivery. */ strip?: boolean; /** Small photos under the large one, and the price under the name. */ thumbs?: boolean; /** Colours as plain dots, even when each has a photo. */ dots?: boolean; /** "À découvrir" in place of "Nouveautés". */ discover?: boolean };
 }
 
 export const THEMES: Theme[] = [
-  { id: "pousse", name: "Pousse", hint: "Fresh care: lime, cream and soft yellow", ready: true, paper: "#f6f8ea", bar: "#bfe63b", hero: { phone: "/themes/pousse/hero-phone.webp", desktop: "/themes/pousse/hero-desktop.webp" } },
+  { id: "pousse", name: "Pousse", hint: "Fresh care: lime, cream and soft yellow", ready: true, paper: "#f6f8ea", bar: "#bfe63b", hero: { phone: "/themes/pousse/hero-phone.webp", desktop: "/themes/pousse/hero-desktop.webp" }, look: {} },
+  { id: "peche", name: "Pêche", hint: "Make-up: peach, pink and apricot", ready: true, paper: "#fef3ec", bar: "#f9cdb7", hero: { phone: "/themes/peche/hero-phone.webp", desktop: "/themes/peche/hero-desktop.webp" }, look: { round: true, discover: true } },
+  { id: "bazar", name: "Bazar", hint: "A bit of everything: sky blue, cream and yellow", ready: true, paper: "#f9f6ee", bar: "#cfe4f5", hero: { phone: "/themes/bazar/hero-phone.webp", desktop: "/themes/bazar/hero-desktop.webp" }, look: { round: true, strip: true, thumbs: true, dots: true } },
 ];
 export const readyThemes = THEMES.filter((t) => t.ready);
 /** Undefined for a shop without a theme, and for a theme this version does not have: both use the earlier design. */

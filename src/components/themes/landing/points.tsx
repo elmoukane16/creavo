@@ -29,9 +29,22 @@ export function SidePoints({ cut, points, alt }: { cut: Cut; points: BlockItem[]
   );
 }
 
-/** For a whole photo or a wide product: small numbers on the photo, the words below it. Without a chosen spot, no number is invented. */
-export function Numbers({ points }: { points: BlockItem[] }) {
-  return <>{points.map((p, i) => placed(p) && <span key={i} aria-hidden data-point={p.title} className="absolute grid size-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-white bg-[var(--ink)] font-semibold text-white" style={{ left: `${p.x}%`, top: `${p.y}%` }}>{i + 1}</span>)}</>;
+/** For a whole photo or a wide product: a small dot on the exact part, and its number outside the product, on the nearest side. Without a chosen spot, no number is invented. */
+export function Numbers({ points, box = [10, 10, 90, 90] }: { points: BlockItem[]; /** Where the product is, in percent. */ box?: Cut["box"] }) {
+  const [l, t, r, b] = box, taken: [number, number][] = [], clear = (v: number) => Math.min(94, Math.max(6, v));
+  const laid = points.flatMap((p, i) => {
+    if (!placed(p)) return [];
+    const sides = ([[p.y - t, clear(p.x), clear(t - 9), 0], [b - p.y, clear(p.x), clear(b + 9), 0], [p.x - l, clear(l - 9), clear(p.y), 1], [r - p.x, clear(r + 9), clear(p.y), 1]] as [number, number, number, 0 | 1][]).sort((m, n) => m[0] - n[0]);
+    // The nearest side with room for it; otherwise a little further along the nearest one.
+    const free = (x: number, y: number) => taken.every(([u, v]) => Math.hypot(u - x, v - y) > 14);
+    const at = sides.slice(0, 2).find(([, x, y]) => free(x, y)) ?? sides[0]; let [, x, y] = at;
+    for (let step = 0; step < 6 && !free(x, y); step++) if (at[3]) y = clear(y + 15); else x = clear(x + 15);
+    taken.push([x, y]);
+    return [{ n: i + 1, title: p.title, px: p.x, py: p.y, x, y }];
+  });
+  return <><svg aria-hidden viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full">{laid.map((s) => <line key={s.n} x1={s.px} y1={s.py} x2={s.x} y2={s.y} stroke="var(--ink)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />)}</svg>
+    {laid.map((s) => <span key={s.n} aria-hidden data-point={s.title} className="absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-[var(--ink)]" style={{ left: `${s.px}%`, top: `${s.py}%` }} />)}
+    {laid.map((s) => <span key={`n${s.n}`} aria-hidden className="absolute grid size-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-white bg-[var(--ink)] font-semibold text-white" style={{ left: `${s.x}%`, top: `${s.y}%` }}>{s.n}</span>)}</>;
 }
 export function NumberList({ points }: { points: BlockItem[] }) {
   return <ul className="mt-4 space-y-3">{points.map((p, i) => <li key={i} className="flex items-start gap-3"><span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-[var(--ink)] font-semibold text-white">{placed(p) ? i + 1 : <Check className="size-4" strokeWidth={3} />}</span><p className="min-w-0 pt-0.5 leading-snug"><strong className="font-semibold">{p.title}</strong>{p.text && <>, {p.text[0].toLowerCase()}{p.text.slice(1)}</>}</p></li>)}</ul>;

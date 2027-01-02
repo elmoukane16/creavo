@@ -14,7 +14,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input, Label, Select, Textarea } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SegmentedFilter } from "@/components/ui/tabs";
-import { answersOf, BLOCKS, clarity, heaviest, isEmpty, landingProblems, LIBRARY, newBlock, rewritten, routineFrom, withAnswers, wouldLose, type Block, type BlockItem, type BlockType, type PublicLanding } from "@/lib/landing/blocks";
+import { answersOf, BLOCKS, clarity, heaviest, isEmpty, landingProblems, LIBRARY, blocksFor, changeModel, choiceOf, MODELS, newBlock, rewritten, withAnswers, type Model, wouldLose, type Block, type BlockItem, type BlockType, type PublicLanding } from "@/lib/landing/blocks";
 import { pageEvents, type OwnReview, type PageEvent } from "@/lib/landing/repository";
 import { promises, wordsOf, type Guarantee } from "@/lib/landing/words";
 import { validateFile } from "@/lib/products/images";
@@ -25,6 +25,7 @@ import { readyThemes, type ThemeId } from "@/lib/themes/registry";
 import { cn } from "@/lib/utils";
 import { ColorsCard, GuaranteeCard, ReviewsCard } from "./cards";
 import { Guide } from "./guide";
+import { VideoField } from "./video-field";
 import { PlacePoints } from "./place-points";
 import { pageAsSeen, type ShopProductState } from "./use-shop-product";
 
@@ -60,14 +61,15 @@ function Photos({ product, look, value, onChange, label, library, pageId }: { pr
 const WORDS: Record<BlockType, { title?: string; text?: string; button?: string; photo?: boolean; item?: [string, string | null]; photos?: boolean }> = {
   hero: { title: "The question", text: "Your answer, in one line", button: "Button", photo: true }, compare: { title: "Title", text: "One sentence under the title", button: "Button", item: ["", "Spoken sentence"], photos: true }, show: { title: "Title", text: "One sentence", button: "Button", photo: true, item: ["Point", "In a few words"] },
   reviews: { title: "Title" }, offers: { title: "Title" }, form: { title: "Title of the form" }, more: { title: "Title", item: ["Question", "Answer"] }, steps: { title: "Title", item: ["Step", "In a few words"], photos: true },
+  choice: { title: "Title", text: "One sentence", button: "Button", item: ["", "In a few words"] }, box: { title: "Title", photo: true, item: ["What is inside", "In a few words"] },
   foryou: { title: "Title", item: ["Situation", null] }, imagine: { title: "Title", text: "One sentence", photo: true }, benefits: { title: "Title", item: ["Benefit", "In a few words"], photos: true },
 };
 
-function BlockCard({ b, page, product, look, known, fresh, first, last, set, move, remove }: { b: Block; page: LandingPage; product: Product; look: Look; known: { reviews: number; delivery: boolean }; /** The section as STORAVID would write it from the product. */ fresh?: Block; first: boolean; last: boolean; set: (patch: Partial<Block>) => void; move: (by: -1 | 1) => void; remove: () => void }) {
+function BlockCard({ b, page, product, look, known, choices, fresh, first, last, set, move, remove }: { /** The names of the product's versions, for the large choice. */ choices: string[]; b: Block; page: LandingPage; product: Product; look: Look; known: { reviews: number; delivery: boolean }; /** The section as STORAVID would write it from the product. */ fresh?: Block; first: boolean; last: boolean; set: (patch: Partial<Block>) => void; move: (by: -1 | 1) => void; remove: () => void }) {
   const tr = useT();
-  const kind = BLOCKS.find((k) => k.type === b.type)!, words = WORDS[b.type], items = b.items ?? [], pairs = b.type === "compare", own = wordsOf(page.language, page.voice);
+  const kind = BLOCKS.find((k) => k.type === b.type)!, words = WORDS[b.type], items = b.type === "choice" ? choices.map((c) => b.items?.find((i) => i.title === c) ?? { title: c, text: "" }) : b.items ?? [], pairs = b.type === "compare", named = b.type === "choice", own = wordsOf(page.language, page.voice, product.name);
   const setItem = (i: number, patch: Partial<BlockItem>) => set({ items: items.map((x, n) => (n === i ? { ...x, ...patch } : x)) });
-  const usual: Partial<Record<BlockType, string>> = { show: own.show, reviews: own.reviews, offers: own.howMany, form: own.where, more: own.more, steps: own.steps, foryou: own.forYou, imagine: own.imagine, benefits: own.benefits };
+  const usual: Partial<Record<BlockType, string>> = { show: own.show, reviews: own.reviews, offers: own.howMany, form: own.where, more: own.more, steps: own.steps, foryou: own.forYou, imagine: own.imagine, benefits: own.benefits, box: own.inParcel };
   const [sure, setSure] = React.useState(false);
   const again = () => { setSure(false); if (fresh) set(rewritten(b, fresh)); };
   const name = tr(kind.label), empty = isEmpty(b, known);
@@ -80,19 +82,21 @@ function BlockCard({ b, page, product, look, known, fresh, first, last, set, mov
           {words.text && <div><Label htmlFor={`${b.id}-x`}>{tr(words.text)}</Label><Input id={`${b.id}-x`} maxLength={130} value={b.text ?? ""} onChange={(e) => set({ text: e.target.value })} /></div>}
           {words.button && <div><Label htmlFor={`${b.id}-b`}>{tr(words.button)}</Label><Input id={`${b.id}-b`} maxLength={30} value={b.button ?? ""} placeholder={b.type === "hero" ? own.order : own.want} onChange={(e) => set({ button: e.target.value })} /></div>}
           {words.photo && <Photos product={product} look={look} pageId={page.id} value={b.photo} label={tr("Photo")} onChange={(photo) => set({ photo })} />}
-          {b.type === "show" && <PlacePoints items={items} src={pictureOf(b.photo || product.images[0]?.id, look)} onChange={(next) => set({ items: next })} />}
+          {b.type === "show" && <VideoField b={b} pageId={page.id} set={set} />}
+          {b.type === "show" && !b.video && <PlacePoints items={items} src={pictureOf(b.photo || product.images[0]?.id, look)} onChange={(next) => set({ items: next })} />}
           {b.type === "offers" && page.storeId && <Link href={`/stores/${page.storeId}/offers/${product.id}`} className="inline-flex min-h-11 items-center text-sm underline underline-offset-4">{tr("Price, variants and offers come from the shop: change them there")}</Link>}
           {b.type === "more" && <p className="text-sm text-muted">{tr("The delivery answer comes from the shop’s settings by itself.")}</p>}
-          {words.item && items.map((x, i) => (
+          {named && !choices.length && <p className="text-sm text-muted">{tr("This product has only one version. Add variants to use this section.")}</p>}
+          {words.item && !(b.type === "show" && b.video) && items.map((x, i) => (
             <fieldset key={i} className="space-y-2 rounded-field border border-line p-3">
-              <legend className="px-1 text-xs text-muted">{pairs ? tr(i % 2 ? "Solution {n}" : "Problem {n}", { n: Math.floor(i / 2) + 1 }) : `${tr(words.item![0])} ${i + 1}`}</legend>
-              {!pairs && <Input aria-label={`${tr(words.item![0])} ${i + 1}`} placeholder={tr(words.item![0])} maxLength={b.type === "show" ? 24 : 90} value={x.title} onChange={(e) => setItem(i, { title: e.target.value })} />}
-              {words.item![1] && (b.type === "more" ? <Textarea aria-label={`${tr(words.item![1])} ${i + 1}`} placeholder={tr(words.item![1])} maxLength={600} value={x.text} className="min-h-16" onChange={(e) => setItem(i, { text: e.target.value })} /> : <Input aria-label={`${tr(words.item![1])} ${i + 1}`} placeholder={tr(words.item![1])} maxLength={b.type === "show" ? 40 : 70} value={x.text} onChange={(e) => setItem(i, { text: e.target.value })} />)}
+              <legend className="px-1 text-xs text-muted">{named ? x.title : pairs ? tr(i % 2 ? "Solution {n}" : "Problem {n}", { n: Math.floor(i / 2) + 1 }) : `${tr(words.item![0])} ${i + 1}`}</legend>
+              {!pairs && !named && <Input aria-label={`${tr(words.item![0])} ${i + 1}`} placeholder={tr(words.item![0])} maxLength={b.type === "show" ? 24 : 90} value={x.title} onChange={(e) => setItem(i, { title: e.target.value })} />}
+              {words.item![1] && (b.type === "more" ? <Textarea aria-label={`${tr(words.item![1])} ${i + 1}`} placeholder={tr(words.item![1])} maxLength={600} value={x.text} className="min-h-16" onChange={(e) => setItem(i, { text: e.target.value })} /> : <Input aria-label={`${tr(words.item![1])} ${named ? x.title : i + 1}`} placeholder={tr(words.item![1])} maxLength={b.type === "show" ? 40 : 70} value={x.text} onChange={(e) => setItem(i, { text: e.target.value })} />)}
               {words.photos && <Photos product={product} look={look} pageId={page.id} library={pairs && i % 2 === 0} value={x.photo} label={`${tr("Photo")} ${i + 1}`} onChange={(photo) => setItem(i, { photo })} />}
-              {(!pairs || (i % 2 === 1 && items.length > 2)) && <Button type="button" size="sm" variant="ghost" aria-label={`${tr("Remove")} ${i + 1}`} onClick={() => set({ items: items.filter((_, n) => (pairs ? n !== i && n !== i - 1 : n !== i)) })}><Trash2 /> {pairs ? tr("Remove this pair") : tr("Remove")}</Button>}
+              {!named && (!pairs || (i % 2 === 1 && items.length > 2)) && <Button type="button" size="sm" variant="ghost" aria-label={`${tr("Remove")} ${i + 1}`} onClick={() => set({ items: items.filter((_, n) => (pairs ? n !== i && n !== i - 1 : n !== i)) })}><Trash2 /> {pairs ? tr("Remove this pair") : tr("Remove")}</Button>}
             </fieldset>
           ))}
-          {words.item && items.length < (kind.items ?? 6) && <Button type="button" size="sm" variant="outline" onClick={() => set({ items: [...items, ...(pairs ? [{ title: "", text: "" }, { title: "", text: "" }] : [{ title: "", text: "" }])] })}><Plus /> {pairs ? tr("Add a pair") : tr("Add")}</Button>}
+          {words.item && !named && items.length < (kind.items ?? 6) && <Button type="button" size="sm" variant="outline" onClick={() => set({ items: [...items, ...(pairs ? [{ title: "", text: "" }, { title: "", text: "" }] : [{ title: "", text: "" }])] })}><Plus /> {pairs ? tr("Add a pair") : tr("Add")}</Button>}
         </div>
       </details>
       <ConfirmDialog open={sure} title={tr("Replace your words?")} description={tr("This section contains words you wrote. Writing it again from the product removes them.")} confirmLabel="Replace" onConfirm={again} onCancel={() => setSure(false)} />
@@ -107,7 +111,7 @@ function BlockCard({ b, page, product, look, known, fresh, first, last, set, mov
   );
 }
 
-const OPENED: Record<string, string> = { hero: "First button", compare: "After problem and solution", show: "After the demonstration", bar: "Order bar" };
+const OPENED: Record<string, string> = { hero: "First button", compare: "After problem and solution", choice: "After the choice", show: "After the demonstration", bar: "Order bar" };
 function Reading({ pageId }: { pageId: string }) {
   const tr = useT();
   const [events, setEvents] = React.useState<PageEvent[]>([]);
@@ -150,7 +154,7 @@ export function LandingEditor({ page, state, dirty, change }: { page: LandingPag
   const known = { reviews: shown.length, delivery: !!shop?.deliveryNote };
   const pictures = new Set(blocks.filter((b) => !b.hidden).flatMap((b) => [b.photo, ...(b.items ?? []).map((i) => i.photo)]).filter(Boolean)).size;
   const advice = clarity(blocks, { guarantees: promises(guarantee, wordsOf(page.language, page.voice)).length, photos: pictures, screens: length.screens, delivery: known.delivery }, page.language);
-  const fresh = routineFrom(product, page.language, undefined, page.voice);
+  const choices = choiceOf(seen.product.variants ?? [])?.values ?? [], model = page.template || "routine", fresh = blocksFor(model, product, page.language, page.voice, choices);
   const heavy = length.screens > 5 ? heaviest(length.parts) : undefined, voice = page.voice ?? {};
   return (
     <>
@@ -165,13 +169,14 @@ export function LandingEditor({ page, state, dirty, change }: { page: LandingPag
           <Card className="grid gap-4 p-5 sm:grid-cols-2">
             <div><Label htmlFor="l-store">{tr("Store")}</Label><Select id="l-store" value={page.storeId ?? ""} onChange={(e) => { setPromised(null); change({ storeId: e.target.value || null }); }}><option value="">{tr("Choose a store")}</option>{state.stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></div>
             <div><Label htmlFor="l-slug">{tr("Page address (after /p/)")}</Label><Input id="l-slug" maxLength={80} value={page.slug} onChange={(e) => change({ slug: e.target.value.toLowerCase().replace(/\s+/g, "-") })} />{page.status === "published" && <p className="mt-1 text-xs text-muted">{tr("Changing it breaks links you already shared.")}</p>}</div>
+            <div><Label htmlFor="l-model">{tr("Page model")}</Label><Select id="l-model" value={model} onChange={(e) => { const next = e.target.value as Model; change({ template: next, blocks: changeModel(blocks, blocksFor(next, product, page.language, page.voice, choices)) }); }}>{MODELS.map((m) => <option key={m.id} value={m.id}>{tr(m.label)}</option>)}</Select><p className="mt-1 text-xs text-muted">{tr("Your words stay. A section the model does not use is hidden.")}</p></div>
             <div><Label htmlFor="l-style">{tr("Style")}</Label><Select id="l-style" value={page.style} onChange={(e) => change({ style: e.target.value as ThemeId })}>{readyThemes.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select></div>
             <div><Label htmlFor="l-language">{tr("Page language")}</Label><Select id="l-language" value={page.language} onChange={(e) => change({ language: e.target.value as PageLanguage })}>{PAGE_LANGUAGES.map((l) => <option key={l.id} value={l.id}>{tr(l.label)}</option>)}</Select></div>
             {page.language === "fr" && <div><Label htmlFor="l-you">{tr("You speak to the buyer with")}</Label><Select id="l-you" value={voice.tu ? "tu" : "vous"} onChange={(e) => change({ voice: { ...voice, tu: e.target.value === "tu" } })}><option value="vous">{tr("“vous”")}</option><option value="tu">{tr("“tu”")}</option></Select></div>}
             <div><Label htmlFor="l-me">{tr("You say")}</Label><Select id="l-me" value={voice.we ? "we" : "i"} onChange={(e) => change({ voice: { ...voice, we: e.target.value === "we" } })}><option value="i">{tr("“I”")}</option><option value="we">{tr("“we”")}</option></Select></div>
           </Card>
           <ColorsCard page={page} state={state} change={change} />
-          <ul className="space-y-3">{blocks.map((b, i) => <BlockCard key={b.id} b={b} page={page} product={product} look={look} known={known} fresh={fresh.find((f) => f.type === b.type)} first={i === 0} last={i === blocks.length - 1} set={(patch) => setBlocks(blocks.map((x) => (x.id === b.id ? { ...x, ...patch } : x)))} move={(by) => { const next = [...blocks]; [next[i], next[i + by]] = [next[i + by], next[i]]; setBlocks(next); }} remove={() => setBlocks(blocks.filter((x) => x.id !== b.id))} />)}</ul>
+          <ul className="space-y-3">{blocks.map((b, i) => <BlockCard key={b.id} b={b} page={page} product={product} look={look} known={known} choices={choices} fresh={fresh.find((f) => f.type === b.type)} first={i === 0} last={i === blocks.length - 1} set={(patch) => setBlocks(blocks.map((x) => (x.id === b.id ? { ...x, ...patch } : x)))} move={(by) => { const next = [...blocks]; [next[i], next[i + by]] = [next[i + by], next[i]]; setBlocks(next); }} remove={() => setBlocks(blocks.filter((x) => x.id !== b.id))} />)}</ul>
           {rest.length > 0 && <Card className="flex flex-col gap-3 p-4 sm:flex-row"><Select aria-label={tr("Section to add")} value={rest.some((k) => k.type === adding) ? adding : rest[0].type} onChange={(e) => setAdding(e.target.value)}>{rest.map((k) => <option key={k.type} value={k.type}>{tr(k.label)}</option>)}</Select><Button type="button" onClick={() => { const made = newBlock((rest.find((k) => k.type === adding) ?? rest[0]).type), at = blocks.findIndex((b) => b.type === "offers"); setBlocks(at < 0 ? [...blocks, made] : [...blocks.slice(0, at), made, ...blocks.slice(at)]); setAdding(""); }}><Plus /> {tr("Add a section")}</Button></Card>}
           {page.storeId && shop && <GuaranteeCard storeId={page.storeId} value={guarantee} onSaved={setPromised} />}
           <ReviewsCard productId={product.id} onChange={setReviews} />

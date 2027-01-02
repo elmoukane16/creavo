@@ -44,7 +44,7 @@ export function PlayButton({ playing, onChange, language }: { playing: boolean; 
 export const meltClass = (fade: Fade | undefined, wide = false) => (fade === "all" ? "t-melt-all" : fade === "band" && !wide ? "t-melt-band" : "");
 
 /** The product's photos: edge to edge on a phone, melting into the page when their own edge allows it, in a soft frame otherwise. */
-export function Gallery({ photos, name, language, show, className }: { photos: { l: string; fade?: Fade }[]; name: string; language: PageLanguage; /** Photo of the chosen variant. */ show?: number | null; className?: string }) {
+export function Gallery({ photos, name, language, show, thumbs, className }: { photos: { s?: string; l: string; fade?: Fade }[]; name: string; language: PageLanguage; /** Photo of the chosen variant. */ show?: number | null; /** Small photos below, in place of the dots. */ thumbs?: boolean; className?: string }) {
   const t = themeLabels[language];
   const { ref, at, onScroll, go } = useStrip(photos.length);
   const box = React.useRef<HTMLDialogElement>(null);
@@ -64,7 +64,10 @@ export function Gallery({ photos, name, language, show, className }: { photos: {
           </li>
         ))}
       </ul>
-      <div className="absolute inset-x-0 bottom-5 flex justify-center"><Dots count={photos.length} at={at} onGo={go} label={t.photo} /></div>
+      {thumbs && photos.length > 1 ? <ul className="flex gap-2.5 px-4 pt-3 @3xl:px-0">{photos.slice(0, photos.length > 5 ? 4 : 5).map((p, i) => <li key={p.l}><button type="button" aria-label={t.photo(i + 1, photos.length)} aria-current={at === i || undefined} onClick={() => go(i)} className={cn("block size-14 overflow-hidden rounded-xl border-2 @3xl:size-18", at === i ? "border-[var(--t-chosen-line)]" : "border-transparent")}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={mediaUrl(p.s ?? p.l)} alt="" width={72} height={72} loading="lazy" className="size-full object-cover" /></button></li>)}{photos.length > 5 && <li><button type="button" aria-label={t.photo(5, photos.length)} onClick={() => go(4)} className="t-card grid size-14 place-items-center !rounded-xl font-semibold @3xl:size-18">+{photos.length - 4}</button></li>}</ul>
+      : <div className="absolute inset-x-0 bottom-5 flex justify-center"><Dots count={photos.length} at={at} onGo={go} label={t.photo} /></div>}
       <dialog ref={box} aria-label={name} className="m-0 h-dvh max-h-none w-screen max-w-none bg-white p-0">
         <div className="h-full overflow-auto">
           {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { Check, Star } from "lucide-react";
-import { isEmpty, filled, pairsOf, type Block, type PublicLanding } from "@/lib/landing/blocks";
+import { choiceOf, isEmpty, filled, pairsOf, type Block, type PublicLanding } from "@/lib/landing/blocks";
 import { paletteStyle } from "@/lib/landing/palette";
 import { promises, wordsOf } from "@/lib/landing/words";
 import { whatsappLink } from "@/lib/crm/summary";
@@ -16,6 +16,8 @@ import { BarText, QuantityPicker, usePieces, VariantPicker } from "../shared/pie
 import { Dots, useStrip } from "../shared/strip";
 import { useOrder } from "../shared/use-order";
 import { Panel } from "./panel";
+import { Choice } from "./choice";
+import { Clip } from "./clip";
 import { pictureOf } from "./picture";
 import { NumberList, Numbers, SidePoints, sideBySide } from "./points";
 import { Standing } from "./standing";
@@ -28,7 +30,7 @@ const note = (page: string, kind: "left" | "opened", key: string) => { try { voi
 /** The seller talking to one buyer: their problem, the answer, the proof, the doubts, then the order. Every button opens the form at once. */
 export function Landing({ page, token = "", preview }: { page: PublicLanding; token?: string; preview?: boolean }) {
   const { shop, product, photos, palette, reviews } = page;
-  const w = React.useMemo(() => wordsOf(page.language, page.voice), [page.language, page.voice]);
+  const w = React.useMemo(() => wordsOf(page.language, page.voice, product.name), [page.language, page.voice, product.name]);
   const basics = React.useMemo(() => ({ slug: shop.slug, currency: shop.currency, language: page.language, country: shop.country }), [shop, page.language]);
   const place = React.useMemo(() => ({ shop: shop.slug, page: page.slug }), [shop.slug, page.slug]);
   const p = usePieces(basics, product, place);
@@ -68,8 +70,11 @@ export function Landing({ page, token = "", preview }: { page: PublicLanding; to
   const byColor = p.variant?.color ? palette.byColor?.[p.variant.color] : undefined;
   const own = palette.source === "theme" ? {} : paletteStyle(byColor ?? palette.tokens), coloured = Object.keys(own).length > 0;
   const ids = Object.keys(photos);
-  const main = (byColor && p.variant?.photo != null && product.photos?.[p.variant.photo] ? ids.find((id) => photos[id].l === product.photos![p.variant!.photo!].l) : undefined) ?? (hero?.photo && photos[hero.photo] ? hero.photo : ids[0]);
-  const first = photos[main], theme = themeOf(page.style);
+  const choice = page.blocks.some((b) => b.type === "choice" && !b.hidden) ? choiceOf(p.variants) : null;
+  /** The product photo behind a variant, by its place in the list. */
+  const idOf = (n: number | null | undefined) => (n == null ? undefined : ids.find((id) => photos[id].l === product.photos?.[n]?.l));
+  const main = (!choice && byColor && p.variant?.photo != null && product.photos?.[p.variant.photo] ? ids.find((id) => photos[id].l === product.photos![p.variant!.photo!].l) : undefined) ?? (hero?.photo && photos[hero.photo] ? hero.photo : ids[0]);
+  const first = photos[main], theme = themeOf(page.style), dots = theme?.look.dots;
   // With the theme's colours, the top of the page takes the colour around the photo instead, so the photo has no visible border.
   const tint = !coloured && first?.fade && theme && !page.cutouts[main] ? safeTint(first.edge, theme) : undefined;
   /** Drawn as part of the page, not as a component of its own: it must not be rebuilt each time something changes. */
@@ -77,13 +82,13 @@ export function Landing({ page, token = "", preview }: { page: PublicLanding; to
     <div data-order-target className="pt-6 text-center"><a href="#order" role="button" onClick={(e) => openFrom(from, e)} className="t-btn min-h-15 w-full text-lg">{text || w.want}</a><p className="mt-2.5">{money(p.price)}, {w.pay}</p></div>
   );
   /** Cut out and standing on its own shadow, or the whole photo in a soft frame. Never half of each. */
-  const shown = (id: string, eager = false) => {
+  const shown = (id: string, eager = false, soft = !coloured) => {
     if (page.cutouts[id]) return <Standing cut={page.cutouts[id]} alt={product.name} eager={eager} />;
-    const melt = photos[id]?.fade && !coloured;
+    const melt = photos[id]?.fade && soft;
     /* eslint-disable-next-line @next/next/no-img-element */
-    return <div className={cn("relative h-full", !melt && "px-4")}><img src={pic(id)} alt={product.name} width={1080} height={1080} {...(eager ? { fetchPriority: "high" as const } : { loading: "lazy" as const })} className={cn("size-full object-cover", melt ? "t-melt-band" : "rounded-3xl")} /></div>;
+    return <div className={cn("h-full", !melt && "grid grid-rows-[minmax(0,1fr)] place-items-center px-4")}><img src={pic(id)} alt={product.name} width={1080} height={1080} {...(eager ? { fetchPriority: "high" as const } : { loading: "lazy" as const })} className={melt ? "t-melt-band size-full object-cover" : "h-auto max-h-full w-auto max-w-full rounded-3xl"} /></div>;
   };
-  const offer = <><VariantPicker p={p} /><QuantityPicker p={p} /></>;
+  const offer = <><VariantPicker p={p} dots={dots} /><QuantityPicker p={p} /></>;
   const quote = order.quote;
   /** In the panel the button stays at the bottom, above the keyboard, whatever field is being filled. */
   const form = (pinned: boolean) => (
@@ -131,17 +136,23 @@ export function Landing({ page, token = "", preview }: { page: PublicLanding; to
       return (
         <section className={wrap}>
           <h2 className={heading}>{b.title || w.show}</h2>{b.text && <p className="mt-2 text-pretty">{b.text}</p>}
-          {sideBySide(cut, points) ? <SidePoints cut={cut} points={points} alt={product.name} /> : ref && <>
+          {b.video ? <div className="mt-4"><Clip video={b.video} picture={pic(b.photo)} seconds={b.seconds} label={w.watch} name={`${w.watch}, ${product.name}`} /></div> : sideBySide(cut, points) ? <SidePoints cut={cut} points={points} alt={product.name} /> : ref && <>
             {/* The whole photo at its own shape, so each number stays on its spot. */}
-            <div className="relative mx-auto mt-4 w-full max-w-72">{cut ? <div style={{ aspectRatio: cut.ratio }}><Standing cut={cut} alt={product.name}><Numbers points={points} /></Standing></div>
+            <div className="relative mx-auto mt-4 w-full max-w-72">{cut ? <div style={{ aspectRatio: cut.ratio }}><Standing cut={cut} alt={product.name}><Numbers points={points} box={cut.box} /></Standing></div>
               /* eslint-disable-next-line @next/next/no-img-element */
               : <><img src={pic(ref)} alt={product.name} loading="lazy" className="block w-full rounded-3xl" /><Numbers points={points} /></>}</div><NumberList points={points} /></>}
           {big("show", b.button)}
         </section>
       );
     },
+    choice: (b) => { if (!choice) return null; const label = product.labels?.[choice.axis] || p.t.option[choice.axis], id = idOf(p.variant?.photo) ?? main; return (
+      <section className={wrap}><h2 className={heading}>{b.title || w.yours(label)}</h2>{b.text && <p className="mt-2">{b.text}</p>}
+        <Choice p={p} axis={choice.axis} name={label} words={(v) => b.items?.find((i) => i.title === v)?.text.trim() ?? ""} photoOf={(n, size) => pic(idOf(n), size)} shown={id && shown(id)} />
+        {big("choice", b.button)}</section>); },
+    box: (b) => { const src = pic(b.photo); return <section className={wrap}><h2 className={heading}>{b.title || w.inParcel}</h2>{/* eslint-disable-next-line @next/next/no-img-element */}
+      {src && <img src={src} alt="" loading="lazy" className="mt-4 aspect-[16/11] w-full rounded-3xl object-cover" />}<ul className="mt-4 space-y-3.5">{filled(b).map((i, n) => <li key={n} className="flex items-start gap-3.5"><span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/80"><Check className="size-5" strokeWidth={3} /></span><p className={cn("leading-snug", !i.text && "self-center")}><strong className="block font-semibold">{i.title}</strong>{i.text}</p></li>)}</ul></section>; },
     reviews: (b) => <Spoken title={b.title || w.reviews} page={page} />,
-    offers: (b) => !p.soldOut && <section className={wrap}><h2 className={heading}>{b.title || w.howMany}</h2><div className="-mt-1">{offer}</div></section>,
+    offers: (b) => !p.soldOut && <section className={wrap}><h2 className={heading}>{b.title || w.howMany}</h2><div className="-mt-1">{choice ? <><VariantPicker p={p} dots={dots} skip={choice.axis} /><QuantityPicker p={p} /></> : offer}</div></section>,
     form: (b) => {
       const list = promises(shop.guarantee, w);
       return (
@@ -179,7 +190,7 @@ export function Landing({ page, token = "", preview }: { page: PublicLanding; to
       <Panel open={open && !order.placed} onClose={() => setOpen(false)} label={w.panel} close={w.close}>
         <div className="mb-3 flex items-center gap-3 pr-12">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {main && <img src={pic(p.variant?.photo != null ? ids.find((id) => photos[id].l === product.photos?.[p.variant!.photo!]?.l) ?? main : main, "s")} alt="" width={60} height={60} className="size-15 shrink-0 rounded-2xl object-cover" />}
+          {main && <img src={pic(idOf(p.variant?.photo) ?? main, "s")} alt="" width={60} height={60} className="size-15 shrink-0 rounded-2xl object-cover" />}
           <p className="min-w-0 flex-1 leading-tight"><strong className="block font-semibold">{p.count} {p.count > 1 ? p.names.many : p.names.one}</strong>{p.variant && <span className="block">{[p.variant.color, p.variant.size, p.variant.model].filter(Boolean).join(" / ")}</span>}<span className="whitespace-nowrap">{p.total === null ? "…" : money(p.total)}</span></p>
           <button type="button" aria-expanded={changing} onClick={() => setChanging(!changing)} className="t-link min-h-11 shrink-0 font-medium">{changing ? w.done : w.change}</button>
         </div>

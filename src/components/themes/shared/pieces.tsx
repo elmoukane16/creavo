@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { Banknote, Phone, Truck } from "lucide-react";
-import { choose, dotOf, firstChoice, linesOf, optionsOf, variantOf, type Choice } from "@/lib/shop/choices";
+import { choose, dotOf, firstChoice, linesOf, optionsOf, variantOf, type Axis, type Choice } from "@/lib/shop/choices";
 import { themeLabels } from "@/lib/shop/labels-theme";
 import { mediaUrl } from "@/lib/shop/links";
 import type { PublicShop, ShopProduct } from "@/lib/shop/types";
@@ -46,14 +46,22 @@ export function usePieces(shop: ShopBasics, product: ShopProduct, place: Place) 
 export type Pieces = ReturnType<typeof usePieces>;
 
 /** One option of one piece. Always buttons with their name, never a list that opens. */
-function Options({ p, at, compact }: { p: Pieces; at: number | "all"; compact?: boolean }) {
+function Options({ p, at, compact, dots, skip }: { p: Pieces; at: number | "all"; compact?: boolean; /** Colours as dots even when they have photos. */ dots?: boolean; /** Already chosen higher on the page. */ skip?: Axis }) {
   const current = p.pieces[at === "all" ? 0 : at];
   const name = React.useId();
   const photos = p.product.photos ?? [];
   return (
     <>
-      {optionsOf(p.variants, current).map(({ axis, values }) => {
+      {optionsOf(p.variants, current).filter((o) => o.axis !== skip).map(({ axis, values }) => {
         const title = p.product.labels?.[axis] || p.t.option[axis];
+        // A dot alone when every colour is known by its name; the chosen name is always written above.
+        const plain = axis === "color" && (compact || dots) && values.length > 1 && values.every((v) => dotOf(v.value));
+        if (plain) return (
+          <fieldset key={axis} className={compact ? "" : "mt-5"}>
+            <legend className={cn("text-sm", compact ? "sr-only" : "mb-2")}>{title}{p.shop.language === "fr" ? "\u00a0" : ""}: <strong className="font-semibold">{current[axis]}</strong></legend>
+            <div className="-ml-1 flex flex-wrap gap-1.5">{values.map((v) => <label key={v.value} title={v.value} className="t-dot" data-off={v.state !== "ok" || undefined}><input type="radio" name={`${name}-${axis}`} value={v.value} aria-label={v.state === "ok" ? v.value : `${v.value}, ${v.state === "soldOut" ? p.t.soldOut : p.t.notMade}`} checked={current[axis] === v.value} disabled={v.state !== "ok"} onChange={() => p.pick(at, axis, v.value)} /><i style={{ background: dotOf(v.value) }} /></label>)}</div>
+          </fieldset>
+        );
         const withPhotos = !compact && values.length > 1 && values.every((v) => v.photo !== null) && new Set(values.map((v) => v.photo)).size > 1;
         const withPrices = !compact && values.some((v) => v.price !== null);
         return (
@@ -65,7 +73,7 @@ function Options({ p, at, compact }: { p: Pieces; at: number | "all"; compact?: 
                 const reason = v.state === "soldOut" ? p.t.soldOut : p.t.notMade;
                 const dot = axis === "color" && !withPhotos ? dotOf(v.value) : undefined;
                 return (
-                  <label key={v.value} className={cn("t-choice", withPhotos || withPrices ? "flex-col rounded-2xl px-2 py-2" : "gap-2 rounded-full px-5", compact && "px-4 text-sm")}>
+                  <label key={v.value} className={cn("t-choice", withPhotos || withPrices ? "flex-col rounded-2xl px-2 py-2" : "t-pill gap-2 rounded-full px-5", compact && "px-4 text-sm")}>
                     <input type="radio" name={`${name}-${axis}`} value={v.value} checked={current[axis] === v.value} disabled={off} onChange={() => p.pick(at, axis, v.value)} />
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     {withPhotos && <img src={mediaUrl(photos[v.photo!]?.s ?? "")} alt="" width={96} height={96} className={cn("mb-1.5 aspect-square w-full rounded-xl object-cover", off && "opacity-50")} />}
@@ -83,9 +91,9 @@ function Options({ p, at, compact }: { p: Pieces; at: number | "all"; compact?: 
   );
 }
 
-export function VariantPicker({ p }: { p: Pieces }) {
+export function VariantPicker({ p, dots, skip }: { p: Pieces; dots?: boolean; skip?: Axis }) {
   if (!p.variants.length) return null;
-  return <Options p={p} at="all" />;
+  return <Options p={p} at="all" dots={dots} skip={skip} />;
 }
 
 /** 1, 2, 3… with what each costs. Without an offer, a simple count. */
@@ -99,7 +107,7 @@ export function QuantityPicker({ p, title }: { p: Pieces; title?: string }) {
       {offers.length > 0 ? (
         <fieldset>
           <legend className={title ? "mb-5 text-xl font-semibold tracking-tight" : "mb-4 text-sm"}>{heading}</legend>
-          <div className="grid grid-cols-3 gap-2.5">
+          <div className={cn("grid gap-2.5", offers.length === 1 ? "grid-cols-2" : "grid-cols-3")}>
             {[1, ...offers.map((o) => o.quantity)].map((n) => {
               const o = p.known(n);
               return (
@@ -122,7 +130,7 @@ export function QuantityPicker({ p, title }: { p: Pieces; title?: string }) {
           <button type="button" aria-expanded={p.split} onClick={() => p.setSplit(!p.split)} className="t-link min-h-11 text-sm font-medium">{p.split ? t.same : t.each}</button>
           {p.split && (
             <ul className="t-card mt-1 divide-y divide-[var(--line)] px-4">
-              {p.pieces.map((c, i) => <li key={i} className="space-y-2 py-3"><p className="text-sm">{t.nth(i + 1, names.one)}{shop.language === "fr" ? "\u00a0" : ""}: <strong className="font-semibold">{[c.color, c.size, c.model].filter(Boolean).join(" / ")}</strong></p><Options p={p} at={i} compact /></li>)}
+              {p.pieces.map((c, i) => <li key={i} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2.5"><p className="text-sm">{t.nth(i + 1, names.one)}{shop.language === "fr" ? "\u00a0" : ""}: <strong className="font-semibold">{[c.color, c.size, c.model].filter(Boolean).join(" / ")}</strong></p><Options p={p} at={i} compact /></li>)}
             </ul>
           )}
         </div>

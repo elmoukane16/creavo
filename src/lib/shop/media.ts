@@ -3,7 +3,7 @@ import type { Product } from "@/lib/products/types";
 import { browserClient } from "@/lib/supabase/client";
 import { hiddenReason, mediaPlan, type ShopEntry, type ShopMedia } from "./builder";
 import { edgeOf } from "./edge";
-import { STORE_MEDIA } from "./links";
+import { STORE_MEDIA, STORE_VIDEOS } from "./links";
 import { listEntries, saveEntries } from "./repository";
 
 const files = () => browserClient().storage.from(STORE_MEDIA);
@@ -40,9 +40,17 @@ export async function uploadPublic(path: string, blob: Blob): Promise<string> {
   return full;
 }
 
+export async function uploadVideo(path: string, file: File): Promise<string> {
+  const full = `${path}.${file.type === "image/gif" ? "gif" : file.type === "video/webm" ? "webm" : "mp4"}`;
+  const { error } = await browserClient().storage.from(STORE_VIDEOS).upload(full, file, { contentType: file.type, cacheControl: YEAR });
+  if (error) throw new Error("The video could not be uploaded.");
+  return full;
+}
+
 export async function removePublic(paths: string[]) {
-  const own = paths.filter(Boolean);
-  if (own.length) await files().remove(own);
+  const own = paths.filter(Boolean), video = (p: string) => /\.(mp4|webm|gif)$/.test(p), photos = own.filter((p) => !video(p)), videos = own.filter(video);
+  if (photos.length) await files().remove(photos);
+  if (videos.length) await browserClient().storage.from(STORE_VIDEOS).remove(videos);
 }
 
 export const mediaPaths = (media: ShopMedia[]) => media.flatMap((m) => [m.s, m.l]);
