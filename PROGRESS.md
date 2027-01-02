@@ -8,7 +8,9 @@ Exception : un bug grave en ligne. Prévenir, ne pas publier seul.
 - Où : branche `lot-1`, dossier `C:\Users\elmou\Claude Code\CREAVO frontend foundation\.claude\worktrees\product-launch`. Tout est enregistré en local, rien n'est publié. En ligne : `main` à `823677f`.
 - Fait : Google Sheets est terminé, et ses écrans sont validés par le propriétaire le 2027-01-02.
 - Thèmes, étape 1 (Pousse, landing Routine, bouton Générer) : **validée par le propriétaire le 2027-01-02**, puis 8 corrections faites (détourage et ombre, points à côté du produit, phrases parlées, questions repliées, « Landing pages » partout, même voix après la commande, accueil ordinateur).
-- Étape 2 (Pêche avec la landing Choix, Bazar avec la landing Démonstration) : construite et testée en local, **en attente de la validation du propriétaire**. Suite, après son OK seulement : étape 3 du brief. Brief : `D:\storavid-captures\storavid-lot-1\storavid-prompt-themes.md` (le relire, il change). Ne rien publier sans « PUBLIE LE LOT ».
+- Étape 2 (Pêche, Bazar, landings Choix et Démonstration) : **validée par le propriétaire le 2027-01-02**, puis 4 corrections et ses 3 vraies photos.
+- Étape 3 (test de 3 boutiques et préparation du lancement) : faite en local, **en attente de la validation du propriétaire**. Suite, après son OK : rien avant « PUBLIE LE LOT », puis la liste « À faire au lancement du lot » ci-dessous. Le lot 2 du brief attend aussi son accord.
+- Les vraies photos du propriétaire (`D:\storavid-captures\photos-test`) servent au test local seulement : jamais dans Git, ni dans la bibliothèque, ni en ligne.
 - Clé Google : `D:\storavid-secrets\google.json`. Ne jamais l'afficher, ne jamais la mettre dans Git.
 - Sheets d'essai : TEST STORAVID 1 et 2. Chaque essai crée un nouvel onglet ; le propriétaire peut les supprimer.
 - Construire pour les essais : `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54399 NEXT_PUBLIC_SUPABASE_ANON_KEY=local-anon-key next build`. Un seul essai réel à la fois (limite de Google).
@@ -43,9 +45,12 @@ Exception : un bug grave en ligne. Prévenir, ne pas publier seul.
   - Longueur à 390 px, sans avis : Routine 4,6 écrans, Choix 4,2, Démonstration 4,5. Produits orange et blanc testés.
   - Vidéos : 10 Mo et 90 secondes au plus, dossier public `store-videos` créé par la migration 0018 (pas encore en ligne). La vidéo se charge seulement quand le client appuie.
   - Essais : `tests/edge/pousse.mjs` d'abord, puis `tests/edge/themes.mjs`, sur `tests/support/dev.mjs --built --no-owner`, avec le dossier d'images de `scripts/theme-art.mjs`.
-  - [ ] Validation du propriétaire (captures de l'étape 2 dans A-ENVOYER)
+  - [x] Validation du propriétaire le 2027-01-02
+  - [x] Étape 3 : Côte d'Ivoire (Pousse, XOF), Cameroun (Bazar, XAF), Maroc (Pêche, MAD) : 42 sur 42, avec le vrai Google Sheet TEST STORAVID 1 (`tests/real/three-shops.mjs`)
+  - [x] Pays changé, vendeurs séparés, sans clé IA, 4 corrections : 16 sur 16 (`tests/edge/guards.mjs`) ; boutique sans thème identique à la version en ligne : 7 sur 7 (`tests/edge/old-shop.mjs`)
+  - [x] Vraies photos : `tests/edge/photos.mjs <dossier>` ; lecture de la scène dans `src/lib/landing/scene.ts`
+  - [x] 0017 et 0018 essayés avec données et retour en arrière : 11 sur 11 (`scripts/rehearse-launch.mjs`, fichiers dans `supabase/rollback/`). Limite : la base de départ est refaite avec les fichiers 0001 à 0016 et les 4 produits de la copie du 1er janvier, pas une copie complète de la base en ligne.
   - [ ] Étape 2 : Pêche + Choix, Bazar + Démonstration
-  - [ ] Étape 3 : trois boutiques (Côte d'Ivoire, Cameroun, Maroc), avec Google Sheet
   - Essais : `tests/offers.test.ts`, `themes.test.ts`, `palette.test.ts`, `landing-writer.test.ts`, et le parcours dans Edge : `node tests/support/dev.mjs --built` puis `node tests/edge/pousse.mjs <dossier>` (images d'essai : `node scripts/theme-art.mjs <dossier>`)
   - IA : essayée seulement avec des réponses simulées. Clés et limites : `docs/landing-ai.md`
   - Pas fait : langue arabe et darija ; vidéo ou GIF (avec Démonstration) ; photo jointe par le client à son avis ; couleur automatique sur les pages produit de la boutique ; fiche d'essai sur un vrai iPhone
@@ -88,12 +93,15 @@ Pas essayé : un vrai iPhone ; Ad Source dans le panier d'une boutique (`/s/...`
 - IA : Gemini par défaut, 8 pages par vendeur et par jour, un échec ne compte pas. Un chiffre, une matière ou une promesse absents de la fiche du produit sont retirés.
 
 ## À faire au lancement du lot
-0. Ordre des fichiers de base : `0017_google_sheets.sql`, puis `0018_themes_offers.sql`, avant de publier le site. Rien à changer pour les boutiques existantes.
-   Dans Netlify, pour l'IA et les photos (facultatif) : `GEMINI_API_KEY`, `PEXELS_API_KEY`, `PIXABAY_API_KEY`. Sans elles, « Moi-même » marche.
-1. Base en ligne : lancer `supabase/migrations/0017_google_sheets.sql` (après sauvegarde, avec l'accord du propriétaire). Vérifier que `pg_cron` est actif : il relance les envois toutes les 5 minutes.
-   Ce fichier ajoute : les 4 colonnes de source dans `orders`, les tables de Google Sheets, la file d'envoi, et la boutique dans `public_page`. Le lancer avant de publier le site.
-2. Netlify : ajouter `GOOGLE_SERVICE_ACCOUNT_JSON` (tout le contenu de `google.json`, saisi par le propriétaire, marqué secret).
-3. Annoncer crédits restants et coût, puis publier une seule fois.
+Rien avant « PUBLIE LE LOT ». Dans cet ordre :
+1. Copie de la base en ligne (toutes les tables), gardée dans `D:\storavid-sauvegarde`. Relancer `scripts/rehearse-launch.mjs` avec elle.
+2. Emails : vérifier dans Supabase > Authentication > Emails qu'un service d'envoi (SMTP) est réglé, et relire les modèles. Sans lui, Supabase n'envoie qu'aux adresses de l'équipe, 2 par heure. Aide : `src/lib/supabase/README.md`.
+3. Base en ligne : lancer `0017_google_sheets.sql`, puis `0018_themes_offers.sql`, une seule fois chacun. Vérifier que `pg_cron` est actif.
+4. Produits de Côte d'Ivoire encore en XAF : `select id, name, price, currency from products where target_country ilike '%ivoire%' and currency <> 'XOF';`. Montrer la liste au propriétaire avant toute correction. Aucun dans la copie du 1er janvier.
+5. Netlify, Environment variables : `GOOGLE_SERVICE_ACCOUNT_JSON` (secret, saisi par le propriétaire). Facultatif : `GEMINI_API_KEY`, `PEXELS_API_KEY`, `PIXABAY_API_KEY`. Sans clé, le mode IA est caché et le reste marche.
+6. Annoncer les crédits restants. Coût : 15 crédits Netlify par mise en ligne (lu le 2027-01-02), aperçus gratuits. Publier une seule fois : fusion de `lot-1` dans `main`.
+7. Vérifier en ligne : une boutique existante, une commande d'essai, le Google Sheet, une inscription avec une adresse extérieure à l'équipe.
+Retour en arrière : remettre la version d'avant dans Netlify (Deploys > Publish deploy, 0 crédit à vérifier), puis `supabase/rollback/0018_down.sql`, puis `0017_down.sql` seulement si la base pose problème. Ce qui a été tapé dans les nouveautés est alors perdu, les anciennes données et les commandes restent.
 
 ## Journal
 - 2027-01-01 : étape 1, base de données, connexion à Google et envoi à sens unique.
@@ -103,3 +111,4 @@ Pas essayé : un vrai iPhone ; Ad Source dans le panier d'une boutique (`/s/...`
 - 2027-01-02 : fenêtre qui se rouvrait seule corrigée, langue des statuts par Sheet, onglets sur téléphone, lignes des commandes plus jamais en gras, tous les essais refaits avec le vrai Google.
 - 2027-01-02 : Ad Source. Cause : chaque page de vente gardait la source pour elle seule, et un acheteur parti avant le chargement des scripts la perdait. Corrigé, essayé avec le vrai Google.
 - 2027-01-02 : thèmes, étape 1. Trouvé et corrigé pendant les essais : images du thème et lien d'avis bloqués par la page de connexion, compteurs d'offres et de visites jamais envoyés, total sans l'ajout après un rechargement, échec de l'IA compté comme une page.
+- 2027-01-02 : étape 3. Trouvé et corrigé : les montants tapés (offres, coûts, livraison) gardaient leur chiffre quand la boutique changeait de devise ; les photos de plus de 8 Mo étaient refusées ; la description du site pour Google parlait encore de vidéos IA.

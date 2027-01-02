@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import { Check, Star } from "lucide-react";
-import { choiceOf, isEmpty, filled, pairsOf, type Block, type PublicLanding } from "@/lib/landing/blocks";
+import { parcelPhoto, piecePhotos } from "@/lib/landing/parcel";
+import { choiceOf, isEmpty, filled, pairsOf, type Block, type BlockItem, type PublicLanding } from "@/lib/landing/blocks";
 import { paletteStyle } from "@/lib/landing/palette";
 import { promises, wordsOf } from "@/lib/landing/words";
 import { whatsappLink } from "@/lib/crm/summary";
@@ -12,7 +13,7 @@ import { supabaseKey, supabaseUrl } from "@/lib/supabase/env";
 import { safeTint, themeOf } from "@/lib/themes/registry";
 import { cn } from "@/lib/utils";
 import { AddOn, OrderFields, OrderMessages, ThankYou } from "../shared/order-parts";
-import { BarText, QuantityPicker, usePieces, VariantPicker } from "../shared/pieces";
+import { PieceList, BarText, QuantityPicker, usePieces, VariantPicker } from "../shared/pieces";
 import { Dots, useStrip } from "../shared/strip";
 import { useOrder } from "../shared/use-order";
 import { Panel } from "./panel";
@@ -88,7 +89,7 @@ export function Landing({ page, token = "", preview }: { page: PublicLanding; to
     /* eslint-disable-next-line @next/next/no-img-element */
     return <div className={cn("h-full", !melt && "grid grid-rows-[minmax(0,1fr)] place-items-center px-4")}><img src={pic(id)} alt={product.name} width={1080} height={1080} {...(eager ? { fetchPriority: "high" as const } : { loading: "lazy" as const })} className={melt ? "t-melt-band size-full object-cover" : "h-auto max-h-full w-auto max-w-full rounded-3xl"} /></div>;
   };
-  const offer = <><VariantPicker p={p} dots={dots} /><QuantityPicker p={p} /></>;
+  const offer = <><VariantPicker p={p} dots={dots} /><QuantityPicker p={p} apart={!!choice} /></>;
   const quote = order.quote;
   /** In the panel the button stays at the bottom, above the keyboard, whatever field is being filled. */
   const form = (pinned: boolean) => (
@@ -97,8 +98,8 @@ export function Landing({ page, token = "", preview }: { page: PublicLanding; to
       <AddOn order={order} />
       {quote && <p className={cn("flex items-baseline justify-between gap-4 px-1", !order.current && "opacity-60")}><span className="min-w-0">{quote.delivery === null ? p.t.beforeDelivery : p.t.atDoor}<span className="block text-muted">{w.delivery}{page.language === "fr" ? "\u00a0" : ""}: {quote.delivery === null ? p.t.deliveryAsk : quote.delivery === 0 ? p.t.deliveryFree.toLowerCase() : money(quote.delivery)}</span></span><strong className="whitespace-nowrap text-xl tracking-tight">{money(quote.total)}</strong></p>}
       <OrderMessages order={order} />
-      <div className={cn(pinned && "sticky bottom-0 z-10 bg-[var(--t-paper)] py-2")}><button type="submit" disabled={preview || order.sending || !quote || !order.current} className="t-btn min-h-14 w-full text-lg">{order.sending ? "…" : w.send}</button></div>
-      <p className="text-center">{w.call}</p>
+      <div className={cn(pinned && "sticky z-10 bg-[var(--t-paper)] pt-2 [--edge:max(1rem,env(safe-area-inset-bottom),var(--badge-space))] bottom-[calc(-1*var(--edge))] pb-[var(--edge)]")}><button type="submit" disabled={preview || order.sending || !quote || !order.current} className="t-btn min-h-14 w-full text-lg">{order.sending ? "…" : w.send}</button></div>
+      <p className={cn("text-center", pinned && "!mt-0")}>{w.call}</p>
     </form>
   );
 
@@ -121,10 +122,12 @@ export function Landing({ page, token = "", preview }: { page: PublicLanding; to
         {b.title && <h2 className={heading}>{b.title}</h2>}{b.text && <p className="mt-2">{b.text}</p>}
         <div className={cn("grid grid-cols-2 gap-3", (b.title || b.text) && "mt-5")}>
           <p className="text-center font-semibold">{w.today}</p><p className="text-center font-semibold">{w.withThis}</p>
-          {pairsOf(b).flatMap((pair, n) => pair.map((i, side) => { const src = pic(i.photo, "s"); return (
+          {pairsOf(b).flatMap((pair, n) => pair.map((i, side) => {
+            // With the large choice, the answer shows the version the buyer chose. The second time closer, so the two pictures differ.
+            const follows = !!choice && side === 1 && !!i.photo && !!photos[i.photo] && p.variant?.photo != null, src = pic(follows ? idOf(p.variant!.photo) ?? i.photo : i.photo, "s"); return (
             <figure key={`${n}${side}`} className={cn("flex flex-col overflow-hidden rounded-2xl", side ? "border-2 border-[var(--t-chosen-line)] bg-white/80" : "bg-[#e6e3e0] text-[#3c3a38]")}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              {src && <img src={src} alt="" width={240} height={200} loading="lazy" className={cn("aspect-[6/5] w-full object-cover", !side && "grayscale")} />}
+              {src && <img src={src} alt="" width={240} height={200} loading="lazy" data-follows={follows || undefined} className={cn("aspect-[6/5] w-full object-cover", !side && "grayscale")} />}
               <figcaption className="px-3 py-2.5 font-medium leading-snug">{i.text}</figcaption>
             </figure>); }))}
         </div>
@@ -149,10 +152,15 @@ export function Landing({ page, token = "", preview }: { page: PublicLanding; to
       <section className={wrap}><h2 className={heading}>{b.title || w.yours(label)}</h2>{b.text && <p className="mt-2">{b.text}</p>}
         <Choice p={p} axis={choice.axis} name={label} words={(v) => b.items?.find((i) => i.title === v)?.text.trim() ?? ""} photoOf={(n, size) => pic(idOf(n), size)} shown={id && shown(id)} />
         {big("choice", b.button)}</section>); },
-    box: (b) => { const src = pic(b.photo); return <section className={wrap}><h2 className={heading}>{b.title || w.inParcel}</h2>{/* eslint-disable-next-line @next/next/no-img-element */}
-      {src && <img src={src} alt="" loading="lazy" className="mt-4 aspect-[16/11] w-full rounded-3xl object-cover" />}<ul className="mt-4 space-y-3.5">{filled(b).map((i, n) => <li key={n} className="flex items-start gap-3.5"><span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/80"><Check className="size-5" strokeWidth={3} /></span><p className={cn("leading-snug", !i.text && "self-center")}><strong className="block font-semibold">{i.title}</strong>{i.text}</p></li>)}</ul></section>; },
+    box: (b) => { const own = parcelPhoto(b, p), each = own ? [] : piecePhotos(p, main && page.cutouts[main] ? main : undefined, idOf); return <section className={wrap}><h2 className={heading}>{b.title || w.inParcel}</h2>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {own && <img data-parcel={own} src={pic(own)} alt="" loading="lazy" className="mt-4 h-auto w-full rounded-3xl" />}
+      {each.length > 0 && <div className={cn("mt-4 grid gap-2.5", each.length === 1 ? "mx-auto w-3/5" : each.length === 2 ? "grid-cols-2" : "grid-cols-3")}>{each.map((id, i) => <figure key={i} data-parcel={id} className="text-center">{page.cutouts[id] ? <div className="aspect-square"><Standing cut={page.cutouts[id]} alt="" /></div>
+        /* eslint-disable-next-line @next/next/no-img-element */
+        : <img src={pic(id, "s")} alt="" loading="lazy" className="aspect-square w-full rounded-2xl object-cover" />}{p.variants.length > 0 && <figcaption className="mt-1.5 leading-tight">{[p.pieces[i].color, p.pieces[i].size, p.pieces[i].model].filter(Boolean).join(" / ")}</figcaption>}</figure>)}</div>}
+      {p.count > 1 && <p className="mt-4 font-semibold">{p.count} {p.names.many}. {w.forEach(p.names.one)}</p>}<ul className="mt-4 space-y-3.5">{filled(b).map((i, n) => <li key={n} className="flex items-start gap-3.5"><span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/80"><Check className="size-5" strokeWidth={3} /></span><p className={cn("leading-snug", !i.text && "self-center")}><strong className="block font-semibold">{i.title}</strong>{i.text}</p></li>)}</ul></section>; },
     reviews: (b) => <Spoken title={b.title || w.reviews} page={page} />,
-    offers: (b) => !p.soldOut && <section className={wrap}><h2 className={heading}>{b.title || w.howMany}</h2><div className="-mt-1">{choice ? <><VariantPicker p={p} dots={dots} skip={choice.axis} /><QuantityPicker p={p} /></> : offer}</div></section>,
+    offers: (b) => !p.soldOut && <section className={wrap}><h2 className={heading}>{b.title || w.howMany}</h2><div className="-mt-1">{choice ? <><VariantPicker p={p} dots={dots} skip={choice.axis} /><QuantityPicker p={p} apart /></> : offer}</div></section>,
     form: (b) => {
       const list = promises(shop.guarantee, w);
       return (
@@ -165,8 +173,9 @@ export function Landing({ page, token = "", preview }: { page: PublicLanding; to
       );
     },
     more: (b) => {
-      const list = [...filled(b), ...(shop.deliveryNote ? [{ title: w.when, text: shop.deliveryNote }] : [])];
-      return <section className={wrap}><h2 className={heading}>{b.title || w.more}</h2><div className="mt-4 space-y-2.5">{list.map((i, n) => <details key={n} className="t-card group px-4"><summary className="flex min-h-15 cursor-pointer list-none items-center justify-between gap-4 py-2 font-semibold [&::-webkit-details-marker]:hidden">{i.title}<span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-xl bg-white text-xl"><span className="group-open:hidden">+</span><span className="hidden group-open:block">−</span></span></summary><p className="whitespace-pre-line pb-4">{i.text}</p></details>)}</div></section>;
+      const list: BlockItem[] = [...filled(b).filter((i) => i.text.trim() || parcelPhoto(i, p)), ...(shop.deliveryNote ? [{ title: w.when, text: shop.deliveryNote }] : [])];
+      return <section className={wrap}><h2 className={heading}>{b.title || w.more}</h2><div className="mt-4 space-y-2.5">{list.map((i, n) => <details key={n} className="t-card group px-4"><summary className="flex min-h-15 cursor-pointer list-none items-center justify-between gap-4 py-2 font-semibold [&::-webkit-details-marker]:hidden">{i.title}<span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-xl bg-white text-xl"><span className="group-open:hidden">+</span><span className="hidden group-open:block">−</span></span></summary>{parcelPhoto(i, p) && /* eslint-disable-next-line @next/next/no-img-element */
+        <img data-parcel={i.photo} src={pic(i.photo)} alt="" loading="lazy" className="mb-3 h-auto w-full rounded-2xl" />}{i.text && <p className="whitespace-pre-line pb-4">{i.text}</p>}</details>)}</div></section>;
     },
     steps: (b) => <section className={wrap}><h2 className={heading}>{b.title || w.steps}</h2><Three b={b} pic={pic} numbered /></section>,
     benefits: (b) => <section className={wrap}><h2 className={heading}>{b.title || w.benefits}</h2><Three b={b} pic={pic} /></section>,
@@ -191,9 +200,10 @@ export function Landing({ page, token = "", preview }: { page: PublicLanding; to
         <div className="mb-3 flex items-center gap-3 pr-12">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {main && <img src={pic(idOf(p.variant?.photo) ?? main, "s")} alt="" width={60} height={60} className="size-15 shrink-0 rounded-2xl object-cover" />}
-          <p className="min-w-0 flex-1 leading-tight"><strong className="block font-semibold">{p.count} {p.count > 1 ? p.names.many : p.names.one}</strong>{p.variant && <span className="block">{[p.variant.color, p.variant.size, p.variant.model].filter(Boolean).join(" / ")}</span>}<span className="whitespace-nowrap">{p.total === null ? "…" : money(p.total)}</span></p>
+          <p className="min-w-0 flex-1 leading-tight"><strong className="block font-semibold">{p.count} {p.count > 1 ? p.names.many : p.names.one}</strong>{p.variant && <span className="block">{[...new Set(p.pieces.map((c) => [c.color, c.size, c.model].filter(Boolean).join(" / ")))].join(", ")}</span>}<span className="whitespace-nowrap">{p.total === null ? "…" : money(p.total)}</span></p>
           <button type="button" aria-expanded={changing} onClick={() => setChanging(!changing)} className="t-link min-h-11 shrink-0 font-medium">{changing ? w.done : w.change}</button>
         </div>
+        {!changing && choice && p.count > 1 && <div className="mb-4 rounded-3xl bg-white/70 px-3 pb-3"><PieceList p={p} /></div>}
         {changing && <div className="mb-4 rounded-3xl bg-white/70 px-3 pb-4">{offer}</div>}
         {form(true)}
       </Panel>

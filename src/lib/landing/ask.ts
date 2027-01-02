@@ -8,9 +8,9 @@ import type { LandingPage } from "@/lib/storefront/types";
 import type { Credit, StockPhoto } from "./stock";
 import type { Proposal } from "./writer";
 
-export interface WriterStatus { open: boolean; service: string; photos: boolean; limit: number; /** Null for an account without a daily limit. */ left: number | null }
+export interface WriterStatus { /** False while STORAVID has no key for the AI: nothing about it is then shown. */ ready: boolean; open: boolean; service: string; photos: boolean; limit: number; /** Null for an account without a daily limit. */ left: number | null }
 export async function writerStatus(country: string): Promise<WriterStatus> {
-  const closed = { open: false, service: "", photos: false, limit: 0, left: 0 };
+  const closed = { ready: false, open: false, service: "", photos: false, limit: 0, left: 0 };
   try { const res = await fetch(`/api/landing/status?country=${encodeURIComponent(country)}`, { cache: "no-store" }); return res.ok ? await res.json() as WriterStatus : closed; } catch { return closed; }
 }
 /** Why the AI did not write, in words for the merchant. The page exists either way. */

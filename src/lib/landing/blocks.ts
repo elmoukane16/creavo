@@ -11,8 +11,8 @@ import type { Palette } from "./palette.ts";
 import { kindOf, openingOf, wordsOf, type Voice } from "./words.ts";
 
 export type BlockType = "hero" | "compare" | "show" | "reviews" | "offers" | "form" | "more" | "steps" | "foryou" | "imagine" | "benefits" | "choice" | "box";
-export interface BlockItem { title: string; text: string; /** A product photo's id, "lib:name" from STORAVID's library, or a file of the public folder. */ photo?: string; /** Where a point lies on the photo, in percent. */ x?: number; y?: number }
-export interface Block { id: string; type: BlockType; hidden?: boolean; title?: string; text?: string; button?: string; photo?: string; /** A short video or a GIF, in place of the points on the photo. The photo is then its first picture. */ video?: string; /** How long it lasts. */ seconds?: number; items?: BlockItem[] }
+export interface BlockItem { title: string; text: string; /** A product photo's id, "lib:name" from STORAVID's library, or a file of the public folder. */ photo?: string; /** Where a point lies on the photo, in percent. */ x?: number; y?: number; /** For a photo of the parcel: the colour or version it shows. */ shows?: string }
+export interface Block { id: string; type: BlockType; hidden?: boolean; title?: string; text?: string; button?: string; photo?: string; /** A short video or a GIF, in place of the points on the photo. The photo is then its first picture. */ video?: string; /** How long it lasts. */ seconds?: number; /** For a photo of the parcel: the colour or version it shows. */ shows?: string; items?: BlockItem[] }
 export type LandingTemplate = "" | "routine" | "choix" | "demonstration";
 export type Model = Exclude<LandingTemplate, "">;
 export const MODELS: { id: Model; label: string; hint: string }[] = [
@@ -52,7 +52,7 @@ export interface PublicLanding {
 /** Complete pairs only: a problem without its answer is not shown. */
 export const pairsOf = (b: Block): [BlockItem, BlockItem][] => { const i = b.items ?? [], out: [BlockItem, BlockItem][] = []; for (let n = 0; n + 1 < i.length && out.length < 3; n += 2) if (i[n].text.trim() && i[n + 1].text.trim()) out.push([i[n], i[n + 1]]); return out; };
 /** An answer without its question, or the other way round, is not ready. */
-export const filled = (b: Block) => (b.items ?? []).filter((i) => i.title.trim() && (b.type !== "more" || i.text.trim()));
+export const filled = (b: Block) => (b.items ?? []).filter((i) => i.title.trim() && (b.type !== "more" || i.text.trim() || i.photo));
 /** A block with nothing in it is not shown to buyers, and the merchant is told. */
 export function isEmpty(b: Block, more: { reviews?: number; delivery?: boolean } = {}): boolean {
   if (b.type === "hero") return !b.title?.trim();
@@ -88,6 +88,12 @@ export function blocksFor(model: Model, product: Product, language: PageLanguage
   const all = routineFrom(product, language, undefined, voice), w = wordsOf(language);
   return ORDER[model].map((t) => t === "choice" ? block("choice", { items: choices.map((c) => item(c)) }) : t === "box" ? block("box", { items: [item(), item(), item()] }) : all.find((b) => b.type === t)!)
     .map((b) => (b.type === "more" && model === "demonstration" ? { ...b, items: b.items?.filter((i) => i.title !== w.box) } : b));
+}
+/** The merchant's photo of the parcel, put where the page speaks of it: its own section, or the folded answer. */
+export function withParcelPhoto(blocks: Block[], photo: string, language: PageLanguage, shows?: string): Block[] {
+  const w = wordsOf(language);
+  if (blocks.some((b) => b.type === "box")) return blocks.map((b) => (b.type === "box" ? { ...b, photo, shows } : b));
+  return blocks.map((b) => { if (b.type !== "more") return b; const items = b.items ?? [], at = items.findIndex((i) => i.title === w.box); return { ...b, items: at < 0 ? [...items, { ...item(w.box), photo, shows }] : items.map((i, n) => (n === at ? { ...i, photo, shows } : i)) }; });
 }
 /** Another model with the merchant's own sections. One the new model does not use is hidden, never thrown away. */
 export function changeModel(now: Block[], fresh: Block[]): Block[] {
@@ -130,7 +136,7 @@ export function withAnswers(blocks: Block[], a: Answers, language: PageLanguage)
     if (b.type === "hero") return { ...b, title: a.hook.trim(), text: a.reply.trim() };
     if (b.type === "compare") { const at = (n: number) => b.items?.[n] ?? item(); return { ...b, items: [{ ...at(0), text: a.problems[0].trim() }, { ...at(1), text: a.changes[0].trim() }, { ...at(2), text: a.problems[1].trim() }, { ...at(3), text: a.changes[1].trim() }, ...(b.items ?? []).slice(4)] }; }
     if (b.type === "show") return { ...b, text: a.use.trim() };
-    if (b.type === "more") { const facts = (b.items ?? []).find((i) => i.title === w.features) ?? item(w.features); return { ...b, items: [facts, ...(apart ? [] : [item(w.box, a.box.trim())]), ...a.questions.filter((q) => q.title.trim())] }; }
+    if (b.type === "more") { const facts = (b.items ?? []).find((i) => i.title === w.features) ?? item(w.features); return { ...b, items: [facts, ...(apart ? [] : [{ ...((b.items ?? []).find((i) => i.title === w.box) ?? item(w.box)), text: a.box.trim() }]), ...a.questions.filter((q) => q.title.trim())] }; }
     return b;
   });
 }

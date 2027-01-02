@@ -38,6 +38,8 @@ export function usePieces(shop: ShopBasics, product: ShopProduct, place: Place) 
   return {
     t, shop, product, variants, offers, pieces, split, count, variant, price, lines, total, settled: exact || current, stock, names, known,
     soldOut: product.soldOut || (variants.length > 0 && (!variant || variant.soldOut)),
+    /** The large choice: every piece while they are the same, only the first once the buyer has mixed them. */
+    pickMain: (axis: keyof Choice, value: string) => setPieces(pieces.map((p, i) => (same || i === 0 ? choose(variants, p, axis, value) : p))),
     setCount: (n: number) => setPieces(Array.from({ length: n }, (_, i) => pieces[i] ?? pieces[0])),
     pick: (at: number | "all", axis: keyof Choice, value: string) => setPieces(pieces.map((p, i) => (at === "all" || at === i ? choose(variants, p, axis, value) : p))),
     setSplit: (on: boolean) => { setSplit(on); if (!on) setPieces(pieces.map(() => pieces[0])); },
@@ -68,7 +70,8 @@ function Options({ p, at, compact, dots, skip }: { p: Pieces; at: number | "all"
           <fieldset key={axis} className={compact ? "" : "mt-5"}>
             <legend className={cn("text-sm", compact ? "sr-only" : "mb-2")}>{title}{p.shop.language === "fr" ? "\u00a0" : ""}: <strong className="font-semibold">{current[axis]}</strong></legend>
             <div className={cn(withPhotos || withPrices ? "grid grid-cols-3 gap-2.5" : "flex flex-wrap gap-2")}>
-              {values.map((v) => {
+              {/* In the line of one piece, only what can be chosen: the sold-out ones are already shown above. */}
+              {values.filter((v) => !compact || v.state === "ok" || v.value === current[axis]).map((v) => {
                 const off = v.state !== "ok";
                 const reason = v.state === "soldOut" ? p.t.soldOut : p.t.notMade;
                 const dot = axis === "color" && !withPhotos ? dotOf(v.value) : undefined;
@@ -96,8 +99,18 @@ export function VariantPicker({ p, dots, skip }: { p: Pieces; dots?: boolean; sk
   return <Options p={p} at="all" dots={dots} skip={skip} />;
 }
 
+/** One line for each piece, with its own colour and options. */
+export function PieceList({ p }: { p: Pieces }) {
+  const { t, names, shop } = p;
+  return (
+    <ul className="t-card mt-1 divide-y divide-[var(--line)] px-4">
+      {p.pieces.map((c, i) => <li key={i} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2.5"><p className="text-sm">{t.nth(i + 1, names.one)}{shop.language === "fr" ? "\u00a0" : ""}: <strong className="font-semibold">{[c.color, c.size, c.model].filter(Boolean).join(" / ")}</strong></p><Options p={p} at={i} compact /></li>)}
+    </ul>
+  );
+}
+
 /** 1, 2, 3… with what each costs. Without an offer, a simple count. */
-export function QuantityPicker({ p, title }: { p: Pieces; title?: string }) {
+export function QuantityPicker({ p, title, apart }: { p: Pieces; title?: string; /** Each piece shows its own choice at once, without asking for it. */ apart?: boolean }) {
   const name = React.useId();
   const { t, offers, count, shop, names } = p;
   const short = (n: number) => p.stock !== null && n > p.stock;
@@ -127,11 +140,9 @@ export function QuantityPicker({ p, title }: { p: Pieces; title?: string }) {
       {p.stock !== null && p.stock > 0 && p.stock <= 5 && <p className="mt-3 text-sm font-medium">{t.left(p.stock)}</p>}
       {count > 1 && p.variants.length > 1 && (
         <div className="mt-4">
-          <button type="button" aria-expanded={p.split} onClick={() => p.setSplit(!p.split)} className="t-link min-h-11 text-sm font-medium">{p.split ? t.same : t.each}</button>
-          {p.split && (
-            <ul className="t-card mt-1 divide-y divide-[var(--line)] px-4">
-              {p.pieces.map((c, i) => <li key={i} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2.5"><p className="text-sm">{t.nth(i + 1, names.one)}{shop.language === "fr" ? "\u00a0" : ""}: <strong className="font-semibold">{[c.color, c.size, c.model].filter(Boolean).join(" / ")}</strong></p><Options p={p} at={i} compact /></li>)}
-            </ul>
+          {apart ? <p className="mb-2 text-sm">{t.each}</p> : <button type="button" aria-expanded={p.split} onClick={() => p.setSplit(!p.split)} className="t-link min-h-11 text-sm font-medium">{p.split ? t.same : t.each}</button>}
+          {(apart || p.split) && (
+            <PieceList p={p} />
           )}
         </div>
       )}

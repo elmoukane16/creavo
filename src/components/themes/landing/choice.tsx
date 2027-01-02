@@ -11,7 +11,7 @@ export function Choice({ p, axis, words, name, photoOf, shown }: { p: Pieces; ax
       <fieldset className="mt-4"><legend className="sr-only">{name}</legend>
         <div className={cn("grid gap-2.5", values.length === 2 ? "grid-cols-2" : "grid-cols-3")}>{values.map((v) => { const src = photoOf(v.photo, "s"), off = v.state !== "ok"; return (
           <label key={v.value} className="t-choice t-tile flex-col rounded-2xl p-1.5 pb-2">
-            <input type="radio" name={`choice-${axis}`} value={v.value} checked={now === v.value} disabled={off} onChange={() => p.pick("all", axis, v.value)} />
+            <input type="radio" name={`choice-${axis}`} value={v.value} checked={now === v.value} disabled={off} onChange={() => p.pickMain(axis, v.value)} />
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {src && <img src={src} alt="" width={180} height={180} loading="lazy" className={cn("mb-1.5 aspect-square w-full rounded-xl object-cover", off && "opacity-50")} />}
             <span className={cn("leading-tight", off && "line-through")}>{v.value}</span>{off && <span>{v.state === "soldOut" ? p.t.soldOut : p.t.notMade}</span>}

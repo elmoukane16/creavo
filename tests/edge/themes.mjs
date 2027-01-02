@@ -29,7 +29,7 @@ try {
   await run(`const q=[...document.querySelectorAll("fieldset")].at(-1);q.querySelectorAll("input")[1].click()`); await sleep(300); await tap("Choisir chaque pièce"); await sleep(300);
   check("each piece has its own colour dots", await run(`return document.querySelectorAll(".t-dot").length===6`));
   await run(`document.querySelectorAll(".t-dot input")[5].click();window.scrollTo(0,520)`); await sleep(900); await shot("peche-produit-2");
-  check("two different pieces keep the offer", /2 rouges\s+11 000 FCFA/.test(await text()));
+  check("two different pieces keep the offer", /2 rouges\s+179 DH/.test(await text()));
 
   await go("/p/rouge-choix"); check("a photo kept whole is never cropped", await run(`const i=document.querySelector("[data-part=hero] img"),r=i.getBoundingClientRect();return Math.abs(r.width/r.height-i.naturalWidth/i.naturalHeight)<0.02&&r.width>250`)); let h = await long("choix-entiere");
   check("the Choice page is 5 screens at most", h <= 4220, `${Math.round(h)} px, ${(h / 844).toFixed(1)} screens, no review yet`);
@@ -43,12 +43,12 @@ try {
   await tap("Oui, je veux celui-là"); await until(`document.querySelector("[role=dialog] input[name=name]")`); await sleep(500);
   check("every button opens the form, with the chosen shade", /Terre \/ Mat/.test(await run(`return document.querySelector("[role=dialog]").innerText`)));
   check("nothing extra is ticked", await run(`return !document.querySelector("[role=dialog] input[type=checkbox]:checked")`));
-  await run(`const d=document.querySelector("[role=dialog]");for(const [k,v] of [["name","Awa Essai"],["phone","771234567"],["city","Dakar"],["address","Médina"],["place","Dakar, Médina"]]){const i=d.querySelector('input[name="'+k+'"]');if(!i)continue;Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(i,v);i.dispatchEvent(new Event("input",{bubbles:true}))}`); await sleep(300);
+  await run(`const d=document.querySelector("[role=dialog]");for(const [k,v] of [["name","Awa Essai"],["phone","0612345678"],["city","Casablanca"],["address","Maarif"],["place","Casablanca, Maarif"]]){const i=d.querySelector('input[name="'+k+'"]');if(!i)continue;Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(i,v);i.dispatchEvent(new Event("input",{bubbles:true}))}`); await sleep(300);
   await run(`document.querySelector("[role=dialog] form").requestSubmit()`);
   check("the order is recorded, in the page’s own voice", await until(`/Commande enregistrée/.test(document.body.innerText)&&/Je vous appelle/.test(document.body.innerText)`));
   const db = createClient("http://127.0.0.1:54399", "local-anon-key", { auth: { persistSession: false } }); await db.auth.signInWithPassword({ email: "owner@test.local", password: "local-test-only" });
   const { data: [line] } = await db.from("order_items").select("*").eq("product_id", "20000000-0000-4000-8000-000000000011").order("id", { ascending: false }).limit(1);
-  check("with the right shade and price", /Terre/.test(JSON.stringify(line)) && Number(line.line_total) === 6000, line && `${line.line_total}`);
+  check("with the right shade and price", /Terre/.test(JSON.stringify(line)) && Number(line.line_total) === 99, line && `${line.line_total}`);
 
   await go("/s/bazar"); await shot("bazar-accueil"); await run("window.scrollTo(0,560)"); await sleep(400); await shot("bazar-accueil-2");
   check("Bazar says it first: pay when you receive", /Payez seulement quand vous recevez/.test(await text()));

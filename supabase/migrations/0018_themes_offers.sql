@@ -79,6 +79,21 @@ end $$;
 alter table public.store_products add column if not exists price numeric(12, 2) check (price > 0);
 alter table public.store_products add column if not exists price_currency text not null default '' check (char_length(price_currency) in (0, 3));
 alter table public.store_products add column if not exists pricing jsonb not null default '{}' check (public.valid_pricing(pricing));
+-- A shop that changes its currency: an amount typed in the old one is never read in the new one. Typed offers, costs and the delivery fee are set
+-- aside under their own currency, and come back as they were if the shop returns to it. Nothing is converted.
+alter table public.store_products add column if not exists other_pricing jsonb not null default '{}' check (jsonb_typeof(other_pricing) = 'object' and length(other_pricing::text) <= 60000);
+alter table public.storefronts add column if not exists other_fees jsonb not null default '{}' check (jsonb_typeof(other_fees) = 'object' and length(other_fees::text) <= 2000);
+create or replace function public.shop_changes_currency() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  update public.store_products set pricing = coalesce(other_pricing->new.currency, '{}'), other_pricing = (other_pricing - new.currency) || case when pricing = '{}' then '{}'::jsonb else jsonb_build_object(old.currency, pricing) end
+    where store_id = new.id and (pricing <> '{}' or other_pricing ? new.currency);
+  update public.storefronts set delivery_fee = (other_fees->>new.currency)::numeric, other_fees = (other_fees - new.currency) || case when delivery_fee is null then '{}'::jsonb else jsonb_build_object(old.currency, delivery_fee) end
+    where store_id = new.id and (delivery_fee is not null or other_fees ? new.currency);
+  return new;
+end $$;
+revoke all on function public.shop_changes_currency() from public, anon, authenticated;
+drop trigger if exists stores_currency on public.stores;
+create trigger stores_currency after update of currency on public.stores for each row when (old.currency is distinct from new.currency) execute function public.shop_changes_currency();
 
 -- Price arithmetic. src/lib/pricing/engine.ts does the same for the merchant's screen; a test compares the two. ------
 create or replace function public.money_unit(p_currency text) returns numeric language sql immutable as $$
@@ -718,7 +733,7 @@ create or replace function public.valid_blocks(p jsonb) returns boolean language
       or coalesce(b->>'id', '') !~ '^[A-Za-z0-9-]{1,40}$' or char_length(coalesce(b->>'title', '')) > 120 or char_length(coalesce(b->>'text', '')) > 1000
       or char_length(coalesce(b->>'button', '')) > 30 or jsonb_typeof(coalesce(b->'items', '[]')) <> 'array' or jsonb_array_length(coalesce(b->'items', '[]')) > 12
       -- A video is a file of the public video folder, with how long it lasts.
-      or coalesce(b->>'video', '') !~ '^([0-9a-f-]{36}/[A-Za-z0-9/_.-]{1,200}[.](mp4|webm|gif))?$' or coalesce(b->>'seconds', '0') !~ '^[0-9]{1,3}$'
+      or coalesce(b->>'video', '') !~ '^([0-9a-f-]{36}/[A-Za-z0-9/_.-]{1,200}[.](mp4|webm|gif))?$' or coalesce(b->>'seconds', '0') !~ '^[0-9]{1,3}$' or char_length(coalesce(b->>'shows', '')) > 60
       -- A picture is one of the product's photos, one from STORAVID's library, or a file of the public folder: never another address.
       or not public.valid_picture(b->>'photo') or exists (select 1 from jsonb_array_elements(coalesce(b->'items', '[]')) i where not public.valid_picture(i->>'photo')));
 $$;

@@ -9,8 +9,8 @@ import type { LandingPage } from "@/lib/storefront/types";
 import { allVariants } from "@/lib/products/variants-repository";
 import type { ThemeId } from "@/lib/themes/registry";
 import { blocksFor, choiceOf, type Model } from "./blocks";
-import { colorName, paletteOf, type Detected } from "./palette";
-import { colorOfPhoto, colorsByChoice, cutPhoto } from "./photo";
+import { colorName, NEUTRAL, paletteOf, type Detected } from "./palette";
+import { colorsByChoice, cutPhoto, readPhoto, startColor } from "./photo";
 
 export const STEPS = ["photos", "color", "price", "texts", "form"] as const;
 export type Step = (typeof STEPS)[number];
@@ -35,10 +35,10 @@ export async function generateLanding(productId: string, storeId: string, { mode
   for (const i of [...new Set(shown)].slice(0, 7)) { const cut = await cutPhoto(i.url, draft.id, i.id).catch(() => null); if (cut) draft.cutouts[i.id] = cut; }
   done("photos");
   // A photo that cannot be read never stops the page: it starts with a neutral palette, and the editor says so.
-  const found: Detected = await colorOfPhoto(photo.url).catch(() => ({ kind: "neutral", color: "#3a3a38", found: [] }));
-  draft.palette = { source: "auto", color: found.color, mood: "soft", tokens: paletteOf(found.color) };
+  const found: Detected = await readPhoto(photo.url).catch(() => ({ kind: "neutral", color: NEUTRAL, found: [] })), color = startColor(found);
+  draft.palette = { source: "auto", color, mood: "soft", tokens: paletteOf(color) };
   if (choice?.axis === "color") draft.palette.byColor = await colorsByChoice(variants.map((v) => ({ color: v.color, url: product.images.find((i) => i.id === v.imageId)?.url })), "soft");
-  done("color", colorName(found.color));
+  done("color", found.kind === "many" ? "several, you choose" : colorName(color));
   done("price");
   draft.blocks = blocksFor(model, product, language, {}, choice?.values);
   done("texts");

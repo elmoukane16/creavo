@@ -17,7 +17,7 @@ Conditions lues dans les documentations officielles le 2 janvier 2027. Elles peu
 
 ## Créer les clés soi-même
 
-1. **Gemini** : https://aistudio.google.com/apikey, « Create API key », dans un projet **sans facturation**. Ne jamais cliquer sur « Set up billing ». Une clé Gemini existe peut-être déjà pour l'analyse de produit : c'est la même.
+1. **Gemini** : https://aistudio.google.com/apikey, « Create API key », dans un projet **sans facturation**. Ne jamais cliquer sur « Set up billing ». Une clé Gemini existe peut-être déjà pour l'analyse de produit : c'est la même. Une nouvelle clé peut mettre une minute à marcher.
 2. **Pexels** : https://www.pexels.com/api/, créer un compte, demander la clé (immédiate). 200 recherches par heure, 20 000 par mois.
 3. **Pixabay** : https://pixabay.com/api/docs/, se connecter : la clé s'affiche dans la page. 100 recherches par minute.
 

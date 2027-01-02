@@ -6,13 +6,14 @@ import { useT } from "@/lib/i18n/use-t";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input, Label, Select, Textarea } from "@/components/ui/input";
-import { dotOf } from "@/lib/shop/choices";
-import { colorOfPhoto, colorsByChoice, cutPhoto } from "@/lib/landing/photo";
-import { paletteOf, type Detected, type Mood, type Palette } from "@/lib/landing/palette";
+import { colorsByChoice, cutPhoto, readPhoto, startColor, type PhotoRead } from "@/lib/landing/photo";
+import { NEUTRAL, paletteOf, type Mood, type Palette } from "@/lib/landing/palette";
 import { addReview, hideReview, listReviews, saveGuarantee, type OwnReview } from "@/lib/landing/repository";
+import { choiceOf } from "@/lib/landing/blocks";
 import type { Guarantee } from "@/lib/landing/words";
 import type { LandingPage } from "@/lib/storefront/types";
 import { cn } from "@/lib/utils";
+import { PaletteChoice, PhotoTips, usePhotoReads } from "./photo-help";
 import type { ShopProductState } from "./use-shop-product";
 
 const MOODS: { id: Mood; label: string }[] = [{ id: "soft", label: "Soft" }, { id: "vivid", label: "Bright" }, { id: "deep", label: "Deep" }];
@@ -22,7 +23,8 @@ export function ColorsCard({ page, state, change }: { page: LandingPage; state: 
   const tr = useT();
   const product = state.product!, palette = page.palette ?? {}, photo = page.blocks?.find((b) => b.type === "hero")?.photo || product.images[0]?.id;
   const image = product.images.find((i) => i.id === photo) ?? product.images[0];
-  const [found, setFound] = React.useState<(Detected & { photo: string }) | null>(null);
+  const [found, setFound] = React.useState<(PhotoRead & { photo: string }) | null>(null);
+  const reads = usePhotoReads(product);
   const [busy, setBusy] = React.useState(false);
   const [problem, setProblem] = React.useState("");
   const fresh = !palette.source;
@@ -36,13 +38,13 @@ export function ColorsCard({ page, state, change }: { page: LandingPage; state: 
     (async () => {
       setBusy(true); setProblem("");
       try {
-        const detected = await colorOfPhoto(image.url);
+        const detected = await readPhoto(image.url);
         if (!open) return;
         setFound({ ...detected, photo: image.id });
         // A new page starts in the colour of its product. A page that already has colours only gets a proposal.
         const cut = page.cutouts?.[image.id] ?? await cutPhoto(image.url, page.id, image.id).catch(() => null);
         if (!open) return;
-        change({ ...(fresh && { palette: use(detected.color, "auto") }), ...(cut && !page.cutouts?.[image.id] && { cutouts: { ...page.cutouts, [image.id]: cut } }) });
+        change({ ...(fresh && { palette: use(startColor(detected), "auto") }), ...(cut && !page.cutouts?.[image.id] && { cutouts: { ...page.cutouts, [image.id]: cut } }) });
       } catch { if (open) setProblem("The photo could not be read. Choose a colour by hand."); } finally { if (open) setBusy(false); }
     })();
     return () => { open = false; };
@@ -55,17 +57,17 @@ export function ColorsCard({ page, state, change }: { page: LandingPage; state: 
     setBusy(false);
     change({ palette: { ...palette, byColor: sets } });
   }
-  const swatch = (hex: string, text: string, on: boolean, pick: () => void) => <button key={text + hex} type="button" aria-label={text} aria-pressed={on} onClick={pick} style={{ backgroundColor: hex }} className={cn("size-11 rounded-full border border-line", on && "ring-2 ring-ink ring-offset-2 ring-offset-surface")} />;
   return (
     <Card className="space-y-4 p-5">
       <div className="flex items-center justify-between gap-3"><h2 className="font-semibold">{tr("Colours of the page")}</h2>{busy && <Loader2 className="size-4 animate-spin" />}</div>
       {problem && <p role="alert" className="text-sm text-danger">{tr(problem)}</p>}
+      <PhotoTips page={page} product={product} reads={reads} choices={choiceOf(state.view?.product.variants ?? [])?.values ?? []} change={change} />
       {found && <div className="flex flex-wrap items-center gap-3 text-sm"><span aria-hidden className="size-8 rounded-full border border-line" style={{ background: found.color }} /><p className="min-w-0 flex-1">{found.kind === "neutral" ? tr("This product is white, black or grey: here is a neutral palette.") : found.kind === "many" ? tr("This product has several colours. Choose the one you prefer.") : tr("Colour found on your product.")}</p>
-        {palette.source && palette.color !== found.color && <Button type="button" size="sm" variant="outline" onClick={() => change({ palette: use(found.color, "auto") })}>{tr("Use this colour")}</Button>}</div>}
-      <div role="radiogroup" aria-label={tr("Mood")} className="grid grid-cols-3 gap-2">{MOODS.map((m) => { const t = paletteOf(palette.color ?? found?.color ?? "#3a3a38", m.id); return <button key={m.id} type="button" role="radio" aria-checked={palette.source !== "theme" && mood === m.id} onClick={() => change({ palette: use(palette.color ?? found?.color ?? "#3a3a38", palette.source === "hand" ? "hand" : "auto", m.id) })} className={cn("overflow-hidden rounded-field border text-sm", palette.source !== "theme" && mood === m.id ? "border-accent" : "border-line")}><span aria-hidden className="flex h-14 items-end justify-center pb-2" style={{ background: `linear-gradient(${t.top}, ${t.paper})` }}><span className="h-4 w-12 rounded-full" style={{ background: t.buttonA }} /></span><span className="block min-h-9 py-2">{tr(m.label)}</span></button>; })}</div>
-      <details><summary className="flex min-h-11 cursor-pointer items-center text-sm underline underline-offset-4">{tr("Not the right colour?")}</summary>
-        <div className="flex flex-wrap items-center gap-2 pt-2">{(found?.found ?? []).map((c, i) => swatch(c, tr("Colour {n}", { n: i + 1 }), palette.color === c, () => change({ palette: use(c, "hand") })))}<label className="flex min-h-11 items-center gap-2 text-sm">{tr("Your own")} <input type="color" value={palette.color ?? "#3a3a38"} onChange={(e) => change({ palette: use(e.target.value.toLowerCase(), "hand") })} className="h-11 w-14 rounded-field border border-line bg-surface p-1" /></label>
-          <Button type="button" size="sm" variant="outline" aria-pressed={palette.source === "theme"} onClick={() => change({ palette: { source: "theme" } })}>{tr("Colours of the theme")}</Button></div></details>
+        {palette.source && found.kind === "color" && palette.color !== found.color && <Button type="button" size="sm" variant="outline" onClick={() => change({ palette: use(found.color, "auto") })}>{tr("Use this colour")}</Button>}</div>}
+      <div role="radiogroup" aria-label={tr("Mood")} className="grid grid-cols-3 gap-2">{MOODS.map((m) => { const t = paletteOf(palette.color ?? found?.color ?? NEUTRAL, m.id); return <button key={m.id} type="button" role="radio" aria-checked={palette.source !== "theme" && mood === m.id} onClick={() => change({ palette: use(palette.color ?? found?.color ?? NEUTRAL, palette.source === "hand" ? "hand" : "auto", m.id) })} className={cn("overflow-hidden rounded-field border text-sm", palette.source !== "theme" && mood === m.id ? "border-accent" : "border-line")}><span aria-hidden className="flex h-14 items-end justify-center pb-2" style={{ background: `linear-gradient(${t.top}, ${t.paper})` }}><span className="h-4 w-12 rounded-full" style={{ background: t.buttonA }} /></span><span className="block min-h-9 py-2">{tr(m.label)}</span></button>; })}</div>
+      <div><h3 className="mb-2 text-sm font-medium">{tr("Not the right colour?")}</h3><PaletteChoice found={found?.found ?? []} value={palette.source === "theme" ? undefined : palette.color} mood={mood} onPick={(c) => change({ palette: use(c, "hand") })} />
+        <div className="flex flex-wrap items-center gap-2 pt-2"><label className="flex min-h-11 items-center gap-2 text-sm">{tr("Your own")} <input type="color" value={palette.color ?? NEUTRAL} onChange={(e) => change({ palette: use(e.target.value.toLowerCase(), "hand") })} className="h-11 w-14 rounded-field border border-line bg-surface p-1" /></label>
+          <Button type="button" size="sm" variant="outline" aria-pressed={palette.source === "theme"} onClick={() => change({ palette: { source: "theme" } })}>{tr("Colours of the theme")}</Button></div></div>
       {colours.length > 1 && palette.source !== "theme" && <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" checked={!!palette.byColor} disabled={busy} onChange={(e) => void followChoice(e.target.checked)} className="size-4 accent-[var(--color-accent)]" />{tr("The page changes with the chosen colour")}</label>}
     </Card>
   );

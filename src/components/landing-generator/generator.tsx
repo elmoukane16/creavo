@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, Check, Loader2 } from "lucide-react";
 import { useT } from "@/lib/i18n/use-t";
 import { useLanguage } from "@/lib/language";
+import { PaletteChoice, PhotoTips, usePhotoReads } from "@/components/landing-editor/photo-help";
 import { pageAsSeen, useShopProduct } from "@/components/landing-editor/use-shop-product";
 import { Landing } from "@/components/themes/landing/landing";
 import { LandingFrame } from "@/components/themes/landing/landing-frame";
@@ -14,7 +15,8 @@ import { Label, Select, Textarea } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { allVariants } from "@/lib/products/variants-repository";
 import { askWriter, writerStatus, type WriterStatus } from "@/lib/landing/ask";
-import { answersOf, clarity, landingProblems, blocksFor, modelFor, MODELS, withAnswers, wouldLose, type Model } from "@/lib/landing/blocks";
+import { paletteOf } from "@/lib/landing/palette";
+import { answersOf, choiceOf, clarity, landingProblems, blocksFor, modelFor, MODELS, withAnswers, wouldLose, type Model } from "@/lib/landing/blocks";
 import { generateLanding, STEPS, type Step } from "@/lib/landing/generate";
 import { EXAMPLES, kindOf, promises, wordsOf } from "@/lib/landing/words";
 import { CONSENT_LABEL, CONSENT_VERSION } from "@/lib/launch/consent";
@@ -50,6 +52,7 @@ export function Generator({ productId, storeId, pageId = "" }: { productId: stri
   const product = page?.productId ?? productId;
   const state = useShopProduct(product, page?.storeId ?? (storeId || null));
   const lock = React.useRef(false);
+  const reads = usePhotoReads(stage === "ready" ? state.product : null);
   /** Empty until the merchant chooses: the product and its shop then decide. */
   const [chosen, setChosen] = React.useState<{ model?: Model; style?: ThemeId }>({});
   const model = chosen.model ?? modelFor((state.view?.product.variants ?? []).map((v) => ({ ...v, imageId: v.photo === null ? null : String(v.photo) }))), style = chosen.style ?? themeOf(state.shop?.theme)?.id ?? "pousse";
@@ -110,16 +113,16 @@ export function Generator({ productId, storeId, pageId = "" }: { productId: stri
 
   if (stage === "choose") {
     const open = !!status?.open && status.left !== 0;
-    return frame(<>{title(name, tr("How would you like to make the page?"))}{wrong}
+    return frame(<>{title(name, tr(status?.ready ? "How would you like to make the page?" : "The page and its colours are made for you. You add your words."))}{wrong}
       {!page && !state.loading && <div className="mt-5 grid grid-cols-2 gap-3"><div><Label htmlFor="g-model">{tr("Page model")}</Label><Select id="g-model" value={model} onChange={(e) => setChosen({ ...chosen, model: e.target.value as Model })}>{MODELS.map((m) => <option key={m.id} value={m.id}>{tr(m.label)}</option>)}</Select></div><div><Label htmlFor="g-style">{tr("Style")}</Label><Select id="g-style" value={style} onChange={(e) => setChosen({ ...chosen, style: e.target.value as ThemeId })}>{readyThemes.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select></div><p className="col-span-2 text-sm text-muted">{tr(MODELS.find((m) => m.id === model)!.hint)}</p></div>}
-      <Card className={cn("mt-5 p-5", open && "border-accent")}><h2 className="text-lg font-semibold">{tr("With the AI")}</h2><p className="mt-1 text-muted">{tr("It writes the texts and looks for photos of the problem. You approve before anything is used.")}</p>
-        {status && !status.open && <p className="mt-3 text-sm text-accent-ink">{tr("The AI is not available for this shop. You can write the page yourself.")}</p>}
-        {status?.open && status.left === 0 && <p className="mt-3 text-sm text-accent-ink">{tr("You have used your AI pages for today. Come back tomorrow, or write it yourself.")}</p>}
+      {status?.ready && <Card className={cn("mt-5 p-5", open && "border-accent")}><h2 className="text-lg font-semibold">{tr("With the AI")}</h2><p className="mt-1 text-muted">{tr("It writes the texts and looks for photos of the problem. You approve before anything is used.")}</p>
+        {!status.open && <p className="mt-3 text-sm text-accent-ink">{tr("The AI is not available for this shop. You can write the page yourself.")}</p>}
+        {status.open && status.left === 0 && <p className="mt-3 text-sm text-accent-ink">{tr("You have used your AI pages for today. Come back tomorrow, or write it yourself.")}</p>}
         {open && <><p className="mt-3 text-sm text-muted">{tr("The name, the description, the price, the variants and one photo of the product go to {x}, which may reuse them. Never a customer or an order.", { x: status!.service })}</p>{!agreed && <label className="mt-3 flex items-start gap-3 text-sm"><input type="checkbox" onChange={(e) => setAgreed(e.target.checked)} checked={agreed} className="mt-0.5 size-4 shrink-0 accent-[var(--color-accent)]" />{tr(CONSENT_LABEL)}</label>}</>}
-        <Button type="button" size="lg" className="mt-4 h-13 w-full text-base" disabled={!open || !agreed} onClick={() => void start(true)}>{!status && <Loader2 className="animate-spin" />}{tr("Generate with the AI")}</Button></Card>
-      <Card className="mt-4 p-5"><h2 className="text-lg font-semibold">{tr("Myself")}</h2><p className="mt-1 text-muted">{tr("You write your texts and add your photos. The page and the colour are already done.")}</p><Button type="button" variant="outline" size="lg" className="mt-4 h-13 w-full text-base" onClick={() => void start(false)}>{tr("Fill it in myself")}</Button></Card>
-      <p className="mt-5 text-muted">{tr("You can go from one to the other at any time.")}</p>
-      {open && status!.left !== null && <p className="mt-3 text-muted">{status!.left === 1 ? tr("1 AI page left today.") : tr("{n} AI pages left today.", { n: status!.left })}</p>}</>);
+        <Button type="button" size="lg" className="mt-4 h-13 w-full text-base" disabled={!open || !agreed} onClick={() => void start(true)}>{tr("Generate with the AI")}</Button></Card>}
+      <Card className="mt-4 p-5">{status?.ready && <h2 className="text-lg font-semibold">{tr("Myself")}</h2>}<p className="mt-1 text-muted">{tr("You write your texts and add your photos. The page and the colour are already done.")}</p><Button type="button" variant="outline" size="lg" className="mt-4 h-13 w-full text-base" onClick={() => void start(false)}>{tr("Fill it in myself")}</Button></Card>
+      {status?.ready && <p className="mt-5 text-muted">{tr("You can go from one to the other at any time.")}</p>}
+      {status?.ready && open && status!.left !== null && <p className="mt-3 text-muted">{status!.left === 1 ? tr("1 AI page left today.") : tr("{n} AI pages left today.", { n: status!.left })}</p>}</>);
   }
 
   if (stage === "review" && page?.proposal && state.product) {
@@ -156,10 +159,12 @@ export function Generator({ productId, storeId, pageId = "" }: { productId: stri
     {title(online ? tr("Your page is online") : tr("Your page is ready"))}
     {fallback && <p role="status" className="mt-3 rounded-field bg-cream p-3 text-sm">{tr(fallback)}</p>}
     <div className="mx-auto mt-5 h-[27rem] w-56 overflow-hidden rounded-3xl" aria-hidden>{seen && !state.loading && <div inert style={{ width: 390, zoom: 224 / 390, "--screen": "760px" } as React.CSSProperties}><LandingFrame style={seen.style} language={seen.language}><Landing preview page={{ ...seen, blocks: seen.blocks.slice(0, 1) }} /></LandingFrame></div>}</div>
+    {!online && state.product && <Card className="mt-5 space-y-4 p-5"><PhotoTips page={page} product={state.product} reads={reads} choices={choiceOf(state.view?.product.variants ?? [])?.values ?? []} change={(patch) => void attempt(async () => { await save({ ...page, ...patch }); })} />
+      <div><h2 className="mb-2 text-lg font-semibold">{reads[state.product.images[0]?.id]?.kind === "many" ? tr("This product has several colours. Choose the one you prefer.") : tr("Not the right colour?")}</h2><PaletteChoice found={reads[state.product.images[0]?.id]?.found ?? []} value={page.palette?.source === "theme" ? undefined : page.palette?.color} onPick={(c) => void attempt(async () => { await save({ ...page, palette: { ...page.palette, source: "hand", color: c, tokens: paletteOf(c, page.palette?.mood) } }); })} /></div></Card>}
     {missing.length > 0 && !online && <Card className="mt-5 p-5"><h2 className="text-lg font-semibold">{missing.length === 1 ? tr("1 thing is missing") : tr("{n} things are missing", { n: missing.length })}</h2><ul className="mt-2">{missing.map((m) => <li key={m.label} className="flex min-h-11 items-center justify-between gap-3">{tr(m.label)}<Link href={`/landing-pages/${page.id}`} aria-label={`${tr("Add")}: ${tr(m.label)}`} className="flex min-h-11 items-center font-medium text-accent-ink">{tr("Add")}</Link></li>)}</ul><p className="mt-1 text-sm text-muted">{tr("These parts stay hidden until then.")}</p></Card>}
     {problems.length > 0 && !online && !state.loading && <Card className="mt-4 p-5"><h2 className="font-semibold">{tr("Before you can publish")}</h2><ul className="mt-2 list-disc space-y-1 pl-5 text-sm">{problems.map((m) => <li key={m}>{tr(m)}</li>)}</ul></Card>}
     {wrong}
     <div className="mt-5 grid grid-cols-2 gap-3"><Button asChild variant="outline" size="lg"><Link href={`/landing-pages/${page.id}`}>{tr("Edit")}</Link></Button>{online ? <Button asChild size="lg"><a href={`/p/${page.slug}`} target="_blank" rel="noreferrer">{tr("Open")}</a></Button> : <Button type="button" size="lg" disabled={busy || state.loading || problems.length > 0} onClick={() => void attempt(async () => { await save({ ...page, status: "published", publishedAt: new Date().toISOString() }); })}>{tr("Publish")}</Button>}</div>
-    {!online && <p className="mt-4 text-center"><button type="button" onClick={() => { setSteps({}); setFallback(""); setStage("choose"); }} className="min-h-11 text-sm text-muted underline underline-offset-4">{tr("Go on with the AI, or by yourself")}</button></p>}
+    {!online && <p className="mt-4 text-center"><button type="button" onClick={() => { setSteps({}); setFallback(""); setStage("choose"); }} className="min-h-11 text-sm text-muted underline underline-offset-4">{status?.ready ? tr("Go on with the AI, or by yourself") : tr("Go on with the questions")}</button></p>}
   </>);
 }

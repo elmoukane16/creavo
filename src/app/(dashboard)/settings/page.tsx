@@ -77,7 +77,7 @@ const notifications = (
     <ul className="divide-y divide-line">
       {[
         { l: "New orders", d: "When a customer places an order" },
-        { l: "Generation complete", d: "When a video or image set is ready" },
+        ...(isHidden("/image-studio") ? [] : [{ l: "Generation complete", d: "When a video or image set is ready" }]),
         { l: "Low credits", d: "When you drop below 15% of your balance" },
         { l: "Product updates", d: "News and new features" },
       ].map((n) => (

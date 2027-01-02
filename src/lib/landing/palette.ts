@@ -4,7 +4,7 @@ import { contrast } from "../themes/registry.ts";
 export type Mood = "soft" | "vivid" | "deep";
 export interface Tokens { top: string; middle: string; paper: string; glowA: string; glowB: string; buttonA: string; buttonB: string; onButton: string; ink: string; muted: string; darkA: string; darkB: string; chosen: string }
 export interface Palette { source?: "auto" | "hand" | "theme"; color?: string; mood?: Mood; tokens?: Partial<Tokens>; /** With "the page changes with the chosen colour": one set per colour name. */ byColor?: Record<string, Partial<Tokens>> }
-type Lch = { l: number; c: number; h: number };
+export type Lch = { l: number; c: number; h: number };
 
 const linear = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 const gamma = (v: number) => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055);
@@ -72,9 +72,12 @@ const NAMES: [number, string][] = [[18, "pink"], [45, "red"], [75, "orange"], [1
 export function colorName(hex: string): string {
   const { l, c, h } = fromHex(hex);
   if (c < 0.035) return l > 0.85 ? "white" : l < 0.32 ? "black" : "grey";
+  if (c < 0.075 && l > 0.72 && h > 55 && h < 110) return "beige";
   return h > 30 && h < 90 && l < 0.5 ? "brown" : NAMES.find(([most]) => h < most)![1];
 }
 
+/** The elegant palette without a colour, always offered. */
+export const NEUTRAL = "#3a3a38";
 export interface Detected { kind: "color" | "neutral" | "many"; color: string; /** Every colour found, strongest first, for the merchant to choose from. */ found: string[] }
 /**
  * The product's colour in a small copy of its photo. The edge tells what the background is; white, black, grey, skin and shadows
@@ -109,6 +112,6 @@ export function detectColor(data: Uint8ClampedArray, width: number, height: numb
   const kept: typeof groups = [];
   for (const g of groups) if (g.w > 0.12 * sum && g.w > 0.02 * seen && !kept.some((k) => Math.min(Math.abs(k.lch.h - g.lch.h), 360 - Math.abs(k.lch.h - g.lch.h)) < 35)) kept.push(g);
   const found = kept.slice(0, 5).map((g) => toHex({ ...g.lch, c: g.lch.c * 1.08 }));
-  if (!found.length || sum < 0.05 * seen) return { kind: "neutral", color: "#3a3a38", found };
+  if (!found.length || sum < 0.05 * seen) return { kind: "neutral", color: NEUTRAL, found };
   return { kind: kept.length > 1 && kept[1].w > 0.62 * kept[0].w ? "many" : "color", color: found[0], found };
 }

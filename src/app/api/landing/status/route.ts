@@ -13,5 +13,5 @@ export async function GET(req: Request) {
   if (!config || !session) return NextResponse.json({ error: "sign_in_required" }, { status: 401 });
   const country = new URL(req.url).searchParams.get("country") ?? "", limit = DAILY_LIMITS["landing-writing"]!;
   const used = await creditStore(config).usedToday(session.userId, "landing-writing").catch(() => limit);
-  return NextResponse.json({ open: writerOpen(country), service: writer().name, photos: stockReady(), limit, left: isOwner(session.userId, process.env.OWNER_USER_ID) ? null : Math.max(0, limit - used) });
+  return NextResponse.json({ ready: !!writer().key(), open: writerOpen(country), service: writer().name, photos: stockReady(), limit, left: isOwner(session.userId, process.env.OWNER_USER_ID) ? null : Math.max(0, limit - used) });
 }

@@ -37,7 +37,8 @@ export function ImageUploader({ value, onChange, error }: { value: ProductImage[
     }
     setProblems(issues);
 
-    await Promise.all(accepted.map(async (f) => {
+    // One after the other: several large photos at once would fill an old phone's memory.
+    for (const f of accepted) {
       const pid = `${f.name}-${Math.random().toString(36).slice(2)}`;
       setPending((p) => [...p, { id: pid, name: f.name, progress: 0 }]);
       try {
@@ -49,7 +50,7 @@ export function ImageUploader({ value, onChange, error }: { value: ProductImage[
       } finally {
         setPending((p) => p.filter((x) => x.id !== pid));
       }
-    }));
+    }
   }
 
   function makeMain(id: string) {
@@ -74,7 +75,7 @@ export function ImageUploader({ value, onChange, error }: { value: ProductImage[
       >
         <span className="grid size-12 place-items-center rounded-full bg-surface shadow-sm"><ImagePlus className="size-5 text-muted" /></span>
         <p className="mt-4 text-sm font-medium">{tr("Drag and drop images here, or")} <span className="underline underline-offset-2">{tr("browse")}</span></p>
-        <p id="upload-help" className="mt-1 text-xs text-muted">{tr("JPG, PNG or WEBP · up to 8 MB each · max {MAX_IMAGES} images", { MAX_IMAGES })}</p>
+        <p id="upload-help" className="mt-1 text-xs text-muted">{tr("JPG, PNG or WEBP · up to 25 MB each · max {MAX_IMAGES} images", { MAX_IMAGES })}</p>
         <input
           ref={inputRef} type="file" multiple accept="image/jpeg,image/png,image/webp" className="sr-only" tabIndex={-1}
           aria-label={tr("Choose product images")}

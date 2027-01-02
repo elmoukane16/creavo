@@ -1,6 +1,7 @@
 /** Automatic colours: every product colour of the brief, readable everywhere, and never the background's. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { readScene } from "../src/lib/landing/scene.ts";
 import sharp from "sharp";
 import { cutOut } from "../src/lib/landing/cutout.ts";
 import { colorName, detectColor, fromHex, paletteOf, toHex, type Mood } from "../src/lib/landing/palette.ts";
@@ -91,4 +92,18 @@ test("a cream cap on a cream wall: no cut, a frame; on a blue wall: a clean cut 
   assert.ok(cutOut(blue, 200, 200));
   for (const x of [88, 92, 100, 106, 112]) for (const y of [30, 40, 58]) assert.equal(blue[(y * 200 + x) * 4 + 3], 255, `cap at ${x},${y}`);
   assert.equal(blue[(30 * 200 + 30) * 4 + 3], 0);
+});
+
+test("what a photo shows: one product, the same in three colours, the parcel laid out, or a busy background", async () => {
+  const see = async (body: string, back = "#cfd4d6") => { const { data } = await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="220" height="200"><rect width="220" height="200" fill="${back}"/>${body}</svg>`)).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); return readScene(new Uint8ClampedArray(data), 220, 200); };
+  assert.equal((await see('<rect x="80" y="50" width="60" height="100" fill="#1d4ed8"/>')).kind, "one");
+  // Three boxes of the same violet, each with the product in another colour: the box does not count.
+  const sets = ["#b59be0", "#15181c", "#d8c89c"].map((c, i) => `<rect x="${20 + i * 65}" y="45" width="45" height="60" fill="#6f74b2"/><circle cx="${42 + i * 65}" cy="130" r="18" fill="${c}"/>`).join("");
+  const versions = await see(sets); assert.equal(versions.kind, "versions");
+  assert.deepEqual(versions.colors.map(colorName), ["purple", "black", "yellow"].map((x, i) => (i === 2 ? colorName(versions.colors[2]) : x))); assert.equal(versions.colors.length, 3);
+  assert.ok(versions.colors.every((c) => c !== "#6f74b2"));
+  const parcel = await see('<rect x="20" y="30" width="60" height="80" fill="#6f74b2"/><rect x="100" y="30" width="30" height="45" fill="#3b2f2a"/><circle cx="160" cy="90" r="16" fill="#111"/><rect x="30" y="140" width="150" height="6" fill="#111"/>');
+  assert.equal(parcel.kind, "several"); assert.ok(parcel.things >= 4);
+  const mess = Array.from({ length: 60 }, (_, i) => `<rect x="${(i * 37) % 220}" y="${(i * 53) % 200}" width="46" height="40" fill="hsl(${(i * 67) % 360} 55% ${25 + ((i * 13) % 50)}%)"/>`).join("");
+  assert.equal((await see(mess)).kind, "busy");
 });

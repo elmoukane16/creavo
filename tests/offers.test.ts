@@ -99,10 +99,19 @@ describe("a shop's own prices", () => {
     ok(await owner.from("storefronts").update({ status: "published" }).eq("store_id", MA));
     assert.equal((await quote([{ id: V50, quantity: 1 }], "pousse-ma")).total, 199);
     assert.equal((await quote([{ id: V30, quantity: 1 }])).total, 12000);
-    // A shop that changes currency never sells at the old number.
+    // A shop that changes currency never sells at the old number, and neither do its typed offers, costs or delivery fee.
+    const typed = { cost: 40, other: 20, quantity: { on: true, tiers: [{ quantity: 2, mode: "manual", price: 350 }] } };
+    ok(await owner.from("store_products").update({ pricing: typed }).eq("store_id", MA)); ok(await owner.from("storefronts").update({ delivery_fee: 30 }).eq("store_id", MA));
+    const kept = async () => { const { data } = await owner.from("store_products").select("price, price_currency, pricing").eq("store_id", MA).single(), { data: f } = await owner.from("storefronts").select("delivery_fee").eq("store_id", MA).single(); return [Number(data!.price), data!.price_currency, data!.pricing, f!.delivery_fee === null ? null : Number(f!.delivery_fee)]; };
     ok(await owner.from("stores").update({ currency: "EUR" }).eq("id", MA));
     assert.deepEqual((await quote([{ id: V50, quantity: 1 }], "pousse-ma")).missing, [V50]);
+    assert.deepEqual(await kept(), [199, "MAD", {}, null], "set aside, never read as euros");
+    ok(await owner.from("store_products").update({ price: 20, price_currency: "EUR" }).eq("store_id", MA));
+    assert.equal((await quote([{ id: V50, quantity: 2 }], "pousse-ma")).total, 40, "350 dirhams is not 350 euros");
+    ok(await owner.from("store_products").update({ price: 199, price_currency: "MAD" }).eq("store_id", MA));
     ok(await owner.from("stores").update({ currency: "MAD" }).eq("id", MA));
+    assert.deepEqual(await kept(), [199, "MAD", typed, 30], "back to dirhams, back as it was");
+    ok(await owner.from("store_products").update({ pricing: {} }).eq("store_id", MA)); ok(await owner.from("storefronts").update({ delivery_fee: null }).eq("store_id", MA));
   });
   test("another merchant can neither read nor change any of it", async () => {
     assert.equal(ok(await merchant.from("store_products").select("pricing"))!.length, 0);

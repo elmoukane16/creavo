@@ -14,6 +14,9 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { suggestCurrency } from "@/lib/commerce/currency";
+import { entryPrice, type ShopEntry } from "@/lib/shop/builder";
+import { listEntries } from "@/lib/shop/repository";
+import type { Product } from "@/lib/products";
 import { deleteStore, listOrders, listStores, saveStore } from "@/lib/commerce/repository";
 import { summarizeOrders } from "@/lib/commerce/summary";
 import { type Order, type Store, type StoreStatus } from "@/lib/commerce/types";
@@ -119,6 +122,8 @@ function StoreForm({ store, isNew: startsNew, orders, stores, onSaved }: { store
   const [country, setCountry] = React.useState(store.country ?? "");
   const [moving, setMoving] = React.useState(false);
   const placed = orders.filter((o) => o.storeId === store.id).length;
+  /** Products that would leave the shop: none of them has a price in the new currency. */
+  const [leaving, setLeaving] = React.useState<string[]>([]);
   const [products, setProducts] = React.useState<{ currency: string }[]>([]);
   const wantsProducts = isNew && orders.length === 0;
   React.useEffect(() => {
@@ -139,7 +144,12 @@ function StoreForm({ store, isNew: startsNew, orders, stores, onSaved }: { store
     const text = (name: string) => String(data.get(name) ?? "").trim();
     if (!text("name")) return setError("Enter the store's name.");
     // Past orders keep their currency; the merchant should know before the next ones change.
-    if (!isNew && placed > 0 && (country !== (store.country ?? "") || text("currency") !== store.currency) && !moving) { setMoving(true); return; }
+    const money = text("currency") !== store.currency;
+    if (!isNew && !moving && (money || (placed > 0 && country !== (store.country ?? "")))) {
+      const [list, entries] = await Promise.all([productRepository.list(), listEntries({ storeId: store.id })]).catch(() => [[], []] as [Product[], ShopEntry[]]);
+      const gone = money ? entries.flatMap((e) => { const p = list.find((x) => x.id === e.productId); return p && entryPrice(p, e, store.currency) !== null && entryPrice(p, e, text("currency")) === null ? [p.name] : []; }) : [];
+      if (placed > 0 || gone.length || (money && entries.length)) { setLeaving(gone); setMoving(true); return; }
+    }
     setSaving(true);
     setError("");
     try {
@@ -166,7 +176,7 @@ function StoreForm({ store, isNew: startsNew, orders, stores, onSaved }: { store
         </div>
       )}
       <div><Label htmlFor="currency">{tr("Currency")}</Label>
-        <Select id="currency" name="currency" required value={currency} onChange={(e) => setChosen(e.target.value)} aria-describedby={isNew && (country || chosen === null) ? "currency-reason" : undefined}>
+        <Select id="currency" name="currency" required value={currency} onChange={(e) => { setChosen(e.target.value); setMoving(false); }} aria-describedby={isNew && (country || chosen === null) ? "currency-reason" : undefined}>
           {!currency && <option value="" disabled>{tr("Choose")}</option>}
           {currencyOptions(store.currency, currency, ...[...orders, ...stores, ...products].map((x) => x.currency)).map((c) => <option key={c} value={c}>{tr(currencyLabel(c))}</option>)}
         </Select>
@@ -174,7 +184,11 @@ function StoreForm({ store, isNew: startsNew, orders, stores, onSaved }: { store
       </div>
       <div><Label htmlFor="status">{tr("Status")}</Label><Select id="status" name="status" defaultValue={store.status}><option value="active">{tr("Active")}</option><option value="inactive">{tr("Inactive")}</option></Select></div>
       {!isNew && country !== (store.country ?? "") && !!currencyOf(country) && currencyOf(country) !== currency && <p className="text-sm text-muted sm:col-span-2">{tr("{country} usually sells in {currency}. Choose it above if your buyers pay in it.", { country: tr(country), currency: currencyOf(country) })}</p>}
-      {moving && <p role="alert" className="text-sm text-danger sm:col-span-2">{tr("This store already has {n} orders. They keep their price and currency. Products without a price in the new currency leave the shop until you type one. Save again to confirm.", { n: placed })}</p>}
+      {moving && <div role="alert" className="space-y-1.5 rounded-field bg-danger-soft p-3 text-sm text-danger sm:col-span-2">
+        {placed > 0 && <p>{tr("This store already has {n} orders. They keep their price and currency.", { n: placed })}</p>}
+        {leaving.length > 0 && <p>{tr("No price is converted. {n} products have no price in {currency} and leave the shop until you type one: {x}.", { n: leaving.length, currency, x: `${leaving.slice(0, 5).join(", ")}${leaving.length > 5 ? "…" : ""}` })}</p>}
+        {currency !== store.currency && <p>{tr("Offers, costs and the delivery fee typed in {currency} are set aside. They come back if you return to it.", { currency: store.currency })}</p>}
+        <p className="font-semibold">{tr("Save again to confirm.")}</p></div>}
       {error && <p role="alert" className="text-sm text-danger sm:col-span-2">{tr(error)}</p>}
       <div className="sm:col-span-2"><Button type="submit" disabled={saving}>{saving ? tr("Saving…") : tr("Save store")}</Button></div>
     </form>

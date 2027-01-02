@@ -15,6 +15,7 @@ import { Input, Label, Select, Textarea } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SegmentedFilter } from "@/components/ui/tabs";
 import { answersOf, BLOCKS, clarity, heaviest, isEmpty, landingProblems, LIBRARY, blocksFor, changeModel, choiceOf, MODELS, newBlock, rewritten, withAnswers, type Model, wouldLose, type Block, type BlockItem, type BlockType, type PublicLanding } from "@/lib/landing/blocks";
+import { writerStatus } from "@/lib/landing/ask";
 import { pageEvents, type OwnReview, type PageEvent } from "@/lib/landing/repository";
 import { promises, wordsOf, type Guarantee } from "@/lib/landing/words";
 import { validateFile } from "@/lib/products/images";
@@ -82,6 +83,7 @@ function BlockCard({ b, page, product, look, known, choices, fresh, first, last,
           {words.text && <div><Label htmlFor={`${b.id}-x`}>{tr(words.text)}</Label><Input id={`${b.id}-x`} maxLength={130} value={b.text ?? ""} onChange={(e) => set({ text: e.target.value })} /></div>}
           {words.button && <div><Label htmlFor={`${b.id}-b`}>{tr(words.button)}</Label><Input id={`${b.id}-b`} maxLength={30} value={b.button ?? ""} placeholder={b.type === "hero" ? own.order : own.want} onChange={(e) => set({ button: e.target.value })} /></div>}
           {words.photo && <Photos product={product} look={look} pageId={page.id} value={b.photo} label={tr("Photo")} onChange={(photo) => set({ photo })} />}
+          {b.type === "box" && <div className="space-y-2"><p className="text-sm text-muted">{tr("Without a photo here, the buyer sees their own pieces in the colour they chose. A photo of the parcel is shown only for one piece.")}</p>{b.photo && choices.length > 0 && <><Label htmlFor={`${b.id}-w`}>{tr("This photo shows")}</Label><Select id={`${b.id}-w`} value={b.shows ?? ""} onChange={(e) => set({ shows: e.target.value || undefined })}><option value="">{tr("Choose…")}</option>{choices.map((c) => <option key={c} value={c}>{c}</option>)}</Select></>}</div>}
           {b.type === "show" && <VideoField b={b} pageId={page.id} set={set} />}
           {b.type === "show" && !b.video && <PlacePoints items={items} src={pictureOf(b.photo || product.images[0]?.id, look)} onChange={(next) => set({ items: next })} />}
           {b.type === "offers" && page.storeId && <Link href={`/stores/${page.storeId}/offers/${product.id}`} className="inline-flex min-h-11 items-center text-sm underline underline-offset-4">{tr("Price, variants and offers come from the shop: change them there")}</Link>}
@@ -129,6 +131,8 @@ export function LandingEditor({ page, state, dirty, change }: { page: LandingPag
   const [all, setAll] = React.useState(false);
   const [asking, setAsking] = React.useState(false);
   const [reviews, setReviews] = React.useState<OwnReview[]>([]);
+  const [ai, setAi] = React.useState(false);
+  React.useEffect(() => { let open = true; void writerStatus("").then((s) => { if (open) setAi(s.ready); }); return () => { open = false; }; }, []);
   const [promised, setPromised] = React.useState<Guarantee | null>(null);
   const box = React.useRef<HTMLDivElement>(null), paper = React.useRef<HTMLDivElement>(null);
   const [width, setWidth] = React.useState(390);
@@ -162,7 +166,7 @@ export function LandingEditor({ page, state, dirty, change }: { page: LandingPag
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
         <div className="min-w-0 space-y-4">
           <Card className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="font-semibold">{tr("Write the page by talking")}</h2><p className="mt-1 text-sm text-muted">{tr("Six questions, as on the phone. Your words stay yours, and nothing is invented.")}</p></div><Button type="button" className="shrink-0" onClick={() => setAsking(true)}><MessageCircleQuestion /> {tr("Answer the questions")}</Button></Card>
-          <div className="flex flex-wrap gap-2">{dirty ? <p className="self-center text-sm text-muted">{tr("Save your changes first, then ask the AI.")}</p> : <Button asChild variant="outline" size="sm"><Link href={`/landing-pages/generate?product=${product.id}&page=${page.id}`}><Sparkles /> {tr("Let the AI propose")}</Link></Button>}
+          <div className="flex flex-wrap gap-2">{dirty && ai ? <p className="self-center text-sm text-muted">{tr("Save your changes first, then ask the AI.")}</p> : ai && <Button asChild variant="outline" size="sm"><Link href={`/landing-pages/generate?product=${product.id}&page=${page.id}`}><Sparkles /> {tr("Let the AI propose")}</Link></Button>}
           <Button type="button" variant="outline" size="sm" onClick={() => setAll(true)}><RefreshCw /> {tr("Generate the whole page again")}</Button></div>
           <ConfirmDialog open={all} title={tr("Generate the whole page again?")} description={tr("Every text goes back to what the product says, and the words you wrote are removed. Photos and colours stay. Nothing is online until you save.")} confirmLabel="Generate again" onCancel={() => setAll(false)} onConfirm={() => { setAll(false); setBlocks(fresh.map((f) => { const now = blocks.find((x) => x.type === f.type); return now ? rewritten(now, f) : f; })); }} />
           <Guide open={asking} start={answersOf(blocks, page.language)} onClose={() => setAsking(false)} onDone={(a) => { setBlocks(withAnswers(blocks, a, page.language)); setAsking(false); }} />

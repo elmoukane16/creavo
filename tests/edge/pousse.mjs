@@ -63,7 +63,7 @@ try {
   const covered = await run(`const bad=[];for(const i of document.querySelectorAll("form input:not([name=website]):not([type=checkbox])")){i.focus();i.scrollIntoView({block:"nearest"});await new Promise(r=>setTimeout(r,80));if(i.getBoundingClientRect().bottom>document.querySelector(".t-bar").getBoundingClientRect().top+2)bad.push(i.name)}return bad.join()`);
   check("the bar never covers a field being filled", covered === "", covered);
   for (const [k, v] of [["name", "Awa Exemple"], ["phone", "07 01 02 03 04"], ["city", "Abidjan"], ["address", "Cocody, rue 12"]]) await type(k, v);
-  await sleep(3200); await tap("Confirmer", true); await until(`/Crème solaire, en plus/.test(document.body.innerText)`); await sleep(900); await shot("offre-tel");
+  await sleep(3200); await tap("Confirmer", true); await until(`/met aussi la crème solaire/.test(document.body.innerText)`); await sleep(900); await shot("offre-tel");
   check("the order is safe before the offer", /Commande enregistrée/.test(await text()));
   await tap("Oui, ajouter à mon colis", true); await until(`/ajouté à votre colis/.test(document.body.innerText)`);
   await go("/s/pousse/checkout", `/33.500/.test(document.body.innerText)`); check("the new total stays after a reload", /33 500 FCFA/.test(await text()));

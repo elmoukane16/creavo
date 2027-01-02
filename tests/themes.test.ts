@@ -2,8 +2,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { answersOf, blocksFor, changeModel, choiceOf, clarity, filled, heaviest, isEmpty, landingProblems, modelFor, pairsOf, rewritten, routineFrom, withAnswers, wouldLose } from "../src/lib/landing/blocks.ts";
+import { answersOf, blocksFor, changeModel, choiceOf, clarity, filled, heaviest, isEmpty, landingProblems, modelFor, pairsOf, rewritten, routineFrom, withAnswers, withParcelPhoto, wouldLose } from "../src/lib/landing/blocks.ts";
 import { openingOf, promises, wordsOf } from "../src/lib/landing/words.ts";
+import { parcelPhoto, piecePhotos } from "../src/lib/landing/parcel.ts";
 import { clock, videoProblem } from "../src/lib/landing/video.ts";
 import { addToCart, parseCart, putInCart } from "../src/lib/shop/cart.ts";
 import { choose, firstChoice, linesOf, optionsOf } from "../src/lib/shop/choices.ts";
@@ -134,4 +135,21 @@ test("the three models: what each one shows, and changing model never loses a wo
 
 test("a video that is too heavy or of another kind is refused before it is sent", () => {
   assert.equal(videoProblem({ type: "video/mp4", size: 1e6 }), ""); assert.ok(videoProblem({ type: "video/quicktime", size: 1e6 })); assert.ok(videoProblem({ type: "video/mp4", size: 11e6 })); assert.deepEqual([clock(32), clock(75)], ["0:32", "1:15"]);
+});
+
+test("in the parcel: the buyer's own pieces in their own colour, or no picture", () => {
+  const v = (color: string, photo: number | null) => ({ color, size: "", model: "", photo }) as unknown as ShopVariant, c = (color: string) => ({ color, size: "", model: "" }), idOf = (n: number | null | undefined) => (n == null ? undefined : `p${n}`);
+  const list = [v("Jaune", 0), v("Bleu", 1), v("Corail", 2)], of = (colors: string[], variants = list) => piecePhotos({ count: colors.length, pieces: colors.map(c), variants }, "main", idOf);
+  assert.deepEqual([of(["Bleu"]), of(["Jaune", "Corail"]), of(["Jaune", "Jaune", "Bleu"])], [["p1"], ["p0", "p2"], ["p0", "p0", "p1"]]);
+  assert.deepEqual(of(["Jaune"], [v("Jaune", 0), v("Bleu", 0)]), [], "one photo for two colours shows both");
+  assert.deepEqual(of(["Jaune", "Bleu"], [v("Jaune", 0), v("Bleu", null)]), [], "never half of the order");
+  assert.deepEqual(piecePhotos({ count: 2, pieces: [c(""), c("")], variants: [] }, "main", idOf), ["main", "main"]); assert.deepEqual(piecePhotos({ count: 1, pieces: [c("")], variants: [] }, undefined, idOf), []);
+  const shot = { photo: "p4", shows: "Bleu" }, sees = (colors: string[], b: { photo?: string; shows?: string } = shot) => parcelPhoto(b, { count: colors.length, pieces: colors.map(c), variants: list });
+  assert.deepEqual([sees(["Bleu"]), sees(["Jaune"]), sees(["Bleu", "Bleu"]), sees(["Bleu"], { photo: "p4" })], ["p4", undefined, undefined, undefined]);
+});
+
+test("a photo of the parcel goes to its own section, or to the folded answer", () => {
+  const product = { name: "Écouteurs", description: "", benefits: [], features: [], category: "", images: [{ id: "p0" }] } as unknown as Product;
+  const routine = withParcelPhoto(blocksFor("routine", product, "fr"), "p1", "fr", "Noir").find((b) => b.type === "more")!.items!.find((i) => /colis/.test(i.title))!, demo = withParcelPhoto(blocksFor("demonstration", product, "fr"), "p1", "fr", "Noir").find((b) => b.type === "box")!;
+  assert.deepEqual([routine.photo, routine.shows, demo.photo, demo.shows], ["p1", "Noir", "p1", "Noir"]);
 });
